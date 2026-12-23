@@ -1,5 +1,10 @@
 import path from 'node:path';
 import { gamePanelImage } from './utils/images.js';
+import {
+    parseContainerRuntimeMode,
+    parseSelinuxMode,
+    parseSelinuxRelabelMode,
+} from './utils/docker/runtime.js';
 
 function mustEnv(name: string): string {
     const v = process.env[name];
@@ -66,7 +71,11 @@ function trustProxyEnv(name: string, fallback: TrustProxySetting): TrustProxySet
     }
 }
 
-type AppConfig = {
+export type ContainerRuntimeMode = 'auto' | 'docker' | 'podman';
+export type SelinuxMode = 'auto' | 'enabled' | 'disabled';
+export type SelinuxRelabelMode = 'shared' | 'private';
+
+export type AppConfig = {
     port: number;
     jwtSecret: string;
     domain: string;
@@ -85,6 +94,9 @@ type AppConfig = {
     instanceSecret: string | null;
     telemetryEnabled: boolean;
     databaseApiBaseUrl: string | null;
+    containerRuntime: ContainerRuntimeMode;
+    selinuxMode: SelinuxMode;
+    selinuxRelabel: SelinuxRelabelMode;
 };
 
 let cached: AppConfig | null = null;
@@ -125,6 +137,9 @@ export function getConfig(): AppConfig {
         instanceSecret: process.env.APP_INSTANCE_SECRET?.trim() || null,
         telemetryEnabled: boolEnv('TELEMETRY_ENABLED', true),
         databaseApiBaseUrl: urlEnv('TELEMETRY_API_BASE_URL'),
+        containerRuntime: parseContainerRuntimeMode(process.env.CONTAINER_RUNTIME),
+        selinuxMode: parseSelinuxMode(process.env.SELINUX_MODE),
+        selinuxRelabel: parseSelinuxRelabelMode(process.env.SELINUX_RELABEL),
     };
 
     return cached;
