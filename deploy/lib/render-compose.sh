@@ -116,11 +116,11 @@ render_compose_file() {
 
   if detect_selinux_enabled; then
     selinux_shared_suffix=":z"
-    case "${SELINUX_RELABEL:-shared}" in
-      z|shared) selinux_mount_suffix=":z" ;;
-      private) selinux_mount_suffix=":Z" ;;
-      *) selinux_mount_suffix=":z" ;;
-    esac
+    if [[ "${SELINUX_RELABEL:-shared}" == "Z" || "${SELINUX_RELABEL,,}" == "private" ]]; then
+      selinux_mount_suffix=":Z"
+    else
+      selinux_mount_suffix=":z"
+    fi
     runtime="$(detect_container_runtime)"
     if [[ "$runtime" == "podman" ]]; then
       security_opt_block=$'\n    security_opt: ["label=disable"]'

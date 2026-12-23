@@ -505,7 +505,11 @@ write_env_file() {
   container_runtime="${GP_CONTAINER_RUNTIME:-${CONTAINER_RUNTIME:-auto}}"
   selinux_mode="${GP_SELINUX_MODE:-${SELINUX_MODE:-auto}}"
   selinux_relabel="${GP_SELINUX_RELABEL:-${SELINUX_RELABEL:-shared}}"
-  selinux_relabel="${selinux_relabel,,}"
+  if [[ "$selinux_relabel" == "Z" ]]; then
+    selinux_relabel="private"
+  else
+    selinux_relabel="${selinux_relabel,,}"
+  fi
   docker_socket="${GP_DOCKER_SOCKET:-$(CONTAINER_RUNTIME="$container_runtime" detect_container_socket)}"
   validate_socket_path "$docker_socket" || die "Invalid DOCKER_SOCKET path: '$docker_socket'"
   env_dir="$(dirname "$ENV_FILE")"
