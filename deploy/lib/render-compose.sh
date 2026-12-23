@@ -64,7 +64,7 @@ ensure_env_defaults() {
   env_file_append_if_missing "$ENV_FILE" 'TELEMETRY_API_BASE_URL' "$telemetry_api_base_url"
   env_file_append_if_missing "$ENV_FILE" 'GAMEPANEL_APP_ROOT' "$APP_ROOT"
   env_file_append_if_missing "$ENV_FILE" 'GAMEPANEL_REPOSITORY_URL' \
-    "${GP_UPDATE_REPO_URL:-https://github.com/ovh/game-panel.git}"
+    "${GP_UPDATE_REPO_URL:-https://github.com/flaouve/ovh-game-panel.git}"
   env_file_append_if_missing "$ENV_FILE" 'DOCKER_SOCKET' "$DOCKER_SOCKET"
   env_file_append_if_missing "$ENV_FILE" 'CONTAINER_RUNTIME' "auto"
   env_file_append_if_missing "$ENV_FILE" 'SELINUX_MODE' "auto"

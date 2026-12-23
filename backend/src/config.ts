@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { DEFAULT_REPOSITORY_URL } from './utils/releasesUrl.js';
 import { gamePanelImage } from './utils/images.js';
 import {
     parseContainerRuntimeMode,
@@ -132,7 +133,7 @@ export function getConfig(): AppConfig {
         composeProjectName: envOrDefault('COMPOSE_PROJECT_NAME', 'gamepanel'),
         gamesNetwork: envOrDefault('GAMEPANEL_GAMES_NETWORK', 'gamepanel-games'),
         updaterImage: envOrDefault('GAMEPANEL_UPDATER_IMAGE', gamePanelImage('gamepanel-updater')),
-        repositoryUrl: envOrDefault('GAMEPANEL_REPOSITORY_URL', 'https://github.com/ovh/game-panel.git'),
+        repositoryUrl: envOrDefault('GAMEPANEL_REPOSITORY_URL', DEFAULT_REPOSITORY_URL),
         instanceId: process.env.APP_INSTANCE_ID?.trim() || null,
         instanceSecret: process.env.APP_INSTANCE_SECRET?.trim() || null,
         telemetryEnabled: boolEnv('TELEMETRY_ENABLED', true),
