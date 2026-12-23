@@ -5,10 +5,11 @@ import { InstallationProgressModal } from './InstallationProgressModal';
 import type { InstallGameHandlerPayload } from './app/appActionHandlers';
 import type { InstallInteraction, InstallStep } from '../types/gameServer';
 import { minecraftJavaVariants, type OvhcloudImage } from '../utils/ovhcloudCatalog';
-import { OVH_UNIFIED, filterLgsmForUnified } from '../utils/unifiedGameCatalog';
+import { OVH_UNIFIED, filterLgsmForUnified, getLgsmAlternatives, type OvhUnifiedEntry } from '../utils/unifiedGameCatalog';
 import { getLinuxGsmGames, type LinuxGsmGame } from '../utils/linuxGsmCatalog';
 import { apiClient } from '../utils/api';
 import { GameVersionModal } from './GameVersionModal';
+import { ProviderChoiceModal } from './ProviderChoiceModal';
 import { AppButton, AppSelect, AppToggle, InfoTip } from '../src/ui/components';
 import { ProviderLogo } from './gameServersTable/ProviderBadge';
 import { MinecraftVersionPicker, type JavaImageOption } from './MinecraftVersionPicker';
@@ -992,6 +993,7 @@ export function InstallGameServer({
   const [installWasExternal, setInstallWasExternal] = useState(false);
   const [showVersionModal, setShowVersionModal] = useState(false);
   const [versionModalImages, setVersionModalImages] = useState<OvhcloudImage[]>([]);
+  const [providerChoice, setProviderChoice] = useState<{ entry: OvhUnifiedEntry; lgsmOptions: LinuxGsmGame[] } | null>(null);
 
   const [lgsmGames, setLgsmGames] = useState<LinuxGsmGame[]>([]);
   const [lgsmLoading, setLgsmLoading] = useState(false);
@@ -1313,10 +1315,20 @@ export function InstallGameServer({
 
   const noResults = !lgsmLoading && searchLower && ovhFiltered.length === 0 && lgsmFiltered.length === 0;
 
+  const proceedWithOvhEntry = (entry: OvhUnifiedEntry) => {
+    if (entry.hasVersionSelection) {
+      setVersionModalImages(entry.images);
+      setShowVersionModal(true);
+    } else {
+      openOvhcloudConfig(entry.images[0]);
+    }
+  };
+
   const handleClose = () => {
     onClose();
     onClearError?.();
     setShowExternal(false);
+    setProviderChoice(null);
     setUnifiedSearch('');
   };
 
@@ -1419,11 +1431,11 @@ export function InstallGameServer({
                               disabled={!canInstall}
                               onClick={() => {
                                 if (!canInstall) return;
-                                if (game.hasVersionSelection) {
-                                  setVersionModalImages(game.images);
-                                  setShowVersionModal(true);
+                                const lgsmOptions = getLgsmAlternatives(game, lgsmGames);
+                                if (lgsmOptions.length > 0) {
+                                  setProviderChoice({ entry: game, lgsmOptions });
                                 } else {
-                                  openOvhcloudConfig(game.images[0]);
+                                  proceedWithOvhEntry(game);
                                 }
                               }}
                               tone="primary"
@@ -1667,6 +1679,24 @@ export function InstallGameServer({
             </div>
           </div>
         </div>
+      )}
+
+      {providerChoice && (
+        <ProviderChoiceModal
+          gameName={providerChoice.entry.displayName}
+          lgsmGames={providerChoice.lgsmOptions}
+          lgsmFlags={lgsmFlags}
+          onSelectOvh={() => {
+            const { entry } = providerChoice;
+            setProviderChoice(null);
+            proceedWithOvhEntry(entry);
+          }}
+          onSelectLgsm={(lgsmGame) => {
+            setProviderChoice(null);
+            openLgsmConfig(lgsmGame);
+          }}
+          onClose={() => setProviderChoice(null)}
+        />
       )}
 
       {showVersionModal && (
