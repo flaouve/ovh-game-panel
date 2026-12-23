@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Verify SemVer tag matches package.json versions
+        run: |
+          set -euo pipefail
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          if ! [[ "$TAG_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: Tag '$GITHUB_REF_NAME' must follow vMAJOR.MINOR.PATCH" >&2
+            exit 1
+          fi
+
+          BACKEND_VER="$(node -p "require('./backend/package.json').version")"
+          FRONTEND_VER="$(node -p "require('./frontend/package.json').version")"
+
+          echo "Tag: $TAG_VERSION | backend: $BACKEND_VER | frontend: $FRONTEND_VER"
+          if [ "$BACKEND_VER" != "$TAG_VERSION" ] || [ "$FRONTEND_VER" != "$TAG_VERSION" ]; then
+            echo "ERROR: package.json versions do not match tag '$GITHUB_REF_NAME'" >&2
+            exit 1
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            --verify-tag
