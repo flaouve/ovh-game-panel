@@ -294,7 +294,9 @@ export async function runOneShotContainer(
     const resolvedImage = normalizeImageReference(spec.image, getCachedRuntime());
     const binds = buildBinds(spec.mounts, {
         selinuxEnabled: getCachedSelinuxEnabled(),
-        selinuxRelabel: getConfig().selinuxRelabel,
+        // One-shot maintenance containers share mounts with running game servers,
+        // so always use shared (:z) relabeling to avoid locking them out.
+        selinuxRelabel: 'shared',
     });
 
     const container = await docker.createContainer({

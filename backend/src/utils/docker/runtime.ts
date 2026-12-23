@@ -79,7 +79,7 @@ export function detectRuntimeFromMetadata(input: RuntimeMetadataInput): Containe
 
 export function detectSelinuxFromInfo(securityOptions?: string[]): boolean {
     if (!Array.isArray(securityOptions)) return false;
-    return securityOptions.some((option) => typeof option === 'string' && /\bselinux\b/i.test(option));
+    return securityOptions.some((option) => typeof option === 'string' && /(?:^|,)name=selinux(?:,|$)/i.test(option));
 }
 
 export function resolveSelinuxEnabled(input: {

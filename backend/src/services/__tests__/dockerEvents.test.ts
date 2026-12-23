@@ -149,6 +149,34 @@ describe('parseContainerEvent', () => {
             }),
             null,
         );
+        for (const badId of ['0', '-5', '1.5', 'abc']) {
+            assert.equal(
+                parseContainerEvent({
+                    Type: 'container',
+                    Action: 'start',
+                    Actor: { ID: 'abc', Attributes: { 'gamepanel.serverId': badId } },
+                }),
+                null,
+            );
+        }
         assert.equal(parseContainerEvent(null), null);
+    });
+
+    it('omits invalid health_status action values', () => {
+        const result = parseContainerEvent({
+            Type: 'container',
+            Action: 'health_status: bogus',
+            Actor: {
+                ID: 'abc',
+                Attributes: { 'gamepanel.serverId': '7' },
+            },
+        });
+
+        assert.deepEqual(result, {
+            serverId: 7,
+            containerId: 'abc',
+            action: 'health_status',
+        });
+        assert.equal('healthStatus' in result!, false);
     });
 });

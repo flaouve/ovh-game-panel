@@ -89,8 +89,10 @@ load_runtime_env() {
 
   export CONTAINER_RUNTIME="${CONTAINER_RUNTIME:-auto}"
   export SELINUX_MODE="${SELINUX_MODE:-auto}"
-  export SELINUX_RELABEL="${SELINUX_RELABEL:-shared}"
+  SELINUX_RELABEL="${SELINUX_RELABEL:-shared}"
+  export SELINUX_RELABEL="${SELINUX_RELABEL,,}"
   DOCKER_SOCKET="$(detect_container_socket)"
+  validate_socket_path "$DOCKER_SOCKET" || die "Invalid DOCKER_SOCKET path: '$DOCKER_SOCKET'"
   export DOCKER_SOCKET
   CONTAINER_CLI="$(resolve_container_cli)"
 }
@@ -107,15 +109,24 @@ ensure_games_network() {
 render_compose_file() {
   local tmp_file=""
   local selinux_mount_suffix=""
+  local selinux_shared_suffix=""
   local security_opt_block=""
+  local runtime=""
   tmp_file="$(mktemp "${COMPOSE_FILE}.XXXXXX")"
 
   if detect_selinux_enabled; then
+    selinux_shared_suffix=":z"
     case "${SELINUX_RELABEL:-shared}" in
-      Z|private|PRIVATE|Private) selinux_mount_suffix=":Z" ;;
+      z|shared) selinux_mount_suffix=":z" ;;
+      private) selinux_mount_suffix=":Z" ;;
       *) selinux_mount_suffix=":z" ;;
     esac
-    security_opt_block=$'\n    security_opt: ["label=disable"]'
+    runtime="$(detect_container_runtime)"
+    if [[ "$runtime" == "podman" ]]; then
+      security_opt_block=$'\n    security_opt: ["label=disable"]'
+    else
+      security_opt_block=$'\n    security_opt: ["label:disable"]'
+    fi
   fi
 
   cat >"$tmp_file" <<'COMPOSE_TEMPLATE'
@@ -175,7 +186,7 @@ services:
     volumes:
       - "../data:/data__SELINUX_MOUNT_SUFFIX__"
       - "${DOCKER_SOCKET}:${DOCKER_SOCKET}"
-      - "../servers:${GAMEPANEL_APP_ROOT}/servers__SELINUX_MOUNT_SUFFIX__"__SECURITY_OPT_BLOCK__
+      - "../servers:${GAMEPANEL_APP_ROOT}/servers__SELINUX_SHARED_SUFFIX__"__SECURITY_OPT_BLOCK__
     networks:
       - edge
       - games
@@ -223,6 +234,7 @@ COMPOSE_TEMPLATE
   tpl="${tpl//__EDGE_NETWORK__/$EDGE_NETWORK}"
   tpl="${tpl//__GAMES_NETWORK__/$GAMES_NETWORK}"
   tpl="${tpl//__SELINUX_MOUNT_SUFFIX__/$selinux_mount_suffix}"
+  tpl="${tpl//__SELINUX_SHARED_SUFFIX__/$selinux_shared_suffix}"
   tpl="${tpl//__SECURITY_OPT_BLOCK__/$security_opt_block}"
   printf '%s\n' "$tpl" >"$tmp_file"
 

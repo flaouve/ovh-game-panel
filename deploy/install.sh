@@ -5,14 +5,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=deploy/lib/common.sh
 . "$SCRIPT_DIR/lib/common.sh"
 
-escape_env_value() {
-  local value="$1"
-  value="${value//\\/\\\\}"
-  value="${value//\$/\$\$}"
-  value="${value//\"/\\\"}"
-  printf '"%s"' "$value"
-}
-
 INSTALL_LOG_FILE="${GP_INSTALL_LOG_FILE:-/var/log/ovh-gamepanel-install.log}"
 INSTALL_LOG_ACTIVE=0
 INSTALL_FAIL_LINE=""
@@ -513,7 +505,9 @@ write_env_file() {
   container_runtime="${GP_CONTAINER_RUNTIME:-${CONTAINER_RUNTIME:-auto}}"
   selinux_mode="${GP_SELINUX_MODE:-${SELINUX_MODE:-auto}}"
   selinux_relabel="${GP_SELINUX_RELABEL:-${SELINUX_RELABEL:-shared}}"
+  selinux_relabel="${selinux_relabel,,}"
   docker_socket="${GP_DOCKER_SOCKET:-$(CONTAINER_RUNTIME="$container_runtime" detect_container_socket)}"
+  validate_socket_path "$docker_socket" || die "Invalid DOCKER_SOCKET path: '$docker_socket'"
   env_dir="$(dirname "$ENV_FILE")"
   (
     local tmp_file=""

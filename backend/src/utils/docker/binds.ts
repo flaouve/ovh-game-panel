@@ -17,13 +17,27 @@ export function appendSelinuxLabel(bind: string, relabel: SelinuxRelabelMode): s
     const lastSegment = parts[parts.length - 1];
 
     // Treat the last colon-separated segment as mount options only when there are 3+
-    // segments and it isn't a container path (guards against Windows drive colons like C:\data:/data).
-    if (
+    // segments and it isn't a container path (guards against Windows drive colons like
+    // C:\data:/data and Unix hostPaths containing colons like /opt/game:1:/data).
+    const hasOptionsSegment =
         parts.length >= 3 &&
-        lastSegment.length > 0 &&
         !lastSegment.startsWith('/') &&
-        !lastSegment.startsWith('\\')
-    ) {
+        !lastSegment.startsWith('\\');
+
+    const containerPath = hasOptionsSegment ? parts[parts.length - 2] : lastSegment;
+    const hostPath = hasOptionsSegment
+        ? parts.slice(0, -2).join(':')
+        : parts.slice(0, -1).join(':');
+
+    // Never apply SELinux relabel options to socket mounts.
+    if (hostPath.endsWith('.sock') || containerPath.endsWith('.sock')) {
+        return bind;
+    }
+
+    if (hasOptionsSegment) {
+        if (lastSegment.length === 0) {
+            return `${bind}${label}`;
+        }
         const optionTokens = lastSegment.split(',').map((opt) => opt.trim()).filter(Boolean);
         if (optionTokens.includes('z') || optionTokens.includes('Z')) {
             return bind;

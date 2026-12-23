@@ -132,7 +132,9 @@ describe('docker runtime & SELinux helpers', () => {
     });
 
     describe('detectSelinuxFromInfo', () => {
-        it('returns true when SecurityOptions includes selinux', () => {
+        it('returns true when SecurityOptions includes name=selinux', () => {
+            assert.equal(detectSelinuxFromInfo(['name=selinux']), true);
+            assert.equal(detectSelinuxFromInfo(['foo=bar,name=selinux']), true);
             assert.equal(
                 detectSelinuxFromInfo(['name=seccomp,profile=default', 'name=selinux']),
                 true
@@ -140,7 +142,9 @@ describe('docker runtime & SELinux helpers', () => {
             assert.equal(detectSelinuxFromInfo(['name=SELinux']), true);
         });
 
-        it('returns false when SecurityOptions lacks selinux or is undefined', () => {
+        it('returns false for selinux=disabled or non-matching SecurityOptions', () => {
+            assert.equal(detectSelinuxFromInfo(['name=selinux=disabled']), false);
+            assert.equal(detectSelinuxFromInfo(['selinux=disabled']), false);
             assert.equal(detectSelinuxFromInfo(['name=apparmor']), false);
             assert.equal(detectSelinuxFromInfo([]), false);
             assert.equal(detectSelinuxFromInfo(undefined), false);
@@ -231,6 +235,14 @@ describe('docker runtime & SELinux helpers', () => {
             assert.equal(
                 normalizeImageReference('ovhcom/gamepanel-updater:1.6.0', 'podman'),
                 'docker.io/ovhcom/gamepanel-updater:1.6.0'
+            );
+            assert.equal(
+                normalizeImageReference('alpine@sha256:0123456789abcdef', 'podman'),
+                'docker.io/library/alpine@sha256:0123456789abcdef'
+            );
+            assert.equal(
+                normalizeImageReference('library/ubuntu:22.04', 'podman'),
+                'docker.io/library/ubuntu:22.04'
             );
         });
 

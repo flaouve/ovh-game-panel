@@ -45,7 +45,7 @@ export function parseContainerEvent(evt: any): ParsedContainerEvent | null {
 
     const serverIdStr = attrs['gamepanel.serverId'];
     const serverId = serverIdStr ? Number(serverIdStr) : NaN;
-    if (!Number.isFinite(serverId) || serverId <= 0) return null;
+    if (!Number.isInteger(serverId) || serverId <= 0) return null;
 
     const containerId = String(evt.Actor?.ID ?? evt.id ?? '');
     if (!containerId) return null;
@@ -187,20 +187,53 @@ export async function reconcileDockerHealthToDb(): Promise<void> {
     }
 }
 
+const MAX_EVENT_BUFFER_BYTES = 1024 * 1024;
+
 export function startDockerHealthEventListener(): { stop: () => void } {
     let stopped = false;
     let stream: NodeJS.ReadableStream | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const destroyStream = (target: NodeJS.ReadableStream | null) => {
+        if (!target) return;
+        try {
+            target.removeAllListeners();
+            (target as any).destroy?.();
+        } catch {
+            // Ignore stream cleanup errors.
+        }
+    };
+
+    const scheduleReconnect = (delayMs: number) => {
+        if (stopped || reconnectTimer !== null) return;
+        destroyStream(stream);
+        stream = null;
+        reconnectTimer = setTimeout(() => {
+            reconnectTimer = null;
+            startStream().catch(() => { });
+        }, delayMs);
+    };
 
     const startStream = async () => {
         if (stopped) return;
 
         try {
-            stream = (await docker.getEvents()) as unknown as NodeJS.ReadableStream;
+            const nextStream = (await docker.getEvents()) as unknown as NodeJS.ReadableStream;
+            if (stopped) {
+                destroyStream(nextStream);
+                return;
+            }
+            stream = nextStream;
 
             let buffer = '';
 
             stream.on('data', async (chunk: Buffer) => {
                 buffer += chunk.toString('utf-8');
+                if (Buffer.byteLength(buffer, 'utf-8') > MAX_EVENT_BUFFER_BYTES) {
+                    logWarn('SERVICE:DOCKER_EVENTS', 'Docker event stream buffer exceeded 1 MiB limit; dropping buffer');
+                    buffer = '';
+                    return;
+                }
 
                 let idx: number;
                 while ((idx = buffer.indexOf('\n')) >= 0) {
@@ -233,13 +266,18 @@ export function startDockerHealthEventListener(): { stop: () => void } {
             stream.on('end', () => {
                 if (stopped) return;
                 logWarn('SERVICE:DOCKER_EVENTS', 'Docker event stream ended; reconnecting');
-                setTimeout(() => startStream().catch(() => { }), 1000);
+                scheduleReconnect(1000);
             });
 
             stream.on('error', (err) => {
                 if (stopped) return;
                 logError('SERVICE:DOCKER_EVENTS:STREAM', err);
-                setTimeout(() => startStream().catch(() => { }), 1000);
+                scheduleReconnect(1000);
+            });
+
+            stream.on('close', () => {
+                if (stopped) return;
+                scheduleReconnect(1000);
             });
 
             const runtimeLabel = getCachedRuntime() === 'podman' ? 'Podman' : 'Docker';
@@ -247,7 +285,7 @@ export function startDockerHealthEventListener(): { stop: () => void } {
         } catch (err) {
             if (stopped) return;
             logError('SERVICE:DOCKER_EVENTS:OPEN', err);
-            setTimeout(() => startStream().catch(() => { }), 2000);
+            scheduleReconnect(2000);
         }
     };
 
@@ -257,12 +295,11 @@ export function startDockerHealthEventListener(): { stop: () => void } {
     return {
         stop: () => {
             stopped = true;
-            try {
-                stream?.removeAllListeners();
-                (stream as any)?.destroy?.();
-            } catch {
-                // Ignore stream cleanup errors.
+            if (reconnectTimer !== null) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
             }
+            destroyStream(stream);
             stream = null;
         },
     };

@@ -48,10 +48,21 @@ is_true() {
 
 escape_env_value() {
   local value="$1"
+  value="${value//$'\r'/}"
+  value="${value//$'\n'/}"
   value="${value//\\/\\\\}"
   value="${value//\$/\$\$}"
   value="${value//\"/\\\"}"
   printf '"%s"' "$value"
+}
+
+validate_socket_path() {
+  local path="${1:-}"
+  [[ -n "$path" ]] || return 1
+  [[ "$path" != *$'\r'* && "$path" != *$'\n'* ]] || return 1
+  [[ "$path" =~ ^/[A-Za-z0-9._/-]+$ ]] || return 1
+  [[ "$path" != */../* && "$path" != */.. ]] || return 1
+  return 0
 }
 
 env_file_read_value() {
@@ -162,7 +173,9 @@ detect_container_runtime() {
       ;;
   esac
 
-  if [[ "${DOCKER_SOCKET:-}" == *[Pp][Oo][Dd][Mm][Aa][Nn]* ]]; then
+  local sock="${DOCKER_SOCKET:-}"
+  sock="${sock,,}"
+  if [[ "$sock" == */podman.sock || "$sock" == */podman/* ]]; then
     printf 'podman'
     return
   fi
@@ -231,11 +244,6 @@ detect_container_socket() {
 
   if [[ -S /var/run/docker.sock ]]; then
     printf '/var/run/docker.sock'
-    return
-  fi
-
-  if [[ -S /run/podman/podman.sock ]]; then
-    printf '/run/podman/podman.sock'
     return
   fi
 
@@ -319,8 +327,8 @@ install_base_packages() {
 
 remove_legacy_docker_packages() {
   local pkg
-  local runtime=""
-  runtime="$(detect_container_runtime)"
+  local requested_runtime="${CONTAINER_RUNTIME:-auto}"
+  requested_runtime="${requested_runtime,,}"
 
   require_cmd apt-get
   require_cmd dpkg-query
@@ -336,7 +344,7 @@ remove_legacy_docker_packages() {
     containerd \
     runc
   do
-    if [[ "$pkg" == "podman-docker" && "$runtime" == "podman" ]]; then
+    if [[ "$pkg" == "podman-docker" && "$requested_runtime" == "podman" ]]; then
       continue
     fi
     if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "install ok installed"; then

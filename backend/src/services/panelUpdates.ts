@@ -325,7 +325,7 @@ export async function startPanelUpdate(input: {
       HostConfig: {
         AutoRemove: true,
         Binds: [
-          selinuxEnabled ? appendSelinuxLabel(appRootBind, config.selinuxRelabel) : appRootBind,
+          selinuxEnabled ? appendSelinuxLabel(appRootBind, 'shared') : appRootBind,
           `${config.dockerSocket}:/var/run/docker.sock`,
         ],
         ...(socketSecurityOpts ? { SecurityOpt: socketSecurityOpts } : {}),
