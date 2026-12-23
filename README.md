@@ -69,7 +69,7 @@ Don't have the infrastructure yet? 🌐 [Domain name](https://www.ovhcloud.com/e
 
 ```bash
 sudo apt install git
-git clone https://github.com/ovh/game-panel.git
+git clone https://github.com/flaouve/ovh-game-panel.git
 cd game-panel
 sudo bash ./deploy/install.sh
 ```
