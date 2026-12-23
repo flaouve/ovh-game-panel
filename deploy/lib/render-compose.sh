@@ -65,7 +65,7 @@ ensure_env_defaults() {
   env_file_append_if_missing "$ENV_FILE" 'GAMEPANEL_APP_ROOT' "$APP_ROOT"
   env_file_append_if_missing "$ENV_FILE" 'GAMEPANEL_REPOSITORY_URL' \
     "${GP_UPDATE_REPO_URL:-https://github.com/ovh/game-panel.git}"
-  env_file_append_if_missing "$ENV_FILE" 'DOCKER_SOCKET' "$(detect_container_socket)"
+  env_file_append_if_missing "$ENV_FILE" 'DOCKER_SOCKET' "$DOCKER_SOCKET"
   env_file_append_if_missing "$ENV_FILE" 'CONTAINER_RUNTIME' "auto"
   env_file_append_if_missing "$ENV_FILE" 'SELINUX_MODE' "auto"
   env_file_append_if_missing "$ENV_FILE" 'SELINUX_RELABEL' "shared"
@@ -174,7 +174,7 @@ services:
       TELEMETRY_API_BASE_URL: "${TELEMETRY_API_BASE_URL}"
     volumes:
       - "../data:/data__SELINUX_MOUNT_SUFFIX__"
-      - "${DOCKER_SOCKET}:/var/run/docker.sock"
+      - "${DOCKER_SOCKET}:${DOCKER_SOCKET}"
       - "../servers:${GAMEPANEL_APP_ROOT}/servers__SELINUX_MOUNT_SUFFIX__"__SECURITY_OPT_BLOCK__
     networks:
       - edge
@@ -232,8 +232,8 @@ COMPOSE_TEMPLATE
   mv -f "$tmp_file" "$COMPOSE_FILE"
 }
 
-ensure_env_defaults
 load_runtime_env
+ensure_env_defaults
 ensure_games_network
 render_compose_file
 log "Compose file rendered: $COMPOSE_FILE"

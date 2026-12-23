@@ -510,10 +510,10 @@ write_env_file() {
   local selinux_relabel=""
   local env_dir=""
 
-  docker_socket="${GP_DOCKER_SOCKET:-$(detect_container_socket)}"
   container_runtime="${GP_CONTAINER_RUNTIME:-${CONTAINER_RUNTIME:-auto}}"
   selinux_mode="${GP_SELINUX_MODE:-${SELINUX_MODE:-auto}}"
   selinux_relabel="${GP_SELINUX_RELABEL:-${SELINUX_RELABEL:-shared}}"
+  docker_socket="${GP_DOCKER_SOCKET:-$(CONTAINER_RUNTIME="$container_runtime" detect_container_socket)}"
   env_dir="$(dirname "$ENV_FILE")"
   (
     local tmp_file=""
