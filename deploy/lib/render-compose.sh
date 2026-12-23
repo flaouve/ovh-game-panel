@@ -65,20 +65,58 @@ ensure_env_defaults() {
   env_file_append_if_missing "$ENV_FILE" 'GAMEPANEL_APP_ROOT' "$APP_ROOT"
   env_file_append_if_missing "$ENV_FILE" 'GAMEPANEL_REPOSITORY_URL' \
     "${GP_UPDATE_REPO_URL:-https://github.com/ovh/game-panel.git}"
+  env_file_append_if_missing "$ENV_FILE" 'DOCKER_SOCKET' "$(detect_container_socket)"
+  env_file_append_if_missing "$ENV_FILE" 'CONTAINER_RUNTIME' "auto"
+  env_file_append_if_missing "$ENV_FILE" 'SELINUX_MODE' "auto"
+  env_file_append_if_missing "$ENV_FILE" 'SELINUX_RELABEL' "shared"
+}
+
+load_runtime_env() {
+  if [[ -f "$ENV_FILE" ]]; then
+    if [[ -z "${CONTAINER_RUNTIME:-}" ]]; then
+      CONTAINER_RUNTIME="$(env_file_read_value "$ENV_FILE" 'CONTAINER_RUNTIME')"
+    fi
+    if [[ -z "${SELINUX_MODE:-}" ]]; then
+      SELINUX_MODE="$(env_file_read_value "$ENV_FILE" 'SELINUX_MODE')"
+    fi
+    if [[ -z "${SELINUX_RELABEL:-}" ]]; then
+      SELINUX_RELABEL="$(env_file_read_value "$ENV_FILE" 'SELINUX_RELABEL')"
+    fi
+    if [[ -z "${DOCKER_SOCKET:-}" ]]; then
+      DOCKER_SOCKET="$(env_file_read_value "$ENV_FILE" 'DOCKER_SOCKET')"
+    fi
+  fi
+
+  export CONTAINER_RUNTIME="${CONTAINER_RUNTIME:-auto}"
+  export SELINUX_MODE="${SELINUX_MODE:-auto}"
+  export SELINUX_RELABEL="${SELINUX_RELABEL:-shared}"
+  DOCKER_SOCKET="$(detect_container_socket)"
+  export DOCKER_SOCKET
+  CONTAINER_CLI="$(resolve_container_cli)"
 }
 
 ensure_games_network() {
-  if docker network inspect "$GAMES_NETWORK" >/dev/null 2>&1; then
+  if "$CONTAINER_CLI" network inspect "$GAMES_NETWORK" >/dev/null 2>&1; then
     return
   fi
 
-  log "Creating Docker network $GAMES_NETWORK..."
-  docker network create --label gamepanel.managed=true "$GAMES_NETWORK" >/dev/null
+  log "Creating container network $GAMES_NETWORK..."
+  "$CONTAINER_CLI" network create --label gamepanel.managed=true "$GAMES_NETWORK" >/dev/null
 }
 
 render_compose_file() {
   local tmp_file=""
+  local selinux_mount_suffix=""
+  local security_opt_block=""
   tmp_file="$(mktemp "${COMPOSE_FILE}.XXXXXX")"
+
+  if detect_selinux_enabled; then
+    case "${SELINUX_RELABEL:-shared}" in
+      Z|private|PRIVATE|Private) selinux_mount_suffix=":Z" ;;
+      *) selinux_mount_suffix=":z" ;;
+    esac
+    security_opt_block=$'\n    security_opt: ["label=disable"]'
+  fi
 
   cat >"$tmp_file" <<'COMPOSE_TEMPLATE'
 # GENERATED FILE - do not edit.
@@ -104,8 +142,8 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - "/var/run/docker.sock:/var/run/docker.sock:ro"
-      - "letsencrypt:/letsencrypt"
+      - "${DOCKER_SOCKET}:/var/run/docker.sock:ro"
+      - "letsencrypt:/letsencrypt"__SECURITY_OPT_BLOCK__
     networks:
       - edge
     restart: unless-stopped
@@ -124,6 +162,9 @@ services:
       GAMEPANEL_APP_ROOT: "${GAMEPANEL_APP_ROOT}"
       GAMEPANEL_REPOSITORY_URL: "${GAMEPANEL_REPOSITORY_URL}"
       DOCKER_SOCKET: "${DOCKER_SOCKET}"
+      CONTAINER_RUNTIME: "${CONTAINER_RUNTIME}"
+      SELINUX_MODE: "${SELINUX_MODE}"
+      SELINUX_RELABEL: "${SELINUX_RELABEL}"
       COMPOSE_PROJECT_NAME: "${COMPOSE_PROJECT_NAME}"
       GAMEPANEL_GAMES_NETWORK: "__GAMES_NETWORK__"
       TRUST_PROXY: "${TRUST_PROXY}"
@@ -132,9 +173,9 @@ services:
       TELEMETRY_ENABLED: "${TELEMETRY_ENABLED}"
       TELEMETRY_API_BASE_URL: "${TELEMETRY_API_BASE_URL}"
     volumes:
-      - "../data:/data"
-      - "/var/run/docker.sock:/var/run/docker.sock"
-      - "../servers:${GAMEPANEL_APP_ROOT}/servers"
+      - "../data:/data__SELINUX_MOUNT_SUFFIX__"
+      - "${DOCKER_SOCKET}:/var/run/docker.sock"
+      - "../servers:${GAMEPANEL_APP_ROOT}/servers__SELINUX_MOUNT_SUFFIX__"__SECURITY_OPT_BLOCK__
     networks:
       - edge
       - games
@@ -181,6 +222,8 @@ COMPOSE_TEMPLATE
   tpl="${tpl//__TRAEFIK_IMAGE__/$TRAEFIK_IMAGE}"
   tpl="${tpl//__EDGE_NETWORK__/$EDGE_NETWORK}"
   tpl="${tpl//__GAMES_NETWORK__/$GAMES_NETWORK}"
+  tpl="${tpl//__SELINUX_MOUNT_SUFFIX__/$selinux_mount_suffix}"
+  tpl="${tpl//__SECURITY_OPT_BLOCK__/$security_opt_block}"
   printf '%s\n' "$tpl" >"$tmp_file"
 
   chown "root:${APP_GROUP}" "$tmp_file" 2>/dev/null || warn "Could not set the ${APP_GROUP} group on the compose file."
@@ -190,6 +233,7 @@ COMPOSE_TEMPLATE
 }
 
 ensure_env_defaults
+load_runtime_env
 ensure_games_network
 render_compose_file
 log "Compose file rendered: $COMPOSE_FILE"

@@ -151,6 +151,123 @@ resolve_traefik_image() {
   printf '%s' "${GP_TRAEFIK_IMAGE:-traefik:v3.6.10}"
 }
 
+detect_container_runtime() {
+  local mode="${CONTAINER_RUNTIME:-auto}"
+  mode="${mode,,}"
+
+  case "$mode" in
+    docker|podman)
+      printf '%s' "$mode"
+      return
+      ;;
+  esac
+
+  if [[ "${DOCKER_SOCKET:-}" == *[Pp][Oo][Dd][Mm][Aa][Nn]* ]]; then
+    printf 'podman'
+    return
+  fi
+
+  if command -v docker >/dev/null 2>&1; then
+    if docker --version 2>/dev/null | grep -qi 'podman'; then
+      printf 'podman'
+      return
+    fi
+    printf 'docker'
+    return
+  fi
+
+  if command -v podman >/dev/null 2>&1; then
+    printf 'podman'
+    return
+  fi
+
+  printf 'docker'
+}
+
+resolve_container_cli() {
+  local runtime=""
+  runtime="$(detect_container_runtime)"
+
+  if [[ "$runtime" == "podman" ]] && command -v podman >/dev/null 2>&1; then
+    printf 'podman'
+    return
+  fi
+
+  if command -v docker >/dev/null 2>&1; then
+    printf 'docker'
+    return
+  fi
+
+  printf '%s' "$runtime"
+}
+
+detect_container_socket() {
+  if [[ -n "${DOCKER_SOCKET:-}" ]]; then
+    printf '%s' "$DOCKER_SOCKET"
+    return
+  fi
+
+  local runtime=""
+  runtime="$(detect_container_runtime)"
+
+  if [[ "$runtime" == "podman" ]]; then
+    if [[ -S /run/podman/podman.sock ]]; then
+      printf '/run/podman/podman.sock'
+      return
+    fi
+    if [[ -n "${XDG_RUNTIME_DIR:-}" && -S "${XDG_RUNTIME_DIR}/podman/podman.sock" ]]; then
+      printf '%s/podman/podman.sock' "$XDG_RUNTIME_DIR"
+      return
+    fi
+    local uid=""
+    uid="$(id -u)"
+    if [[ -S "/run/user/${uid}/podman/podman.sock" ]]; then
+      printf '/run/user/%s/podman/podman.sock' "$uid"
+      return
+    fi
+    printf '/run/podman/podman.sock'
+    return
+  fi
+
+  if [[ -S /var/run/docker.sock ]]; then
+    printf '/var/run/docker.sock'
+    return
+  fi
+
+  if [[ -S /run/podman/podman.sock ]]; then
+    printf '/run/podman/podman.sock'
+    return
+  fi
+
+  printf '/var/run/docker.sock'
+}
+
+detect_selinux_enabled() {
+  local mode="${SELINUX_MODE:-auto}"
+  mode="${mode,,}"
+
+  case "$mode" in
+    enabled) return 0 ;;
+    disabled) return 1 ;;
+  esac
+
+  if [[ -r /sys/fs/selinux/enforce ]]; then
+    local enforce=""
+    enforce="$(tr -d '[:space:]' </sys/fs/selinux/enforce 2>/dev/null || true)"
+    if [[ "$enforce" == "1" ]]; then
+      return 0
+    fi
+  fi
+
+  if command -v getenforce >/dev/null 2>&1; then
+    if [[ "$(getenforce 2>/dev/null || true)" == "Enforcing" ]]; then
+      return 0
+    fi
+  fi
+
+  return 1
+}
+
 detect_os_release() {
   [[ -r /etc/os-release ]] || die "Missing /etc/os-release; unsupported Linux distribution."
 
@@ -202,6 +319,8 @@ install_base_packages() {
 
 remove_legacy_docker_packages() {
   local pkg
+  local runtime=""
+  runtime="$(detect_container_runtime)"
 
   require_cmd apt-get
   require_cmd dpkg-query
@@ -217,6 +336,9 @@ remove_legacy_docker_packages() {
     containerd \
     runc
   do
+    if [[ "$pkg" == "podman-docker" && "$runtime" == "podman" ]]; then
+      continue
+    fi
     if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "install ok installed"; then
       apt-get remove -y "$pkg"
     fi
