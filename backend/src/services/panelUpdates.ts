@@ -2,6 +2,8 @@ import { panelUpdateJobRepository } from '../database/index.js';
 import { getAppVersion } from '../utils/appInfo.js';
 import { docker } from '../utils/docker/client.js';
 import { pullImageByName } from '../utils/docker/containers.js';
+import { appendSelinuxLabel, buildSocketSecurityOpts } from '../utils/docker/binds.js';
+import { getCachedRuntime, getCachedSelinuxEnabled, normalizeImageReference } from '../utils/docker/runtime.js';
 import { getConfig } from '../config.js';
 import { logError } from '../utils/logger.js';
 import { toIsoTimestamp, toIsoTimestampOrNull } from '../utils/time.js';
@@ -295,10 +297,14 @@ export async function startPanelUpdate(input: {
 
   try {
     const config = getConfig();
-    await pullImageByName(config.updaterImage);
+    const selinuxEnabled = getCachedSelinuxEnabled();
+    const updaterImage = normalizeImageReference(config.updaterImage, getCachedRuntime());
+    const appRootBind = `${config.gamepanelAppRoot}:${config.gamepanelAppRoot}`;
+    const socketSecurityOpts = buildSocketSecurityOpts(selinuxEnabled);
+    await pullImageByName(updaterImage);
 
     const container = await docker.createContainer({
-      Image: config.updaterImage,
+      Image: updaterImage,
       name: `gamepanel-updater-${jobId}`,
       Env: [
         `GP_UPDATE_JOB_ID=${jobId}`,
@@ -319,9 +325,10 @@ export async function startPanelUpdate(input: {
       HostConfig: {
         AutoRemove: true,
         Binds: [
-          `${config.gamepanelAppRoot}:${config.gamepanelAppRoot}`,
+          selinuxEnabled ? appendSelinuxLabel(appRootBind, config.selinuxRelabel) : appRootBind,
           `${config.dockerSocket}:/var/run/docker.sock`,
         ],
+        ...(socketSecurityOpts ? { SecurityOpt: socketSecurityOpts } : {}),
       },
     });
 

@@ -1,4 +1,5 @@
 import { docker } from '../utils/docker/client.js';
+import { getCachedRuntime } from '../utils/docker/runtime.js';
 import { serverRepository } from '../database/index.js';
 import type { ServerStatus } from '../types/gameServer.js';
 import { inspectContainerRuntime } from '../utils/docker.js';
@@ -11,6 +12,70 @@ import { afterOvhcloudServerStopped } from './ovhcloudLifecycle.js';
 import { logError, logWarn, logInfo } from '../utils/logger.js';
 
 type HealthStatus = 'healthy' | 'unhealthy' | 'starting';
+
+export type ParsedContainerEvent = {
+    serverId: number;
+    containerId: string;
+    action: string;
+    healthStatus?: HealthStatus;
+};
+
+function parseHealthStatus(value: unknown): HealthStatus | undefined {
+    if (typeof value !== 'string') return undefined;
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'healthy' || normalized === 'unhealthy' || normalized === 'starting') {
+        return normalized;
+    }
+    return undefined;
+}
+
+export function parseContainerEvent(evt: any): ParsedContainerEvent | null {
+    if (!evt || typeof evt !== 'object') return null;
+    if (evt.Type !== 'container') return null;
+
+    const rawAction = typeof evt.Action === 'string'
+        ? evt.Action
+        : typeof evt.status === 'string'
+            ? evt.status
+            : null;
+    if (!rawAction) return null;
+
+    const attrs = evt.Actor?.Attributes ?? {};
+    if (attrs['gamepanel.oneshot'] === 'true') return null;
+
+    const serverIdStr = attrs['gamepanel.serverId'];
+    const serverId = serverIdStr ? Number(serverIdStr) : NaN;
+    if (!Number.isFinite(serverId) || serverId <= 0) return null;
+
+    const containerId = String(evt.Actor?.ID ?? evt.id ?? '');
+    if (!containerId) return null;
+
+    if (rawAction.startsWith('health_status:')) {
+        const healthStatus = parseHealthStatus(rawAction.slice('health_status:'.length));
+        return {
+            serverId,
+            containerId,
+            action: 'health_status',
+            ...(healthStatus ? { healthStatus } : {}),
+        };
+    }
+
+    if (rawAction === 'health_status') {
+        const healthStatus = parseHealthStatus(evt.HealthStatus);
+        return {
+            serverId,
+            containerId,
+            action: 'health_status',
+            ...(healthStatus ? { healthStatus } : {}),
+        };
+    }
+
+    return {
+        serverId,
+        containerId,
+        action: rawAction,
+    };
+}
 
 async function applyDockerHealthStatus(serverId: number, containerId: string, health: HealthStatus): Promise<void> {
     const current = await serverRepository.findById(serverId);
@@ -145,30 +210,14 @@ export function startDockerHealthEventListener(): { stop: () => void } {
                     if (!line) continue;
 
                     const evt = safeJsonParse(line);
-                    if (!evt) continue;
+                    const parsed = parseContainerEvent(evt);
+                    if (!parsed) continue;
 
-                    if (evt.Type !== 'container') continue;
-                    if (typeof evt.Action !== 'string') continue;
-
-                    const action = evt.Action; // e.g. "health_status: healthy"
-                    const attrs = evt.Actor?.Attributes ?? {};
-                    if (attrs['gamepanel.oneshot'] === 'true') continue;
-
-                    const serverIdStr = attrs['gamepanel.serverId'];
-                    const serverIdNum = serverIdStr ? Number(serverIdStr) : NaN;
-
-                    if (!Number.isFinite(serverIdNum) || serverIdNum <= 0) {
-                        continue;
-                    }
-
-                    const serverId = serverIdNum;
-                    const containerId = String(evt.Actor?.ID ?? evt.id ?? '');
-                    if (!containerId) continue;
+                    const { serverId, containerId, action, healthStatus } = parsed;
 
                     try {
-                        if (action.startsWith('health_status:')) {
-                            const health = action.split(':')[1]?.trim() as HealthStatus | undefined;
-                            if (health) await applyDockerHealthStatus(serverId, containerId, health);
+                        if (action === 'health_status') {
+                            if (healthStatus) await applyDockerHealthStatus(serverId, containerId, healthStatus);
                             continue;
                         }
 
@@ -193,7 +242,8 @@ export function startDockerHealthEventListener(): { stop: () => void } {
                 setTimeout(() => startStream().catch(() => { }), 1000);
             });
 
-            logInfo('SERVICE:DOCKER_EVENTS', 'Listening to Docker health_status events');
+            const runtimeLabel = getCachedRuntime() === 'podman' ? 'Podman' : 'Docker';
+            logInfo('SERVICE:DOCKER_EVENTS', `Listening to ${runtimeLabel} health_status events`);
         } catch (err) {
             if (stopped) return;
             logError('SERVICE:DOCKER_EVENTS:OPEN', err);
