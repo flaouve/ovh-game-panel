@@ -1,5 +1,11 @@
 import { docker } from './client.js';
 import { buildServerNetworkAlias } from './networks.js';
+import { buildBinds } from './binds.js';
+import {
+    getCachedRuntime,
+    getCachedSelinuxEnabled,
+    normalizeImageReference,
+} from './runtime.js';
 import { getConfig } from '../../config.js';
 import { randomUUID } from 'node:crypto';
 import { logInfo } from '../logger.js';
@@ -131,10 +137,11 @@ function normalizeHealthStatus(value: unknown): HealthStatus {
 }
 
 export async function pullImageByName(image: string): Promise<void> {
-    logInfo('DOCKER', `Pulling image: ${image}`);
+    const resolvedImage = normalizeImageReference(image, getCachedRuntime());
+    logInfo('DOCKER', `Pulling image: ${resolvedImage}`);
 
     await new Promise<void>((resolve, reject) => {
-        docker.pull(image, (err: Error | null, stream: Readable | undefined) => {
+        docker.pull(resolvedImage, (err: Error | null, stream: Readable | undefined) => {
             if (err) return reject(err);
             if (!stream) return reject(new Error('Docker pull returned no stream'));
 
@@ -148,7 +155,8 @@ export async function pullImageByName(image: string): Promise<void> {
 
 async function imageHasHealthcheck(image: string): Promise<boolean> {
     try {
-        const imageInspect = await docker.getImage(image).inspect();
+        const resolvedImage = normalizeImageReference(image, getCachedRuntime());
+        const imageInspect = await docker.getImage(resolvedImage).inspect();
         const test = imageInspect?.Config?.Healthcheck?.Test;
         return Array.isArray(test) && test.length > 0 && test[0] !== 'NONE';
     } catch {
@@ -158,7 +166,8 @@ async function imageHasHealthcheck(image: string): Promise<boolean> {
 
 export async function imageExists(image: string): Promise<boolean> {
     try {
-        await docker.getImage(image).inspect();
+        const resolvedImage = normalizeImageReference(image, getCachedRuntime());
+        await docker.getImage(resolvedImage).inspect();
         return true;
     } catch {
         return false;
@@ -203,28 +212,29 @@ export function buildDockerHealthcheck(hc: NormalizedHealthcheck | null): any | 
         ...base,
     };
 }
-function buildBinds(mounts: ServerMountPath[]): string[] {
-    return mounts.map((mount) => `${mount.hostPath}:${mount.containerPath}`);
-}
-
 export async function createContainer(
     spec: ContainerRuntimeSpec,
     serverId: number,
     name: string
 ): Promise<ContainerInfo> {
     const safeName = sanitizeContainerName(name);
+    const resolvedImage = normalizeImageReference(spec.image, getCachedRuntime());
     const { exposedPorts, portBindings } = buildPortMaps(spec.ports);
     const healthcheck = buildDockerHealthcheck(spec.healthcheck);
     const healthcheckDefined = healthcheck
         ? healthcheck.Test?.[0] !== 'NONE'
-        : await imageHasHealthcheck(spec.image);
+        : await imageHasHealthcheck(resolvedImage);
 
-    const { gamesNetwork } = getConfig();
+    const { gamesNetwork, selinuxRelabel } = getConfig();
+    const binds = buildBinds(spec.mounts, {
+        selinuxEnabled: getCachedSelinuxEnabled(),
+        selinuxRelabel,
+    });
 
-    logInfo('DOCKER', `Creating container ${safeName} (provider=${spec.provider}, image=${spec.image})`);
+    logInfo('DOCKER', `Creating container ${safeName} (provider=${spec.provider}, image=${resolvedImage})`);
 
     const container = await docker.createContainer({
-        Image: spec.image,
+        Image: resolvedImage,
         name: safeName,
         Hostname: safeName,
         Env: [
@@ -250,7 +260,7 @@ export async function createContainer(
             NetworkMode: gamesNetwork,
             PortBindings: portBindings,
             RestartPolicy: { Name: spec.restartPolicy ?? 'unless-stopped' },
-            Binds: buildBinds(spec.mounts),
+            Binds: binds,
             ...resourceLimitsToDockerHostConfig(spec.resourceLimits ?? null),
         },
     });
@@ -281,9 +291,16 @@ export async function runOneShotContainer(
     spec: OneShotContainerSpec
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
     const safeName = sanitizeContainerName(`${spec.namePrefix}-${randomUUID().slice(0, 8)}`);
+    const resolvedImage = normalizeImageReference(spec.image, getCachedRuntime());
+    const binds = buildBinds(spec.mounts, {
+        selinuxEnabled: getCachedSelinuxEnabled(),
+        // One-shot maintenance containers share mounts with running game servers,
+        // so always use shared (:z) relabeling to avoid locking them out.
+        selinuxRelabel: 'shared',
+    });
 
     const container = await docker.createContainer({
-        Image: spec.image,
+        Image: resolvedImage,
         name: safeName,
         Cmd: spec.cmd,
         Env: spec.env ?? [],
@@ -297,7 +314,7 @@ export async function runOneShotContainer(
             ...(spec.labels ?? {}),
         },
         HostConfig: {
-            Binds: buildBinds(spec.mounts),
+            Binds: binds,
             AutoRemove: false,
         },
     });

@@ -5,14 +5,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=deploy/lib/common.sh
 . "$SCRIPT_DIR/lib/common.sh"
 
-escape_env_value() {
-  local value="$1"
-  value="${value//\\/\\\\}"
-  value="${value//\$/\$\$}"
-  value="${value//\"/\\\"}"
-  printf '"%s"' "$value"
-}
-
 INSTALL_LOG_FILE="${GP_INSTALL_LOG_FILE:-/var/log/ovh-gamepanel-install.log}"
 INSTALL_LOG_ACTIVE=0
 INSTALL_FAIL_LINE=""
@@ -504,8 +496,22 @@ write_env_file() {
   local instance_id="$2"
   local instance_secret="$3"
   local telemetry_enabled="$4"
+  local docker_socket=""
+  local container_runtime=""
+  local selinux_mode=""
+  local selinux_relabel=""
   local env_dir=""
 
+  container_runtime="${GP_CONTAINER_RUNTIME:-${CONTAINER_RUNTIME:-auto}}"
+  selinux_mode="${GP_SELINUX_MODE:-${SELINUX_MODE:-auto}}"
+  selinux_relabel="${GP_SELINUX_RELABEL:-${SELINUX_RELABEL:-shared}}"
+  if [[ "$selinux_relabel" == "Z" ]]; then
+    selinux_relabel="private"
+  else
+    selinux_relabel="${selinux_relabel,,}"
+  fi
+  docker_socket="${GP_DOCKER_SOCKET:-$(CONTAINER_RUNTIME="$container_runtime" detect_container_socket)}"
+  validate_socket_path "$docker_socket" || die "Invalid DOCKER_SOCKET path: '$docker_socket'"
   env_dir="$(dirname "$ENV_FILE")"
   (
     local tmp_file=""
@@ -522,7 +528,10 @@ ADMIN_USERNAME=$(escape_env_value "$ADMIN_USERNAME")
 ADMIN_PASSWORD=$(escape_env_value "$ADMIN_PASSWORD")
 GAMEPANEL_APP_ROOT=$(escape_env_value "$APP_ROOT")
 GAMEPANEL_REPOSITORY_URL=https://github.com/ovh/game-panel.git
-DOCKER_SOCKET=/var/run/docker.sock
+DOCKER_SOCKET=$(escape_env_value "$docker_socket")
+CONTAINER_RUNTIME=$(escape_env_value "$container_runtime")
+SELINUX_MODE=$(escape_env_value "$selinux_mode")
+SELINUX_RELABEL=$(escape_env_value "$selinux_relabel")
 TRUST_PROXY=$(escape_env_value "1")
 APP_INSTANCE_ID=$(escape_env_value "$instance_id")
 APP_INSTANCE_SECRET=$(escape_env_value "$instance_secret")

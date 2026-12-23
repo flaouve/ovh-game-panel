@@ -27,3 +27,15 @@ export { execShellCommand } from './docker/cli.js';
 
 export { getContainerStats } from './docker/stats.js';
 export { getContainerLogs, streamContainerLogs } from './docker/logs.js';
+
+export {
+  initRuntimeDetection,
+  getCachedRuntime,
+  getCachedSelinuxEnabled,
+  normalizeImageReference,
+} from './docker/runtime.js';
+
+export {
+  buildBinds,
+  buildSocketSecurityOpts,
+} from './docker/binds.js';

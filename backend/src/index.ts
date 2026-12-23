@@ -18,7 +18,7 @@ import downloadRoutes from './routes/download.js';
 import { setupWebSocket } from './websocket/handler.js';
 import { getAppVersion } from './utils/appInfo.js';
 import { logError, logInfo } from './utils/logger.js';
-import { reconcileGamesNetwork } from './utils/docker.js';
+import { initRuntimeDetection, reconcileGamesNetwork } from './utils/docker.js';
 import { startLinuxGsmManifestRefreshJob } from './services/linuxGsmManifest.js';
 import { startFileTransferCleanupJob } from './services/fileTransfers.js';
 import { startDownloadTokenCleanupJob } from './services/downloadTokens.js';
@@ -131,6 +131,9 @@ async function startServer(): Promise<void> {
     await initializeDatabase();
     await ensureRootUserExists();
     logInfo('APP', 'Database initialized');
+
+    const { runtime, selinuxEnabled } = await initRuntimeDetection();
+    logInfo('APP', `Container runtime detected: ${runtime} (selinux=${selinuxEnabled})`);
 
     // Sync current Docker health -> DB once at boot
     await reconcileDockerHealthToDb();
