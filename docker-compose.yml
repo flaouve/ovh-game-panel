@@ -1,0 +1,98 @@
+services:
+  traefik:
+    image: traefik:v3.6.10
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=gamepanel-edge"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.websecure.address=:443"
+      - "--certificatesresolvers.le.acme.email=${LETSENCRYPT_EMAIL}"
+      - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+      - "--certificatesresolvers.le.acme.httpchallenge=true"
+      - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
+      - "--log.level=INFO"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - "${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro"
+      - "letsencrypt:/letsencrypt"
+    networks:
+      - edge
+    restart: unless-stopped
+
+  backend:
+    # To use the prebuilt GHCR image instead of building locally, comment out
+    # `build` below and uncomment `image`:
+    # image: ghcr.io/flaouve/ovh-game-panel/backend:latest
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: "${PORT:-3001}"
+      DOMAIN: "${DOMAIN}"
+      JWT_SECRET: "${JWT_SECRET}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+      GAMEPANEL_APP_ROOT: "${GAMEPANEL_APP_ROOT:-/opt/gamepanel}"
+      GAMEPANEL_REPOSITORY_URL: "${GAMEPANEL_REPOSITORY_URL:-https://github.com/flaouve/ovh-game-panel.git}"
+      DOCKER_SOCKET: "${DOCKER_SOCKET:-/var/run/docker.sock}"
+      CONTAINER_RUNTIME: "${CONTAINER_RUNTIME:-auto}"
+      SELINUX_MODE: "${SELINUX_MODE:-auto}"
+      SELINUX_RELABEL: "${SELINUX_RELABEL:-shared}"
+      COMPOSE_PROJECT_NAME: "${COMPOSE_PROJECT_NAME:-gamepanel}"
+      GAMEPANEL_GAMES_NETWORK: "${GAMEPANEL_GAMES_NETWORK:-gamepanel-games}"
+      TRUST_PROXY: "${TRUST_PROXY:-1}"
+      APP_INSTANCE_ID: "${APP_INSTANCE_ID:-}"
+      APP_INSTANCE_SECRET: "${APP_INSTANCE_SECRET:-}"
+      TELEMETRY_ENABLED: "${TELEMETRY_ENABLED:-true}"
+      TELEMETRY_API_BASE_URL: "${TELEMETRY_API_BASE_URL:-https://db.gamepanel.ovh/}"
+    volumes:
+      - "./data:/data"
+      - "${DOCKER_SOCKET:-/var/run/docker.sock}:${DOCKER_SOCKET:-/var/run/docker.sock}"
+      - "./servers:${GAMEPANEL_APP_ROOT:-/opt/gamepanel}/servers"
+    networks:
+      - edge
+      - games
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.gamepanel_api.rule=Host(`${DOMAIN}`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.gamepanel_api.entrypoints=websecure"
+      - "traefik.http.routers.gamepanel_api.tls=true"
+      - "traefik.http.routers.gamepanel_api.tls.certresolver=le"
+      - "traefik.http.services.gamepanel_api.loadbalancer.server.port=${PORT:-3001}"
+
+  frontend:
+    # Note: The GHCR frontend image is currently built with the placeholder
+    # VITE_DB_API_BASE_URL=https://example.invalid, so local build is recommended.
+    # image: ghcr.io/flaouve/ovh-game-panel/frontend:latest
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_DB_API_BASE_URL: "${VITE_DB_API_BASE_URL:-https://db.gamepanel.ovh/}"
+    networks:
+      - edge
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.gamepanel_front.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.gamepanel_front.entrypoints=websecure"
+      - "traefik.http.routers.gamepanel_front.tls=true"
+      - "traefik.http.routers.gamepanel_front.tls.certresolver=le"
+      - "traefik.http.services.gamepanel_front.loadbalancer.server.port=8080"
+
+networks:
+  edge:
+    name: gamepanel-edge
+  games:
+    external: true
+    name: ${GAMEPANEL_GAMES_NETWORK:-gamepanel-games}
+
+volumes:
+  letsencrypt:
