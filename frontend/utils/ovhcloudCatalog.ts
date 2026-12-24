@@ -1,4 +1,4 @@
-import { getAppVersion } from './appInfo';
+import { getAppVersion } from './appInfo.ts';
 
 export interface OvhcloudPort {
   port: number;
