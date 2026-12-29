@@ -595,7 +595,18 @@ export function Sidebar({
                     ]}
                   />
                   <p>Requests may be addressed to:</p>
-                  <p>[contact email]</p>
+                  <p>
+                    Pal Labs (Maintainer: Deniz) via{' '}
+                    <a
+                      href="https://github.com/flaouve/ovh-game-panel/issues"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[var(--color-cyan-400)] underline hover:opacity-80"
+                    >
+                      GitHub Issues
+                    </a>
+                    .
+                  </p>
                 </LegalSection>
 
                 <LegalSection number="12" title="Cookies">
@@ -709,8 +720,18 @@ export function Sidebar({
 
                   <LegalSubheading>Contact</LegalSubheading>
                   <p>
-                    If you have any questions regarding the service: contact OVHcloud customer support
-                    via the OVHcloud Control Panel, or by calling 1007
+                    If you have any questions regarding Pal Game Panel, please contact{' '}
+                    <span className="font-semibold text-white">Pal Labs</span> (Maintainer: Deniz)
+                    via{' '}
+                    <a
+                      href="https://github.com/flaouve/ovh-game-panel/issues"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[var(--color-cyan-400)] underline hover:opacity-80"
+                    >
+                      GitHub Issues
+                    </a>
+                    .
                   </p>
                 </LegalSection>
               </div>

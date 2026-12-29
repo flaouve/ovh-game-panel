@@ -1,6 +1,13 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { apiClient } from '../../utils/api';
-import { isServerBusyForFileMutations } from './utils';
+import {
+  createBackupNowAction,
+  createExecuteBackupNowAction,
+  createModeBackupNowAction,
+  type BackupExecutionMode,
+} from '../../utils/backupActionHandlers';
+
+export type { BackupExecutionMode };
 
 export interface BackupItem {
   name: string;
@@ -119,117 +126,53 @@ interface CreateExecuteBackupNowHandlerDeps {
   loadBackups: () => Promise<void>;
 }
 
-export const createExecuteBackupNowHandler =
-  ({
-    canCreateBackups,
-    serverId,
-    setBackupNowLoading,
-    setBackupsError,
-    loadBackups,
-  }: CreateExecuteBackupNowHandlerDeps) =>
-  async (mode?: 'native' | 'full-image') => {
-    if (!canCreateBackups) return;
-    if (!serverId) return;
-    setBackupNowLoading(true);
-    setBackupsError(null);
-    try {
-      const result = await apiClient.createBackup(serverId, mode ? { mode } : undefined);
-      if (!result?.ok) {
-        throw new Error(
-          result?.stderr || result?.stdout || `Backup failed (exitCode=${result?.exitCode ?? 'unknown'})`
-        );
-      }
-      await loadBackups();
-    } catch (error: any) {
-      setBackupsError(error?.response?.data?.error || error?.message || 'Failed to start backup');
-    } finally {
-      setBackupNowLoading(false);
-    }
-  };
+export const createExecuteBackupNowHandler = (
+  deps: CreateExecuteBackupNowHandlerDeps
+) =>
+  createExecuteBackupNowAction({
+    ...deps,
+    createBackup: (id, options) => apiClient.createBackup(id, options),
+  });
 
 interface CreateBackupNowHandlerDeps {
   canCreateBackups: boolean;
   serverId?: number | null;
   setShowBackupNowWarningModal: Dispatch<SetStateAction<boolean>>;
   setShowBackupMethodModal?: Dispatch<SetStateAction<boolean>>;
+  setPendingBackupMode?: Dispatch<SetStateAction<BackupExecutionMode>>;
   supportsNativeBackup?: boolean;
   supportsFullSnapshot?: boolean;
-  executeBackupNow: (mode?: 'native' | 'full-image') => Promise<void>;
+  executeBackupNow: (mode?: BackupExecutionMode) => Promise<void>;
   hotBackupOnly?: boolean;
   skipWarning?: boolean;
 }
 
-export const createNativeBackupNowHandler =
-  ({
-    canCreateBackups,
-    serverId,
-    setShowBackupNowWarningModal,
-    executeBackupNow,
-    hotBackupOnly = false,
-    skipWarning = false,
-  }: Omit<CreateBackupNowHandlerDeps, 'setShowBackupMethodModal' | 'supportsNativeBackup' | 'supportsFullSnapshot'>) =>
-  async () => {
-    if (!canCreateBackups) return;
-    if (!serverId) return;
+export const createNativeBackupNowHandler = (
+  deps: Omit<CreateBackupNowHandlerDeps, 'setShowBackupMethodModal' | 'supportsNativeBackup' | 'supportsFullSnapshot'>
+) =>
+  createModeBackupNowAction({
+    ...deps,
+    mode: 'native',
+    getServer: (id) => apiClient.getServer(id),
+  });
 
-    if (skipWarning) {
-      await executeBackupNow('native');
-      return;
-    }
+export const createFullSnapshotBackupNowHandler = (
+  deps: Pick<
+    CreateBackupNowHandlerDeps,
+    'canCreateBackups' | 'serverId' | 'setShowBackupNowWarningModal' | 'setPendingBackupMode' | 'executeBackupNow'
+  >
+) =>
+  createModeBackupNowAction({
+    ...deps,
+    mode: 'full-image',
+    getServer: (id) => apiClient.getServer(id),
+  });
 
-    if (hotBackupOnly) {
-      setShowBackupNowWarningModal(true);
-      return;
-    }
-
-    try {
-      const server = await apiClient.getServer(serverId);
-      if (isServerBusyForFileMutations(server?.status)) {
-        setShowBackupNowWarningModal(true);
-        return;
-      }
-    } catch {
-      // If status lookup fails, continue with backup to avoid blocking action.
-    }
-
-    await executeBackupNow('native');
-  };
-
-export const createBackupNowHandler =
-  ({
-    canCreateBackups,
-    serverId,
-    setShowBackupNowWarningModal,
-    setShowBackupMethodModal,
-    supportsNativeBackup = true,
-    supportsFullSnapshot = false,
-    executeBackupNow,
-    hotBackupOnly = false,
-    skipWarning = false,
-  }: CreateBackupNowHandlerDeps) =>
-  async () => {
-    if (!canCreateBackups) return;
-    if (!serverId) return;
-
-    if (!supportsNativeBackup && supportsFullSnapshot) {
-      await executeBackupNow('full-image');
-      return;
-    }
-
-    if (supportsNativeBackup && supportsFullSnapshot && setShowBackupMethodModal) {
-      setShowBackupMethodModal(true);
-      return;
-    }
-
-    await createNativeBackupNowHandler({
-      canCreateBackups,
-      serverId,
-      setShowBackupNowWarningModal,
-      executeBackupNow,
-      hotBackupOnly,
-      skipWarning,
-    })();
-  };
+export const createBackupNowHandler = (deps: CreateBackupNowHandlerDeps) =>
+  createBackupNowAction({
+    ...deps,
+    getServer: (id) => apiClient.getServer(id),
+  });
 
 interface CreateSaveBackupSettingsHandlerDeps {
   canEditBackupSettings: boolean;

@@ -21,6 +21,7 @@ export function useBackupState({ serverId, isActive, isLinuxGSMGame }: UseBackup
   const [backupRetentionDays, setBackupRetentionDays] = useState(0);
   const [backupNowLoading, setBackupNowLoading] = useState(false);
   const [showBackupNowWarningModal, setShowBackupNowWarningModal] = useState(false);
+  const [pendingBackupMode, setPendingBackupMode] = useState<'native' | 'full-image'>('native');
   const [showBackupMethodModal, setShowBackupMethodModal] = useState(false);
   const [backupCapabilities, setBackupCapabilities] = useState<{
     supportsNativeBackup: boolean;
@@ -112,6 +113,7 @@ export function useBackupState({ serverId, isActive, isLinuxGSMGame }: UseBackup
     setBackupCapabilities(null);
     setShowBackupMethodModal(false);
     setShowBackupNowWarningModal(false);
+    setPendingBackupMode('native');
   }, [serverId]);
 
   useEffect(() => {
@@ -138,6 +140,8 @@ export function useBackupState({ serverId, isActive, isLinuxGSMGame }: UseBackup
     setBackupNowLoading,
     showBackupNowWarningModal,
     setShowBackupNowWarningModal,
+    pendingBackupMode,
+    setPendingBackupMode,
     showBackupMethodModal,
     setShowBackupMethodModal,
     backupCapabilities,

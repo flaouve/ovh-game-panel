@@ -30,6 +30,7 @@ interface ServerSettingsActionModalsProps {
   closeDeleteEntryModal: () => void;
   confirmDeleteEntry: () => Promise<void> | void;
   showBackupNowWarningModal: boolean;
+  pendingBackupMode?: 'native' | 'full-image';
   backupNowLoading: boolean;
   stopOnBackup: boolean;
   hotBackupOnly?: boolean;
@@ -63,6 +64,7 @@ export function ServerSettingsActionModals({
   closeDeleteEntryModal,
   confirmDeleteEntry,
   showBackupNowWarningModal,
+  pendingBackupMode = 'native',
   backupNowLoading,
   stopOnBackup,
   hotBackupOnly = false,
@@ -227,7 +229,16 @@ export function ServerSettingsActionModals({
             <div className="flex items-start gap-3 mb-4">
               <AlertTriangle className="w-5 h-5 text-yellow-400 mt-0.5 flex-shrink-0" />
               <p className={`text-sm ${textSecondary}`}>
-                {hotBackupOnly ? (
+                {pendingBackupMode === 'full-image' ? (
+                  <>
+                    The server is currently running. Creating a{' '}
+                    <span className={`font-medium ${textPrimary}`}>
+                      Full snapshot (Image + Data)
+                    </span>{' '}
+                    while the server is active may produce inconsistent data and take longer to
+                    complete. Do you want to continue?
+                  </>
+                ) : hotBackupOnly ? (
                   <>
                     A backup will be created while the server is running. Do you want to continue?
                   </>

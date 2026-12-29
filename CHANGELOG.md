@@ -1,5 +1,27 @@
 # 📋 Changelog
 
+## v1.8.2 — 2026-12-29
+
+Dependency security upgrades, full-snapshot backup warning fix, legal modal cleanup, changelog backfill, and backup action unit tests.
+
+### 🔒 Security & Dependencies
+
+- **Backend `npm audit fix` (non-breaking)** — reduced vulnerabilities from 15 to 5 (0 critical). Resolved runtime-reachable advisories including `proxy-addr`, `body-parser`, `ws`, `@grpc/grpc-js`, `http-cache-semantics`, `tar-fs` (via `dockerode` `4.0.12`), and `brace-expansion`. Remaining 5 findings (1 high `tar`, 4 moderate `glob`/`minimatch`/`uuid`) are build-time/transitive (`node-gyp`/`sqlite3` and `dockerode@4.x` `uuid@10`).
+- **Frontend `npm audit fix` (non-breaking)** — reduced vulnerabilities from 17 to 0 (`axios`, `follow-redirects`, `zod`, `vite`, `cross-spawn`, `parse5`, `source-map-js`, and ESLint/toolchain packages).
+
+### 🐛 Fixed
+
+- **Full-snapshot busy/running warning (`BackupMethodChoiceModal`, `ServerSettingsModal`, `actionHandlers`)** — choosing **Full snapshot (Image + Data)** (or triggering it directly on custom images) now checks whether the server is running and shows the warning modal with `pendingBackupMode='full-image'` instead of starting immediately.
+- **Legal modal contact details (`Sidebar.tsx`)** — replaced remaining `[contact email]` placeholder and OVHcloud 1007 support reference with Pal Labs (Maintainer: Deniz) and the repository's GitHub Issues link.
+
+### 📝 Documentation
+
+- **Changelog backfill (`CHANGELOG.md`)** — added missing `v1.7.0` section (Podman & SELinux support, GitHub Actions CI/CD workflows) and PR #2/#3 notes (provider choice modal, Pal Game Panel rebrand & PNG mascot assets) under `v1.8.0`.
+
+### 🧪 Tests
+
+- Extracted pure backup execution/warning helpers into `frontend/utils/backupActionHandlers.ts` and added 11 unit tests in `frontend/utils/__tests__/actionHandlers.test.ts`.
+
 ## v1.8.1 — 2026-12-29
 
 Security hardening, reliability fixes, Docker/Compose validation, and accessibility improvements following `v1.8.0`.
@@ -24,14 +46,39 @@ Security hardening, reliability fixes, Docker/Compose validation, and accessibil
 
 ## v1.8.0 — 2026-12-29
 
-Adds an optional **Full Snapshot (Image + Data)** backup method alongside existing game-specific backups.
+Adds an optional **Full Snapshot (Image + Data)** backup method alongside existing game-specific backups, introduces the **Pal Game Panel** rebrand, and adds provider selection for shared games.
 
 ### ✨ Added
 
 - **Full snapshot backups (`full-image`)** — commit and export the container image (`image.tar`), archive all non-backup mounted data directories (`mounts/<key>.tar.gz`), and save container metadata (`manifest.json` with `envKeys` only, never secret env values).
 - **Backup method choice modal** — servers with native backup support (OVHcloud, LinuxGSM) keep their default backup flow and ask whether to run a standard game backup or a full snapshot when clicking **Create backup now**.
 - **Direct full snapshots for custom images** — `external` custom container images (and servers without native backup creation) trigger a `full-image` snapshot directly without prompting.
+- **Provider choice modal (PR #2)** — games available on both OVHcloud and LinuxGSM now prompt the user to choose a provider.
+- **Deployment templates** — added standalone `docker-compose.yml` and detailed `.env.example`.
+
+### 🔧 Changed
+
+- **Rebrand & mascot assets (PR #3)** — rebranded as **Pal Game Panel** by **Pal Labs (Deniz)** with updated `AUTHORS`, `CONTRIBUTORS`, `MAINTAINERS`, `NOTICE`, `README.md`, login/sidebar/app shell branding, and optimized PNG mascot assets (`pal-icon.png`, `pal-mascot.png`, `pal-mascot-doodle.png`) used directly instead of SVG wrappers.
 - **Podman & SELinux support** — runtime-compatible commit/export with automatic temporary image tag cleanup and symlink/path-traversal protection.
+
+## v1.7.0 — 2026-12-29
+
+Adds **Podman** and **SELinux** runtime support and migrates CI/CD to **GitHub Actions**.
+
+### ✨ Added
+
+- **Podman & SELinux support (PR #1)** — added runtime detection and configuration helpers for Podman socket/CLI compatibility, SELinux bind mount relabeling (`:Z` / `:z`), and socket security options.
+- **Deploy configuration** — added Podman socket/CLI and SELinux options to Compose deployment scripts, mounting `DOCKER_SOCKET` at a matching path inside the backend container.
+
+### 🔧 Changed
+
+- **CI/CD workflows** — replaced OVH CDS pipelines with GitHub Actions workflows for QA, tests, container image builds, and releases.
+- **Repository links** — updated default update-check repository, releases API endpoint, and `IMAGE_SOURCE` labels to `flaouve/ovh-game-panel`.
+
+### 🐛 Fixed
+
+- **Socket validation & event reconnect** — hardened Podman socket validation, shared/private SELinux relabel handling (preserving literal uppercase `SELINUX_RELABEL=Z` as private), and Docker/Podman event stream reconnection.
+- **Startup env loading** — loaded runtime environment before running startup backfill.
 
 ## v1.6.0 — 2026-09-22
 

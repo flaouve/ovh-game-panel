@@ -34,6 +34,7 @@ import {
   createDeleteBackupHandler,
   createDownloadBackupHandler,
   createExecuteBackupNowHandler,
+  createFullSnapshotBackupNowHandler,
   createNativeBackupNowHandler,
   createRenameBackupHandler,
   createRestoreBackupHandler,
@@ -268,6 +269,8 @@ export function ServerSettingsModal({
     setBackupNowLoading,
     showBackupNowWarningModal,
     setShowBackupNowWarningModal,
+    pendingBackupMode,
+    setPendingBackupMode,
     showBackupMethodModal,
     setShowBackupMethodModal,
     backupCapabilities,
@@ -697,9 +700,18 @@ export function ServerSettingsModal({
     canCreateBackups,
     serverId,
     setShowBackupNowWarningModal,
+    setPendingBackupMode,
     executeBackupNow,
     hotBackupOnly: isHytaleOvhcloud,
     skipWarning: isMinecraftOvhcloud,
+  });
+
+  const handleFullSnapshotBackupNow = createFullSnapshotBackupNowHandler({
+    canCreateBackups,
+    serverId,
+    setShowBackupNowWarningModal,
+    setPendingBackupMode,
+    executeBackupNow,
   });
 
   const handleBackupNow = createBackupNowHandler({
@@ -707,6 +719,7 @@ export function ServerSettingsModal({
     serverId,
     setShowBackupNowWarningModal,
     setShowBackupMethodModal,
+    setPendingBackupMode,
     supportsNativeBackup,
     supportsFullSnapshot,
     executeBackupNow,
@@ -1133,6 +1146,7 @@ export function ServerSettingsModal({
         }}
         confirmDeleteEntry={confirmDeleteEntry}
         showBackupNowWarningModal={showBackupNowWarningModal}
+        pendingBackupMode={pendingBackupMode}
         backupNowLoading={backupNowLoading}
         stopOnBackup={stopOnBackup}
         hotBackupOnly={isHytaleOvhcloud}
@@ -1140,7 +1154,7 @@ export function ServerSettingsModal({
           if (backupNowLoading) return;
           setShowBackupNowWarningModal(false);
         }}
-        executeBackupNow={() => executeBackupNow('native')}
+        executeBackupNow={() => executeBackupNow(pendingBackupMode)}
       />
 
       <BackupMethodChoiceModal
@@ -1161,7 +1175,7 @@ export function ServerSettingsModal({
         }}
         onSelectFullSnapshot={() => {
           setShowBackupMethodModal(false);
-          void executeBackupNow('full-image');
+          void handleFullSnapshotBackupNow();
         }}
       />
 
