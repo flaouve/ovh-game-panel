@@ -93,6 +93,8 @@ export async function removeVolume(
     options?: { force?: boolean },
     client?: VolumeDockerClient,
 ): Promise<void> {
+    assertValidVolumeName(name);
+
     const activeClient = await resolveDockerClient(client);
     try {
         await activeClient.getVolume(name).remove({ force: options?.force ?? true });
@@ -129,6 +131,8 @@ export async function inspectVolumeMountpoint(
     name: string,
     client?: VolumeDockerClient,
 ): Promise<string | null> {
+    assertValidVolumeName(name);
+
     const activeClient = await resolveDockerClient(client);
     try {
         const info = await activeClient.getVolume(name).inspect();
@@ -149,9 +153,13 @@ export async function removeManagedVolumesForServer(
 ): Promise<string[]> {
     const activeClient = await resolveDockerClient(client);
     const volumes = await listManagedVolumesForServer(serverId, activeClient);
+    const expectedPrefix = `gp-s${serverId}-`;
     const removed: string[] = [];
 
     for (const vol of volumes) {
+        if (!vol.name.startsWith(expectedPrefix)) {
+            continue;
+        }
         await removeVolume(vol.name, { force: true }, activeClient);
         removed.push(vol.name);
     }

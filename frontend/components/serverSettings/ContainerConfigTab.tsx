@@ -139,7 +139,7 @@ function mountsFromRaw(raw: unknown): MountEntry[] {
   return (Array.isArray(parsed) ? parsed : []).map((m: any) => ({
     key: m.key ?? '',
     containerPath: m.containerPath ?? '',
-    mode: m.mode ?? 'bind',
+    mode: m.mode === 'volume' ? 'volume' : 'bind',
     hostPath: m.hostPath ?? '',
   }));
 }

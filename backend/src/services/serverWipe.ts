@@ -4,6 +4,7 @@ import { getOvhcloudServerAdapter } from '../providers/ovhcloud/adapters/registr
 import { rowToOvhcloudInstallSpec } from '../providers/ovhcloud/installSpec.js';
 import { serverRepository } from '../database/index.js';
 import { removeServerDataDir } from '../utils/storage.js';
+import { logError } from '../utils/logger.js';
 import { resolveServerPath } from './fileExplorer.js';
 import { installServerAsync } from './servers.js';
 import * as dockerUtils from '../utils/docker.js';
@@ -67,7 +68,9 @@ export async function hardWipeServer(
     await dockerUtils.removeContainer(server.docker_container_id).catch(() => undefined);
 
     await removeServerDataDir(server.id);
-    await dockerUtils.removeManagedVolumesForServer(server.id).catch(() => undefined);
+    await dockerUtils.removeManagedVolumesForServer(server.id).catch((err) => {
+        logError('SERVICE:SERVER_WIPE:VOLUMES', err, { serverId: server.id });
+    });
 
     const spec = rowToOvhcloudInstallSpec(server);
     await serverRepository.updateStatus(server.id, 'creating');

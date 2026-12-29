@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { promisify } from 'node:util';
 import { serverRepository } from '../database/index.js';
 import { parseStoredMounts } from '../providers/runtimeConfig.js';
@@ -119,7 +120,7 @@ export async function getCachedServerStorageDiskUsagePercent(
 
     const seenDirs = new Set<string>();
     if (serverRootExists) {
-      seenDirs.add(serverRoot);
+      seenDirs.add(path.resolve(serverRoot));
     }
 
     let mounts: ReturnType<typeof parseStoredMounts> = [];
@@ -142,14 +143,16 @@ export async function getCachedServerStorageDiskUsagePercent(
         continue;
       }
 
-      if (!dir || seenDirs.has(dir)) continue;
+      if (!dir) continue;
+      const resolvedDir = path.resolve(dir);
+      if (seenDirs.has(resolvedDir)) continue;
 
       try {
-        const size = await getDirectorySizeBytes(dir);
-        seenDirs.add(dir);
+        const size = await getDirectorySizeBytes(resolvedDir);
+        seenDirs.add(resolvedDir);
         serverBytes += size;
         if (!fsRefPath) {
-          fsRefPath = dir;
+          fsRefPath = resolvedDir;
         }
       } catch {
         // Silently skip inaccessible or missing mount directories (e.g., ENOENT/EACCES).

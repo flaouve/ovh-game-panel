@@ -49,11 +49,13 @@ export type ContainerRuntimeSpec = {
 export type OneShotContainerSpec = {
     image: string;
     namePrefix: string;
+    entrypoint?: string[];
     cmd: string[];
     env?: string[];
     mounts: ServerMountPath[];
     user?: string;
     workdir?: string;
+    networkMode?: string;
     labels?: Record<string, string>;
 };
 
@@ -302,6 +304,7 @@ export async function runOneShotContainer(
     const container = await docker.createContainer({
         Image: resolvedImage,
         name: safeName,
+        ...(spec.entrypoint !== undefined ? { Entrypoint: spec.entrypoint } : {}),
         Cmd: spec.cmd,
         Env: spec.env ?? [],
         User: spec.user,
@@ -316,6 +319,7 @@ export async function runOneShotContainer(
         HostConfig: {
             Binds: binds,
             AutoRemove: false,
+            ...(spec.networkMode ? { NetworkMode: spec.networkMode } : {}),
         },
     });
 

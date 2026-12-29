@@ -8,7 +8,7 @@ import {
   removeVolume,
 } from './docker/volumes.js';
 import { logInfo } from './logger.js';
-import type { MountMode, NormalizedMount } from './mounts.js';
+import { isBlockedHostPath, type MountMode, type NormalizedMount } from './mounts.js';
 
 const { gamepanelServersDir } = getConfig();
 
@@ -132,6 +132,16 @@ export async function ensureServerMountDirs(
     let hostResolved: string;
     if (mount.hostPath) {
       hostResolved = path.resolve(mount.hostPath);
+      const existingRealPath = await fs.realpath(hostResolved).catch(() => null);
+      if (existingRealPath && isBlockedHostPath(existingRealPath)) {
+        throw new Error(`Refusing to mount protected system path: ${existingRealPath}`);
+      }
+
+      await fs.mkdir(hostResolved, { recursive: true });
+      const realPath = await fs.realpath(hostResolved);
+      if (isBlockedHostPath(realPath)) {
+        throw new Error(`Refusing to mount protected system path: ${realPath}`);
+      }
     } else {
       const paths = getServerStoragePaths(id);
       const rootResolved = path.resolve(paths.serverRoot);
@@ -140,11 +150,11 @@ export async function ensureServerMountDirs(
       if (!hostResolved.startsWith(rootResolved + path.sep)) {
         throw new Error(`Refusing to create mount outside server root: ${hostResolved}`);
       }
-    }
 
-    await fs.mkdir(hostResolved, { recursive: true });
-    if (ownership) {
-      await chownRecursive(hostResolved, ownership);
+      await fs.mkdir(hostResolved, { recursive: true });
+      if (ownership) {
+        await chownRecursive(hostResolved, ownership);
+      }
     }
 
     resolved.push({

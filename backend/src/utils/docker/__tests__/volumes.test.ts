@@ -157,6 +157,12 @@ describe('docker managed named volume helpers', () => {
             assert.deepEqual(calls, [{ name: 'gp-s7-data', opts: { force: true } }]);
         });
 
+        it('rejects invalid volume names', async () => {
+            const client = createMockDockerClient();
+            await assert.rejects(() => removeVolume('../bad', undefined, client));
+            await assert.rejects(() => removeVolume('', undefined, client));
+        });
+
         it('passes explicit force option and rethrows non-404 errors', async () => {
             const calls: Array<unknown> = [];
             const client = createMockDockerClient({
@@ -276,9 +282,49 @@ describe('docker managed named volume helpers', () => {
                 '/var/lib/docker/volumes/gp-s7-data/_data',
             );
         });
+        it('rejects invalid volume names', async () => {
+            const client = createMockDockerClient();
+            await assert.rejects(() => inspectVolumeMountpoint('../bad', client));
+            await assert.rejects(() => inspectVolumeMountpoint('', client));
+        });
     });
 
     describe('removeManagedVolumesForServer', () => {
+        it('skips volumes that do not match the expected gp-s<id>- prefix', async () => {
+            const removed: Array<{ name: string; opts: unknown }> = [];
+            const client = createMockDockerClient({
+                listVolumes: async () => ({
+                    Volumes: [
+                        {
+                            Name: 'gp-s7-data',
+                            Mountpoint: '/var/lib/docker/volumes/gp-s7-data/_data',
+                            Labels: { 'gamepanel.mountKey': 'data' },
+                        },
+                        {
+                            Name: 'gp-s8-data',
+                            Mountpoint: '/var/lib/docker/volumes/gp-s8-data/_data',
+                            Labels: { 'gamepanel.mountKey': 'data' },
+                        },
+                        {
+                            Name: 'unrelated-volume',
+                            Mountpoint: '/var/lib/docker/volumes/unrelated-volume/_data',
+                            Labels: { 'gamepanel.mountKey': 'other' },
+                        },
+                    ],
+                }),
+                getVolume: (name: string) => ({
+                    inspect: async () => ({}),
+                    remove: async (opts?: unknown) => {
+                        removed.push({ name, opts });
+                    },
+                }),
+            });
+
+            const names = await removeManagedVolumesForServer(7, client);
+            assert.deepEqual(names, ['gp-s7-data']);
+            assert.deepEqual(removed, [{ name: 'gp-s7-data', opts: { force: true } }]);
+        });
+
         it('lists managed volumes, removes all, and returns removed names', async () => {
             const removed: Array<{ name: string; opts: unknown }> = [];
             const client = createMockDockerClient({

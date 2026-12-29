@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 export type MountMode = 'volume' | 'bind';
 
 export type MountsPayload = Array<{
@@ -15,7 +17,27 @@ export type NormalizedMount = {
 };
 
 const MOUNT_KEY_RE = /^[a-zA-Z0-9_-]{1,40}$/;
-const BLOCKED_HOST_ROOTS = ['/etc', '/proc', '/sys', '/dev', '/boot', '/root', '/run', '/var/run'];
+const BLOCKED_HOST_ROOTS = [
+    '/etc',
+    '/proc',
+    '/sys',
+    '/dev',
+    '/boot',
+    '/root',
+    '/run',
+    '/var/run',
+    '/var/lib/docker',
+    '/var/lib/containers',
+    '/usr',
+    '/bin',
+    '/sbin',
+    '/lib',
+    '/lib64',
+];
+
+export function isBlockedHostPath(normalizedPath: string): boolean {
+    return BLOCKED_HOST_ROOTS.some((root) => normalizedPath === root || normalizedPath.startsWith(`${root}/`));
+}
 
 function normalizeContainerPath(value: unknown): string {
     if (typeof value !== 'string') throw new Error('mount.containerPath must be a string');
@@ -27,7 +49,7 @@ function normalizeContainerPath(value: unknown): string {
     if (normalized === '/') {
         throw new Error('mount.containerPath cannot be /');
     }
-    if (normalized.includes('\0') || normalized.includes('\n') || normalized.includes('\r')) {
+    if (normalized.includes('\0') || normalized.includes('\n') || normalized.includes('\r') || normalized.includes(':')) {
         throw new Error('mount.containerPath contains invalid characters');
     }
 
@@ -52,7 +74,7 @@ function normalizeHostPath(value: unknown): string {
     if (!trimmed) {
         throw new Error('mount.hostPath must be a non-empty string');
     }
-    if (trimmed.includes('\0') || trimmed.includes('\n') || trimmed.includes('\r')) {
+    if (trimmed.includes('\0') || trimmed.includes('\n') || trimmed.includes('\r') || trimmed.includes(':')) {
         throw new Error('mount.hostPath contains invalid characters');
     }
     if (!trimmed.startsWith('/')) {
@@ -62,14 +84,14 @@ function normalizeHostPath(value: unknown): string {
         throw new Error('mount.hostPath cannot contain ".." segments');
     }
 
-    const normalized = trimmed.replace(/\/+$/, '') || '/';
+    const normalized = path.posix.normalize(trimmed).replace(/\/+$/, '') || '/';
     if (normalized === '/') {
         throw new Error('mount.hostPath cannot be /');
     }
     if (normalized.endsWith('.sock')) {
         throw new Error('mount.hostPath cannot target a socket file');
     }
-    if (BLOCKED_HOST_ROOTS.some((root) => normalized === root || normalized.startsWith(`${root}/`))) {
+    if (isBlockedHostPath(normalized)) {
         throw new Error('mount.hostPath cannot target a protected system directory');
     }
 

@@ -90,6 +90,12 @@ describe('normalizeMountsPayload', () => {
             '/var/run/docker.sock',
             '/mnt/ssd/../etc',
             '/mnt/a\0b',
+            '//etc/passwd',
+            '/./etc',
+            '/var//run/docker.sock',
+            '/var/run/docker.sock/.',
+            '/mnt/ssd:ro',
+            '/var/lib/docker/volumes',
         ];
 
         for (const hostPath of dangerousPaths) {
@@ -100,6 +106,15 @@ describe('normalizeMountsPayload', () => {
                 `Expected hostPath "${hostPath}" to be rejected`,
             );
         }
+    });
+
+    it('rejects containerPath containing ":"', () => {
+        assert.throws(
+            () => normalizeMountsPayload([
+                { key: 'data', containerPath: '/data:ro', mode: 'volume' },
+            ]),
+            /mount\.containerPath contains invalid characters/,
+        );
     });
 });
 

@@ -9,6 +9,7 @@ import { getConfig } from '../config.js';
 import { parseStoredMounts } from '../providers/runtimeConfig.js';
 import type { GameServerRow } from '../types/gameServer.js';
 import type { FsEntry } from '../utils/fsBrowser.js';
+import { logError } from '../utils/logger.js';
 import type { NormalizedMount } from '../utils/mounts.js';
 
 export const FULL_SNAPSHOT_PREFIX = 'full-snapshot-';
@@ -431,7 +432,10 @@ export async function createFullImageSnapshot(
                             const result = await runOneShotContainer({
                                 image: targetServer.docker_image,
                                 namePrefix: `snapshot-vol-${targetServer.id}`,
+                                entrypoint: [],
                                 cmd: ['tar', '-czf', `/out/${fileName}`, '-C', '/src', '.'],
+                                user: '0:0',
+                                networkMode: 'none',
                                 mounts: [
                                     {
                                         key: targetMount.key,
@@ -450,8 +454,12 @@ export async function createFullImageSnapshot(
                                 ],
                             });
                             if (result.exitCode !== 0) {
-                                const stderrSummary = result.stderr.trim().slice(0, 500) || `exit code ${result.exitCode}`;
-                                throw new Error(`Failed to archive named volume "${targetMount.key}" via helper container: ${stderrSummary}`);
+                                logError(
+                                    'SERVICE:FULL_SNAPSHOT:VOLUME_ARCHIVE',
+                                    new Error(result.stderr || 'tar failed'),
+                                    { serverId: server.id, key: mount.key, exitCode: result.exitCode }
+                                );
+                                throw new Error(`Failed to archive named volume "${mount.key}" (exit code ${result.exitCode})`);
                             }
                         }
                     );
