@@ -29,7 +29,7 @@ export function GameServersMobileList({
         <GameServerCard key={server.id} server={server} {...cardActions} />
       ))}
 
-      <div className={`bg-[#1f2937] rounded-lg p-4 border ${cardActions.rowBorder}`}>
+      <div className={`bg-[var(--pal-card)] rounded-2xl p-4 border ${cardActions.rowBorder}`}>
         <div className="flex justify-center">
           <AppButton
             type="button"

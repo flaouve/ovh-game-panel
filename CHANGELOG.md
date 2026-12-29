@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## v1.10.3 — 2026-12-29
+
+Full frontend theme sweep removing all remaining legacy dark-navy modal/component surfaces in favor of Pal floating-island tokens.
+
+### 🐛 Fixed
+
+- **`GameVersionModal.tsx`** — redesigned Minecraft server type picker with `createPortal(..., document.body)`, `useFocusTrap` / `Escape`, `useBodyScrollLock`, descriptions, and Pal floating-island styling.
+- **Remaining modals & dialogs** — migrated `ChangePasswordModal.tsx`, `PanelUpdateModal.tsx`, `Sidebar.tsx` legal modal, `UsersPanel.tsx` (now using `<UserAvatar />`), `UserEditDialog.tsx`, `GameServersTableDialogs.tsx`, `GameServersDesktopTable.tsx`, `GameServersMobileList.tsx`, `ErrorBoundary.tsx`, `ContainerConfigTab.tsx`, `ProjectZomboidModsSection.tsx`, and `GameConfigAdvancedLinks.tsx` to canonical `--pal-*` tokens (`0` legacy navy backgrounds remaining in `frontend/components/`).
+
 ## v1.10.2 — 2026-12-29
 
 Fixed modal portaling inside the floating sidebar, aligned game server grid cards, and themed provider choice, install, and user dialogs to the Pal floating-island palette.

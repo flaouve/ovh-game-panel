@@ -1,6 +1,7 @@
 import { Plus, Settings2, Shield, Users } from 'lucide-react';
 import { Icon } from '@ovhcloud/ods-react';
 import { AppButton, AppCard } from '../../src/ui/components';
+import { UserAvatar } from '../UserAvatar';
 
 interface PanelUserListItem {
   id: number;
@@ -83,9 +84,12 @@ export function UsersPanel({
           >
             <div className="flex items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-4">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-600 bg-[#1f2937] text-sm font-semibold uppercase text-gray-200">
-                  {u.username.charAt(0)}
-                </span>
+                <UserAvatar
+                  username={u.username}
+                  avatarUrl={(u as { avatarUrl?: string | null }).avatarUrl}
+                  sizeClassName="h-10 w-10"
+                  textClassName="text-sm"
+                />
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-white">{u.username}</span>
@@ -106,7 +110,7 @@ export function UsersPanel({
                   <AppButton
                     type="button"
                     onClick={() => openUserEdit(u)}
-                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-gray-600 bg-[#111827] px-3.5 text-sm text-gray-200 hover:border-[var(--color-cyan-400)] hover:text-[var(--color-cyan-400)]"
+                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-[var(--pal-border)] bg-[var(--pal-elevated)] px-3.5 text-sm text-[var(--pal-text)] hover:border-[var(--pal-accent)] hover:bg-[var(--pal-accent-soft)] hover:text-[var(--pal-accent-text)]"
                   >
                     <Settings2 className="h-4 w-4" />
                     Edit

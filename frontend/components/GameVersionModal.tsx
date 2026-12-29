@@ -1,23 +1,27 @@
+import { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowRight, X } from 'lucide-react';
 import { AppButton } from '../src/ui/components';
+import { useBodyScrollLock } from '../src/ui/utils/useBodyScrollLock';
+import { useFocusTrap } from '../src/ui/utils/useFocusTrap';
 import type { OvhcloudImage } from '../utils/ovhcloudCatalog';
 
-const MC_SERVER_TYPES: { key: string; label: string }[] = [
-  { key: 'vanilla',  label: 'Java Edition' },
-  { key: 'bedrock',  label: 'Bedrock Edition' },
-  { key: 'paper',    label: 'Paper' },
-  { key: 'fabric',   label: 'Fabric' },
-  { key: 'neoforge', label: 'NeoForge' },
-  { key: 'forge',    label: 'Forge' },
+const MC_SERVER_TYPES: { key: string; label: string; desc: string }[] = [
+  { key: 'vanilla', label: 'Java Edition', desc: 'Official vanilla Minecraft server' },
+  { key: 'bedrock', label: 'Bedrock Edition', desc: 'Cross-play for mobile, console & Windows' },
+  { key: 'paper', label: 'Paper', desc: 'High-performance fork with plugin support' },
+  { key: 'fabric', label: 'Fabric', desc: 'Lightweight, modern modding toolchain' },
+  { key: 'neoforge', label: 'NeoForge', desc: 'Community-driven Forge successor' },
+  { key: 'forge', label: 'Forge', desc: 'Classic mod loader ecosystem' },
 ];
 
 function getMcServerType(imageId: string): string {
-  if (imageId.includes('paper'))        return 'paper';
+  if (imageId.includes('paper')) return 'paper';
   if (imageId.includes('java-edition')) return 'vanilla';
-  if (imageId.includes('fabric'))       return 'fabric';
-  if (imageId.includes('neoforge'))     return 'neoforge';   // must stay ABOVE 'forge'
-  if (imageId.includes('forge'))        return 'forge';
-  if (imageId.includes('bedrock'))      return 'bedrock';
+  if (imageId.includes('fabric')) return 'fabric';
+  if (imageId.includes('neoforge')) return 'neoforge'; // must stay ABOVE 'forge'
+  if (imageId.includes('forge')) return 'forge';
+  if (imageId.includes('bedrock')) return 'bedrock';
   return 'unknown';
 }
 
@@ -28,49 +32,75 @@ interface GameVersionModalProps {
 }
 
 export function GameVersionModal({ images, onSelect, onClose }: GameVersionModalProps) {
-  const availableTypes = MC_SERVER_TYPES.filter(t =>
-    images.some(img => getMcServerType(img.imageId) === t.key)
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useBodyScrollLock(true);
+  useFocusTrap(true, dialogRef, { onEscape: onClose });
+
+  const availableTypes = MC_SERVER_TYPES.filter((t) =>
+    images.some((img) => getMcServerType(img.imageId) === t.key)
   );
 
-  return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="bg-white dark:bg-gradient-to-br dark:from-[#1f2937] dark:to-[#111827] border border-gray-200 dark:border-gray-700/50 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="flex items-start justify-between px-6 py-5 border-b border-gray-200 dark:border-gray-700/50">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[3px]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="game-version-modal-title"
+        tabIndex={-1}
+        className="pal-island pal-modal-pop w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl focus:outline-none"
+      >
+        <div className="flex items-start justify-between border-b border-[var(--pal-border)] px-6 py-5">
           <div>
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white">Minecraft</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Select server type and version</p>
+            <h3
+              id="game-version-modal-title"
+              className="text-xl font-bold tracking-tight text-[var(--pal-text)]"
+            >
+              Minecraft
+            </h3>
+            <p className="mt-0.5 text-sm text-[var(--pal-text-muted)]">
+              Select server type
+            </p>
           </div>
-          <AppButton tone="ghost" onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-gray-100 dark:hover:bg-white/10">
-            <X className="w-4 h-4" />
+          <AppButton
+            tone="ghost"
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded-xl p-1.5 text-[var(--pal-text-muted)] transition-colors hover:bg-[var(--pal-elevated)] hover:text-[#dc2626] dark:hover:text-[#f87171]"
+          >
+            <X className="h-4 w-4" />
           </AppButton>
         </div>
 
         <div className="px-6 py-5">
-          <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
-            Server Type
-          </p>
-          <div className="grid grid-cols-1 gap-2">
-            {availableTypes.map(({ key, label }) => {
-              const typeImages = images.filter(img => getMcServerType(img.imageId) === key);
+          <div className="grid grid-cols-1 gap-2.5">
+            {availableTypes.map(({ key, label, desc }) => {
+              const typeImages = images.filter((img) => getMcServerType(img.imageId) === key);
 
               return (
                 <button
                   key={key}
                   type="button"
                   onClick={() => onSelect(typeImages[0])}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all border-gray-200 dark:border-gray-700/40 hover:border-gray-300 dark:hover:border-gray-600/50 bg-gp-surface-elevated"
+                  className="pal-card-lift group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-elevated)]/65 px-4 py-3.5 text-left transition-colors hover:border-[var(--pal-accent)] hover:bg-[var(--pal-accent-soft)]"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-gray-900 dark:text-white">{label}</p>
+                    <p className="text-sm font-semibold text-[var(--pal-text)]">{label}</p>
+                    <p className="mt-0.5 text-xs text-[var(--pal-text-muted)]">{desc}</p>
                   </div>
-                  <ArrowRight className="w-4 h-4 flex-shrink-0 text-gray-300 dark:text-gray-600" />
+                  <ArrowRight className="h-4 w-4 flex-shrink-0 text-[var(--pal-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--pal-accent-text)]" />
                 </button>
               );
             })}
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

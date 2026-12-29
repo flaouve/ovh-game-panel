@@ -94,16 +94,10 @@ export function PanelUpdateModal({ isOpen, onClose, updateInfo }: PanelUpdateMod
     <AppModal open={isOpen} closeOnInteractOutside={false} onOpenChange={(open) => !open && handleClose()}>
       <AppModalContent
         dismissible={false}
-        className={`z-[61] flex max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-xl border shadow-xl ${
-          isDark
-            ? 'border-white/10 bg-[#0d1524]'
-            : 'border-[#e2e8f0] bg-white'
-        }`}
+        className="pal-island pal-modal-pop z-[61] flex max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-3xl"
       >
         <AppModalHeader
-          className={`flex shrink-0 items-center justify-between border-b px-5 py-4 ${
-            isDark ? 'border-white/10 bg-[#101a2d]' : 'border-[#e2e8f0] bg-[#f8fafc]'
-          }`}
+          className="flex shrink-0 items-center justify-between border-b border-[var(--pal-border)] bg-[var(--pal-elevated)]/40 px-5 py-4"
         >
           <div className="flex items-center gap-3">
             <div className="rounded-full p-2 bg-[var(--pal-accent-soft)]">

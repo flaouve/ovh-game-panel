@@ -127,7 +127,7 @@ function GameConfigAdvancedLinksComponent({
                   disabled={!canOpen}
                   className={`inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded text-sm font-medium transition-colors whitespace-nowrap ${
                     canOpen
-                      ? 'bg-[#1f2937] border border-gray-600 hover:border-[var(--color-cyan-400)]/50 hover:bg-[#27354b] text-white'
+                      ? 'bg-[var(--pal-elevated)] border border-[var(--pal-border)] hover:border-[var(--pal-accent)] hover:bg-[var(--pal-accent-soft)] text-[var(--pal-text)]'
                       : 'bg-gray-800 text-gray-500 cursor-not-allowed'
                   }`}
                 >

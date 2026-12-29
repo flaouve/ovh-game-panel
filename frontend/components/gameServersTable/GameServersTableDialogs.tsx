@@ -153,7 +153,7 @@ export function GameServersTableDialogs({
                 <div className="overflow-x-auto rounded-lg border border-gray-700/60">
                   <table className="w-full min-w-[620px] text-sm border-collapse">
                     <thead>
-                      <tr className="bg-[#0f172a] border-b border-gray-700/60">
+                      <tr className="bg-[var(--pal-elevated)] border-b border-[var(--pal-border)]">
                         <th className={`px-3 py-2.5 text-left text-xs font-semibold ${textSecondary} whitespace-nowrap`}>Protocol</th>
                         <th className={`px-3 py-2.5 text-left text-xs font-semibold ${textSecondary} whitespace-nowrap`}>Host Port</th>
                         <th className={`px-3 py-2.5 text-left text-xs font-semibold ${textSecondary} whitespace-nowrap`}>Port Name</th>
@@ -166,7 +166,7 @@ export function GameServersTableDialogs({
                         return (
                           <tr
                             key={`${row.protocol}-${row.hostPort}`}
-                            className={`bg-[#111827] ${idx < connectionModalRows.length - 1 ? 'border-b border-gray-700/40' : ''}`}
+                            className={`bg-[var(--pal-card)] ${idx < connectionModalRows.length - 1 ? 'border-b border-[var(--pal-border)]' : ''}`}
                           >
                             <td className={`px-3 py-2.5 ${textPrimary}`}>{row.protocol}</td>
                             <td className={`px-3 py-2.5 font-mono ${textPrimary}`}>{row.hostPort}</td>
@@ -540,7 +540,7 @@ export function GameServersTableDialogs({
                   {historyModalEntries.map((entry, index) => (
                     <div
                       key={`${entry.id}-${entry.timestamp}-${index}`}
-                      className={`rounded-lg border ${rowBorder} bg-[#0f172a] p-3`}
+                      className={`rounded-xl border ${rowBorder} bg-[var(--pal-input)] p-3`}
                     >
                       <div className="flex items-center justify-between gap-3">
                         <span

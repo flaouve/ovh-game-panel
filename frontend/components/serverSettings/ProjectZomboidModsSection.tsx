@@ -1,7 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp, ExternalLink, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { AppButton, AppModal, AppModalBody, AppModalContent, AppModalHeader, AppModalTitle, AppToggle } from '../../src/ui/components';
-import { useTheme } from '../../contexts/ThemeContext';
 import { apiClient } from '../../utils/api';
 import type { ProjectZomboidMod, ProjectZomboidModId } from '../../types/projectZomboid';
 
@@ -229,8 +228,6 @@ export function ProjectZomboidModsSection({
   textPrimary,
   textSecondary,
 }: ProjectZomboidModsSectionProps) {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   const [mods, setMods] = useState<ProjectZomboidMod[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -383,7 +380,7 @@ export function ProjectZomboidModsSection({
         <AppModalContent
           dismissible={false}
           className={`z-[61] w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-xl border p-4 shadow-2xl md:p-6 ${
-            isDark ? 'border-white/10 bg-[#0d1524]' : 'border-[#e2e8f0] bg-white'
+            'border-[var(--pal-border)] bg-[var(--pal-card)]'
           }`}
         >
           <AppModalBody className="overflow-x-hidden">

@@ -297,7 +297,7 @@ export function UserEditDialog({
                           className={`rounded-full border px-2 py-0.5 text-xs ${
                             selectedAccessUser
                               ? 'border-[var(--pal-primary)]/40 bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)]'
-                              : 'border-gray-600 bg-[#0f172a] text-gray-300'
+                              : 'border-[var(--pal-border)] bg-[var(--pal-input)] text-[var(--pal-text-muted)]'
                           }`}
                         >
                           {selectedAccessUser

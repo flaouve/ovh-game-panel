@@ -265,7 +265,7 @@ export function GameServersDesktopTable({
                     <div
                       ref={metricsPopoverRef}
                       style={{ top: metricsPopoverPos.top, left: metricsPopoverPos.left }}
-                      className="fixed z-50 w-36 rounded-lg border border-gray-700 bg-[#0f172a] py-1 shadow-xl"
+                      className="pal-island fixed z-50 w-36 rounded-xl py-1 shadow-xl"
                     >
                       {(['cpu', 'memory', 'disk', 'network'] as const).map((type) => {
                         const isChecked = visibleMetrics.includes(type);

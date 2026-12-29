@@ -83,11 +83,11 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
         if (!open) onClose();
       }}
     >
-      <DialogContent className="w-[94vw] sm:w-[84vw] lg:w-[64vw] xl:w-[56vw] max-h-[90vh] sm:max-w-[520px] xl:max-w-[520px] overflow-hidden border border-gray-700/80 bg-[#0f172a] p-0 text-white">
-        <div className="max-h-[90vh] overflow-y-auto hide-scrollbar modal-scrollbar-dark p-6 md:p-7">
-          <DialogHeader className="border-b border-gray-800 pb-6">
-            <DialogTitle className="text-xl text-white">Change password</DialogTitle>
-            <DialogDescription className="text-gray-400 leading-relaxed">
+      <DialogContent className="pal-island pal-modal-pop w-[94vw] sm:w-[84vw] lg:w-[64vw] xl:w-[56vw] max-h-[90vh] sm:max-w-[520px] xl:max-w-[520px] overflow-hidden rounded-3xl p-0 text-[var(--pal-text)]">
+        <div className="max-h-[90vh] overflow-y-auto hide-scrollbar p-6 md:p-7">
+          <DialogHeader className="border-b border-[var(--pal-border)] pb-5">
+            <DialogTitle className="text-xl font-bold text-[var(--pal-text)]">Change password</DialogTitle>
+            <DialogDescription className="text-[var(--pal-text-muted)] leading-relaxed">
               Update the password of the currently authenticated user.
             </DialogDescription>
           </DialogHeader>
@@ -115,7 +115,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
                   value={currentPassword}
                   onChange={(event) => setCurrentPassword(event.target.value)}
                   autoComplete="current-password"
-                  className="w-full rounded-lg border border-gray-700 bg-[#1f2937] px-3 py-2 pr-10 text-sm text-white focus:border-[var(--color-cyan-400)] focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--pal-border)] bg-[var(--pal-input)] px-3 py-2 pr-10 text-sm text-[var(--pal-text)] focus:border-[var(--pal-primary)] focus:outline-none"
                 />
                 <button type="button" tabIndex={-1} onClick={() => setShowCurrent(s => !s)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 transition-colors">
@@ -131,7 +131,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
                   autoComplete="new-password"
-                  className="w-full rounded-lg border border-gray-700 bg-[#1f2937] px-3 py-2 pr-10 text-sm text-white focus:border-[var(--color-cyan-400)] focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--pal-border)] bg-[var(--pal-input)] px-3 py-2 pr-10 text-sm text-[var(--pal-text)] focus:border-[var(--pal-primary)] focus:outline-none"
                 />
                 <button type="button" tabIndex={-1} onClick={() => setShowNew(s => !s)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 transition-colors">
@@ -147,7 +147,7 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
                   autoComplete="new-password"
-                  className="w-full rounded-lg border border-gray-700 bg-[#1f2937] px-3 py-2 pr-10 text-sm text-white focus:border-[var(--color-cyan-400)] focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--pal-border)] bg-[var(--pal-input)] px-3 py-2 pr-10 text-sm text-[var(--pal-text)] focus:border-[var(--pal-primary)] focus:outline-none"
                 />
                 <button type="button" tabIndex={-1} onClick={() => setShowConfirm(s => !s)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 transition-colors">
@@ -156,12 +156,13 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
               </div>
             </AppFormField>
 
-            <div className="flex items-center justify-end gap-2 border-t border-gray-800 pt-4">
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--pal-border)] pt-4">
               <AppButton
                 type="button"
+                tone="neutral"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="rounded bg-gray-700 px-4 py-2 text-sm text-white hover:bg-gray-600 disabled:opacity-60"
+                className="rounded-xl px-4 py-2 text-sm disabled:opacity-60"
               >
                 Cancel
               </AppButton>

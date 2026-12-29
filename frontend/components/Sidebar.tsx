@@ -381,9 +381,9 @@ export function Sidebar({
       >
         <AppModalContent
           dismissible={false}
-          className={`w-full max-w-5xl overflow-hidden rounded-2xl border shadow-[0_30px_120px_rgba(0,0,0,0.25)] ${isDark ? 'border-white/10 bg-[#0d1524] shadow-[0_30px_120px_rgba(0,0,0,0.55)]' : 'border-[#e2e8f0] bg-white'}`}
+          className="pal-island pal-modal-pop w-full max-w-5xl overflow-hidden rounded-3xl"
         >
-          <AppModalHeader className={`flex items-start justify-between border-b p-6 ${isDark ? 'border-white/10 bg-[#101a2d]' : 'border-[#e2e8f0] bg-[#f8fafc]'}`}>
+          <AppModalHeader className="flex items-start justify-between border-b border-[var(--pal-border)] bg-[var(--pal-elevated)]/40 p-6">
             <div className="space-y-1">
               <AppModalTitle className={`text-2xl font-semibold tracking-tight ${isDark ? 'text-white' : 'text-[#0f172a]'}`}>
                 Terms and Conditions, Terms of Use and Privacy Policy
