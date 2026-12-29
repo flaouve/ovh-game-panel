@@ -1,20 +1,22 @@
 <div align="center">
 
-# 🎮 OVHcloud Game Panel
+# 🎮 Pal Game Panel
 
 ### Deploy and manage your game servers in minutes — from one clean, modern web interface.
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Linux-1793D1)
-[![Made by OVHcloud](https://img.shields.io/badge/Made%20by-OVHcloud-000e9c)](https://www.ovhcloud.com/)
+![Made by Pal Labs](https://img.shields.io/badge/Made%20by-Pal%20Labs-000e9c)
 
-<img src="docs/assets/game-panel.png" alt="OVHcloud Game Panel" width="900">
+<img src="docs/assets/game-panel.png" alt="Pal Game Panel" width="900">
 
 </div>
 
 <br>
 
-OVHcloud Game Panel is an **open-source, self-hosted** control panel to deploy, run, and monitor your game servers — **without ever touching the command line**. Spin up a Minecraft, Counter-Strike 2, Hytale, Palworld, Project Zomboid, Rust, Valheim or Garry's Mod server in a few clicks, then manage its files, backups, player access, and performance from a single modern dashboard. 🚀
+**Pal Game Panel** (by **Pal Labs** / **Deniz**) is an **open-source, self-hosted** control panel to deploy, run, and monitor your game servers — **without ever touching the command line**. Spin up a Minecraft, Counter-Strike 2, Hytale, Palworld, Project Zomboid, Rust, Valheim or Garry's Mod server in a few clicks, then manage its files, backups, player access, and performance from a single modern dashboard. 🚀
+
+> **Attribution:** Pal Game Panel is forked and adapted from OVH's Apache License 2.0 `game-panel` project (`Copyright OVH 2026`). Pal Game Panel is maintained independently by Pal Labs (Deniz) and is **not affiliated with, sponsored by, or endorsed by OVH SAS / OVHcloud**. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## ✨ Features
 
@@ -83,7 +85,7 @@ During installation, you'll be prompted for:
 
 Once installed, your panel is live at **`https://<your-domain>`** 🎉
 
-> 📡 OVHcloud Game Panel sends usage telemetry by default. You can disable it at install with `--telemetry-disabled`. See [docs/TELEMETRY.md](docs/TELEMETRY.md).
+> 📡 Pal Game Panel sends usage telemetry by default. You can disable it at install with `--telemetry-disabled`. See [docs/TELEMETRY.md](docs/TELEMETRY.md).
 
 ## 🏗️ Architecture
 
@@ -91,16 +93,17 @@ Under the hood, a **React + Vite** frontend talks to a **Node.js** backend (Expr
 
 - `frontend/` — React and Vite user interface.
 - `backend/` — Node.js, Express, WebSocket, and SQLite backend.
-- `docker-images/` — OVHcloud game server images and operational images.
+- `docker-images/` — curated game server images and operational images.
 - `deploy/` — self-hosted installation and update scripts.
 
 ## 📚 Documentation & support
 
 - 📋 [Changelog](CHANGELOG.md)
 - 📡 [Telemetry](docs/TELEMETRY.md)
-- 💬 [Contact OVHcloud support](https://www.ovhcloud.com/en/contact/)
-- 🎮 [OVHcloud Discord](https://discord.gg/ovhcloud)
+- 📜 [Notice & Attribution](NOTICE)
 
 ## 📄 License
 
-Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE).
+Licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Originally created by OVH SAS under the Apache License 2.0 (`Copyright OVH 2026`). Modified and maintained by **Pal Labs** (**Deniz**).

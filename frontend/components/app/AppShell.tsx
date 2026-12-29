@@ -212,12 +212,17 @@ export function AppShell({
           >
             <Menu className={`w-6 h-6 ${isDark ? 'text-white' : 'text-white'}`} />
           </AppButton>
-          <img
-            src="/OVHcloud_Game_Panel_Logo.png"
-            alt="OVHcloud Game Panel"
-            draggable={false}
-            className="h-8 w-auto max-w-[70%] object-contain brightness-0 invert select-none"
-          />
+          <div className="flex items-center gap-2 max-w-[70%] select-none">
+            <img
+              src="/pal-mascot.png"
+              alt="Pal Game Panel"
+              draggable={false}
+              className="h-8 w-auto object-contain select-none"
+            />
+            <span className="truncate text-base font-bold tracking-tight text-white">
+              Pal Game Panel
+            </span>
+          </div>
           <div className="w-10"></div>
         </div>
       </div>

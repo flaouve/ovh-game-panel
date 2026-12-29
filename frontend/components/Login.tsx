@@ -62,12 +62,22 @@ export function Login({ onLogin }: LoginProps) {
     >
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center gap-3">
-          <img
-            src="/OVHcloud_Game_Panel_Logo.png"
-            alt="OVHcloud Game Panel"
-            className="h-14 w-auto object-contain"
-            style={{ filter: 'brightness(0) invert(1)' }}
-          />
+          <div className="flex items-center gap-3">
+            <img
+              src="/pal-mascot.png"
+              alt="Pal Game Panel"
+              className="h-16 w-auto object-contain drop-shadow-lg select-none"
+              draggable={false}
+            />
+            <div className="flex flex-col leading-tight">
+              <span className="text-2xl font-bold tracking-tight text-white">
+                Pal Game Panel
+              </span>
+              <span className="text-xs font-medium uppercase tracking-widest text-white/60">
+                by Pal Labs
+              </span>
+            </div>
+          </div>
           <p className="text-sm" style={{ color: 'rgba(255,255,255,0.65)' }}>
             Sign in to manage your game servers
           </p>
@@ -198,7 +208,7 @@ export function Login({ onLogin }: LoginProps) {
         </div>
 
         <p className="mt-6 text-center text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>
-          © 2026 OVHcloud. All rights reserved.
+          © 2026 Pal Labs (Deniz). Forked from OVHcloud Game Panel (Apache 2.0).
         </p>
       </div>
     </div>

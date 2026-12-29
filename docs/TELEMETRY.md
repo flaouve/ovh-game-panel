@@ -1,6 +1,6 @@
 # 📡 Telemetry
 
-OVHcloud Game Panel sends anonymous usage telemetry by default. The collected data helps guide development priorities and improve support for the most-used games.
+Pal Game Panel sends anonymous usage telemetry by default. The collected data helps guide development priorities and improve support for the most-used games.
 
 ## Sent on panel install / update
 
