@@ -9,8 +9,17 @@ import type {
 } from '../providers/ovhcloud/adapters/types.js';
 import { getLinuxGsmMetadata } from '../providers/serverMetadata.js';
 import type { GameServerRow } from '../types/gameServer.js';
-import * as dockerUtils from '../utils/docker.js';
 import type { FsEntry } from '../utils/fsBrowser.js';
+import { createFullImageSnapshot } from './fullImageSnapshots.js';
+import {
+    resolveBackupCapabilities,
+    resolveBackupMode,
+    type BackupCapabilities,
+    type BackupMode,
+    type OvhcloudBackupCapabilityResolver,
+} from './backupMode.js';
+
+export type { BackupCapabilities, BackupMode };
 
 const LINUXGSM_BACKUP_EXTENSIONS = ['.tar.zst'];
 
@@ -26,11 +35,50 @@ export type ServerBackupCreateResult = {
     stdout: string;
     stderr: string;
     mode?: string;
+    snapshotName?: string;
 };
 
 export type ServerBackupCreateOptions = {
     includeServerArtifact?: boolean;
+    mode?: BackupMode;
 };
+
+const resolveOvhcloudBackupCapability: OvhcloudBackupCapabilityResolver = (server) => {
+    const backup = getOvhcloudServerAdapter(server).backup;
+    return {
+        hasBackupList: Boolean(backup),
+        hasBackupCreate: Boolean(backup?.create),
+    };
+};
+
+export function hasNativeBackupListSupport(server: GameServerRow): boolean {
+    if (server.provider === 'linuxgsm') {
+        try {
+            getLinuxGsmMetadata(server);
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    if (server.provider === 'ovhcloud') {
+        try {
+            return resolveOvhcloudBackupCapability(server).hasBackupList;
+        } catch {
+            return false;
+        }
+    }
+
+    return false;
+}
+
+export function getBackupCapabilities(server: GameServerRow): BackupCapabilities {
+    return resolveBackupCapabilities(server, resolveOvhcloudBackupCapability);
+}
+
+export function resolveRequestedBackupMode(server: GameServerRow, rawMode: unknown): BackupMode {
+    return resolveBackupMode(server, rawMode, resolveOvhcloudBackupCapability);
+}
 
 function getOvhcloudBackupSupport(server: GameServerRow): OvhcloudBackupSupport {
     const support = getOvhcloudServerAdapter(server).backup;
@@ -119,7 +167,14 @@ export async function createServerBackup(
     server: GameServerRow & { docker_container_id: string },
     options: ServerBackupCreateOptions = {}
 ): Promise<ServerBackupCreateResult> {
+    const mode = resolveRequestedBackupMode(server, options.mode);
+
+    if (mode === 'full-image') {
+        return createFullImageSnapshot(server);
+    }
+
     if (server.provider === 'linuxgsm') {
+        const dockerUtils = await import('../utils/docker.js');
         const linuxgsm = getLinuxGsmMetadata(server);
         const containerStatus = await dockerUtils.checkContainerStatus(server.docker_container_id);
         if (containerStatus !== 'running') {

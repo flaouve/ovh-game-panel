@@ -21,6 +21,11 @@ export function useBackupState({ serverId, isActive, isLinuxGSMGame }: UseBackup
   const [backupRetentionDays, setBackupRetentionDays] = useState(0);
   const [backupNowLoading, setBackupNowLoading] = useState(false);
   const [showBackupNowWarningModal, setShowBackupNowWarningModal] = useState(false);
+  const [showBackupMethodModal, setShowBackupMethodModal] = useState(false);
+  const [backupCapabilities, setBackupCapabilities] = useState<{
+    supportsNativeBackup: boolean;
+    supportsFullSnapshot: boolean;
+  } | null>(null);
   const [backupSaving, setBackupSaving] = useState(false);
   const [backupDownloadLoading, setBackupDownloadLoading] = useState<string | null>(null);
   const [backupDeleteLoading, setBackupDeleteLoading] = useState<string | null>(null);
@@ -41,10 +46,12 @@ export function useBackupState({ serverId, isActive, isLinuxGSMGame }: UseBackup
           path: joinPath(result.path || '/', entry.name),
           size: entry.size,
           modifiedAt: entry.modifiedAt,
+          backupType: entry.backupType,
         }))
         .sort((a, b) => new Date(b.modifiedAt).getTime() - new Date(a.modifiedAt).getTime());
       setBackupsPath(result.path || '/');
       setBackups(items);
+      setBackupCapabilities(result.capabilities ?? null);
     } catch (error: any) {
       if (error?.response?.status === 501) {
         setBackupsNotSupported(true);
@@ -107,6 +114,9 @@ export function useBackupState({ serverId, isActive, isLinuxGSMGame }: UseBackup
     setBackupNowLoading,
     showBackupNowWarningModal,
     setShowBackupNowWarningModal,
+    showBackupMethodModal,
+    setShowBackupMethodModal,
+    backupCapabilities,
     backupSaving,
     setBackupSaving,
     backupDownloadLoading,

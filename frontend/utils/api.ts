@@ -443,7 +443,12 @@ class ApiClient {
         type: 'file' | 'dir' | 'symlink';
         size: number;
         modifiedAt: string;
+        backupType?: 'native' | 'full-image';
       }>;
+      capabilities?: {
+        supportsNativeBackup: boolean;
+        supportsFullSnapshot: boolean;
+      };
     };
   }
 
@@ -484,11 +489,21 @@ class ApiClient {
     return response.data;
   }
 
-  async createBackup(serverId: number, options?: { includeServerArtifact?: boolean }) {
+  async createBackup(
+    serverId: number,
+    options?: { includeServerArtifact?: boolean; mode?: 'native' | 'full-image' }
+  ) {
     const response = await this.client.post(`/api/servers/${serverId}/backups/create`, options ?? {}, {
       timeout: LONG_TIMEOUT_MS,
     });
-    return response.data as { ok: boolean; exitCode: number; stdout?: string; stderr?: string };
+    return response.data as {
+      ok: boolean;
+      exitCode: number;
+      stdout?: string;
+      stderr?: string;
+      mode?: string;
+      snapshotName?: string;
+    };
   }
 
   async getBackupSettings(serverId: number) {

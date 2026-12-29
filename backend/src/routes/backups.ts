@@ -19,13 +19,22 @@ import {
     assertSupportedBackupArchive,
     assertSupportedBackupDirectory,
     createServerBackup,
+    getBackupCapabilities,
     getBackupFileLocation,
     getBackupFilePair,
     getBackupKind,
     getSupportedBackupExtensions,
+    hasNativeBackupListSupport,
     listBackupDirectories,
+    resolveRequestedBackupMode,
     restoreOvhcloudBackup,
 } from '../services/serverBackups.js';
+import {
+    deleteFullImageSnapshot,
+    isFullSnapshotName,
+    listFullImageSnapshots,
+    resolveFullImageSnapshotDir,
+} from '../services/fullImageSnapshots.js';
 import { resolveDownloadTarget, streamDirectoryZip, streamFilesZip } from '../services/fileTransfers.js';
 import { PERMISSIONS } from '../permissions.js';
 
@@ -48,6 +57,11 @@ function normalizeBackupFilename(value: unknown): string | null {
     if (path.posix.basename(name) !== name) return null;
 
     return name;
+}
+
+function extractFullSnapshotName(apiPath: string): string | null {
+    const candidate = normalizeBackupFilename(apiPath.replace(/^\/+/, ''));
+    return candidate && isFullSnapshotName(candidate) ? candidate : null;
 }
 
 async function resolveFilePairMembers(params: {
@@ -76,6 +90,22 @@ router.get('/', requireServerPermission(PERMISSIONS.backups.read), async (req: A
         const serverId = requirePositiveInt(req.params.id, 'Invalid server id');
 
         const server = await getServerOrThrow(serverId);
+        const capabilities = getBackupCapabilities(server);
+        const fullSnapshots = await listFullImageSnapshots(serverId);
+
+        if (!hasNativeBackupListSupport(server)) {
+            if (!capabilities.supportsFullSnapshot && fullSnapshots.length === 0) {
+                return res.status(501).json({ error: 'Backups are not supported for this server' });
+            }
+            return res.json({
+                root: 'snapshots',
+                path: '/',
+                entries: fullSnapshots,
+                roots: [],
+                capabilities,
+            });
+        }
+
         const kind = getBackupKind(server);
         const location = await getBackupFileLocation(server);
 
@@ -91,8 +121,9 @@ router.get('/', requireServerPermission(PERMISSIONS.backups.read), async (req: A
                 return res.json({
                     root: location.root,
                     path: '/',
-                    entries: [],
+                    entries: fullSnapshots,
                     roots: [],
+                    capabilities,
                 });
             }
             throw error;
@@ -108,9 +139,17 @@ router.get('/', requireServerPermission(PERMISSIONS.backups.read), async (req: A
                 e.type === 'file' && extensions.some((extension) => e.name.endsWith(extension))
             ));
         }
+
+        result.entries = [
+            ...result.entries.map((entry: any) => ({ ...entry, backupType: 'native' as const })),
+            ...fullSnapshots,
+        ];
         result.path = '/';
 
-        return res.json(result);
+        return res.json({
+            ...result,
+            capabilities,
+        });
     } catch (error) {
         return sendRouteError(res, error, {
             route: 'ROUTE:BACKUPS:LIST',
@@ -131,6 +170,26 @@ router.get('/file', requireServerPermission(PERMISSIONS.backups.download), async
         const download = String(req.query.download ?? '') === '1';
 
         const server = await getServerOrThrow(serverId);
+        const fullSnapshotName = extractFullSnapshotName(apiPath);
+        if (fullSnapshotName) {
+            const resolved = await resolveFullImageSnapshotDir(serverId, fullSnapshotName);
+            res.setHeader('Content-Type', 'application/zip');
+            res.setHeader('Content-Disposition', contentDispositionAttachment(`${resolved.name}.zip`));
+            await streamDirectoryZip({
+                target: {
+                    root: 'snapshots',
+                    path: `/${resolved.name}`,
+                    absPath: resolved.absPath,
+                    rootDir: resolved.rootDir,
+                    filename: `${resolved.name}.zip`,
+                    type: 'dir',
+                    size: 0,
+                },
+                output: res,
+            });
+            return;
+        }
+
         const kind = getBackupKind(server);
         const location = await getBackupFileLocation(server);
 
@@ -207,6 +266,10 @@ router.patch('/file', requireServerPermission(PERMISSIONS.backups.rename), async
         if (!nextName) return res.status(400).json({ error: 'Invalid backup name' });
 
         const server = await getServerOrThrow(serverId);
+        if (extractFullSnapshotName(apiPath) || isFullSnapshotName(nextName)) {
+            return res.status(400).json({ error: 'Renaming is not supported for full image snapshots' });
+        }
+
         const kind = getBackupKind(server);
         if (kind === 'file-pair') {
             return res.status(400).json({ error: 'Renaming is not supported for this backup type' });
@@ -298,16 +361,25 @@ router.post(
             const body = req.body === undefined ? {} : requireBodyObject(req.body);
 
             const server = await getServerOrThrow(serverId);
-            await actionsRepository.create(serverId, 'info', 'Backup requested', req.user?.username || "");
+            const mode = resolveRequestedBackupMode(server, body.mode);
+            await actionsRepository.create(
+                serverId,
+                'info',
+                mode === 'full-image' ? 'Full image snapshot requested' : 'Backup requested',
+                req.user?.username || ""
+            );
 
             const result = await createServerBackup(server, {
+                mode,
                 includeServerArtifact: optionalBoolean(body.includeServerArtifact, 'includeServerArtifact must be a boolean') ?? false,
             });
 
             await actionsRepository.create(
                 serverId,
                 result.ok ? 'success' : 'error',
-                result.ok ? 'Backup completed' : `Backup failed (exitCode=${result.exitCode})`,
+                result.ok
+                    ? (mode === 'full-image' ? 'Full image snapshot completed' : 'Backup completed')
+                    : `${mode === 'full-image' ? 'Full image snapshot' : 'Backup'} failed (exitCode=${result.exitCode})`,
                 req.user?.username || ""
             );
 
@@ -335,6 +407,9 @@ router.post(
             if (!apiPath) return res.status(400).json({ error: 'Missing path' });
 
             const server = await getServerOrThrow(serverId);
+            if (extractFullSnapshotName(apiPath)) {
+                return res.status(501).json({ error: 'Automatic restore is not supported for full image snapshots yet' });
+            }
             if (server.provider !== 'ovhcloud') {
                 return res.status(501).json({ error: 'Restore is only supported for OVHcloud servers with restore support' });
             }
@@ -443,6 +518,18 @@ router.delete('/file', requireServerPermission(PERMISSIONS.backups.delete), asyn
         if (!apiPath) return res.status(400).json({ error: 'Missing path' });
 
         const server = await getServerOrThrow(serverId);
+        const fullSnapshotName = extractFullSnapshotName(apiPath);
+        if (fullSnapshotName) {
+            await deleteFullImageSnapshot(serverId, fullSnapshotName);
+            await actionsRepository.create(
+                serverId,
+                'info',
+                `Full image snapshot deleted: ${fullSnapshotName}`,
+                req.user?.username || ""
+            );
+            return res.json({ success: true });
+        }
+
         const kind = getBackupKind(server);
         const location = await getBackupFileLocation(server);
 

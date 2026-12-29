@@ -39,3 +39,7 @@ export {
   buildBinds,
   buildSocketSecurityOpts,
 } from './docker/binds.js';
+
+export {
+  exportContainerImageSnapshot,
+} from './docker/images.js';

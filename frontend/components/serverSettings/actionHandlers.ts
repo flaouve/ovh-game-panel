@@ -7,6 +7,7 @@ export interface BackupItem {
   path: string;
   size: number;
   modifiedAt: string;
+  backupType?: 'native' | 'full-image';
 }
 
 interface CreateCopyPathHandlerDeps {
@@ -126,13 +127,13 @@ export const createExecuteBackupNowHandler =
     setBackupsError,
     loadBackups,
   }: CreateExecuteBackupNowHandlerDeps) =>
-  async () => {
+  async (mode?: 'native' | 'full-image') => {
     if (!canCreateBackups) return;
     if (!serverId) return;
     setBackupNowLoading(true);
     setBackupsError(null);
     try {
-      const result = await apiClient.createBackup(serverId);
+      const result = await apiClient.createBackup(serverId, mode ? { mode } : undefined);
       if (!result?.ok) {
         throw new Error(
           result?.stderr || result?.stdout || `Backup failed (exitCode=${result?.exitCode ?? 'unknown'})`
@@ -150,12 +151,15 @@ interface CreateBackupNowHandlerDeps {
   canCreateBackups: boolean;
   serverId?: number | null;
   setShowBackupNowWarningModal: Dispatch<SetStateAction<boolean>>;
-  executeBackupNow: () => Promise<void>;
+  setShowBackupMethodModal?: Dispatch<SetStateAction<boolean>>;
+  supportsNativeBackup?: boolean;
+  supportsFullSnapshot?: boolean;
+  executeBackupNow: (mode?: 'native' | 'full-image') => Promise<void>;
   hotBackupOnly?: boolean;
   skipWarning?: boolean;
 }
 
-export const createBackupNowHandler =
+export const createNativeBackupNowHandler =
   ({
     canCreateBackups,
     serverId,
@@ -163,13 +167,13 @@ export const createBackupNowHandler =
     executeBackupNow,
     hotBackupOnly = false,
     skipWarning = false,
-  }: CreateBackupNowHandlerDeps) =>
+  }: Omit<CreateBackupNowHandlerDeps, 'setShowBackupMethodModal' | 'supportsNativeBackup' | 'supportsFullSnapshot'>) =>
   async () => {
     if (!canCreateBackups) return;
     if (!serverId) return;
 
     if (skipWarning) {
-      await executeBackupNow();
+      await executeBackupNow('native');
       return;
     }
 
@@ -188,7 +192,43 @@ export const createBackupNowHandler =
       // If status lookup fails, continue with backup to avoid blocking action.
     }
 
-    await executeBackupNow();
+    await executeBackupNow('native');
+  };
+
+export const createBackupNowHandler =
+  ({
+    canCreateBackups,
+    serverId,
+    setShowBackupNowWarningModal,
+    setShowBackupMethodModal,
+    supportsNativeBackup = true,
+    supportsFullSnapshot = false,
+    executeBackupNow,
+    hotBackupOnly = false,
+    skipWarning = false,
+  }: CreateBackupNowHandlerDeps) =>
+  async () => {
+    if (!canCreateBackups) return;
+    if (!serverId) return;
+
+    if (!supportsNativeBackup && supportsFullSnapshot) {
+      await executeBackupNow('full-image');
+      return;
+    }
+
+    if (supportsNativeBackup && supportsFullSnapshot && setShowBackupMethodModal) {
+      setShowBackupMethodModal(true);
+      return;
+    }
+
+    await createNativeBackupNowHandler({
+      canCreateBackups,
+      serverId,
+      setShowBackupNowWarningModal,
+      executeBackupNow,
+      hotBackupOnly,
+      skipWarning,
+    })();
   };
 
 interface CreateSaveBackupSettingsHandlerDeps {

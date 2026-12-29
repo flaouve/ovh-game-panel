@@ -19,6 +19,7 @@ interface BackupItem {
   path: string;
   size: number;
   modifiedAt: string;
+  backupType?: 'native' | 'full-image';
 }
 
 interface BackupTabProps {
@@ -308,11 +309,16 @@ export function BackupTab({
                           </button>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <h5 className={`font-medium ${textPrimary} text-sm md:text-base break-words`}>
                             {backup.name}
                           </h5>
-                          {canRenameBackups && (
+                          {backup.backupType === 'full-image' && (
+                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-medium flex-shrink-0">
+                              Full Snapshot
+                            </span>
+                          )}
+                          {canRenameBackups && backup.backupType !== 'full-image' && (
                             <button
                               onClick={() => startRename(backup)}
                               className="p-1 rounded text-gray-400 hover:text-[var(--color-cyan-400)] hover:bg-[var(--color-cyan-400)]/10 flex-shrink-0"
@@ -346,7 +352,7 @@ export function BackupTab({
                       <Download className="w-4 h-4" />
                       {backupDownloadLoading === backup.name ? 'Downloading...' : 'Download'}
                     </AppButton>
-                    {canRestoreBackups && !isLinuxGSMGame && (
+                    {canRestoreBackups && !isLinuxGSMGame && backup.backupType !== 'full-image' && (
                       <AppButton
                         tone="ghost"
                         onClick={() => handleRestoreBackup(backup)}

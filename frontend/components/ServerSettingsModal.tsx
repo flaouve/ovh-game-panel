@@ -8,6 +8,7 @@ import { ConfirmationModal } from './ConfirmationModal';
 import { ServerSettingsActionModals } from './serverSettings/ServerSettingsActionModals';
 import { FileManagerTab, type UploadQueueItem } from './serverSettings/FileManagerTab';
 import { BackupTab } from './serverSettings/BackupTab';
+import { BackupMethodChoiceModal } from './serverSettings/BackupMethodChoiceModal';
 import { ContainerConfigTab } from './serverSettings/ContainerConfigTab';
 import { ScheduledTasksTab } from './serverSettings/ScheduledTasksTab';
 import { ServerSettingsModalLayout } from './serverSettings/ServerSettingsModalLayout';
@@ -33,6 +34,7 @@ import {
   createDeleteBackupHandler,
   createDownloadBackupHandler,
   createExecuteBackupNowHandler,
+  createNativeBackupNowHandler,
   createRenameBackupHandler,
   createRestoreBackupHandler,
   createSaveBackupSettingsHandler,
@@ -162,6 +164,7 @@ export function ServerSettingsModal({
 
   const serverBackupSupported = (() => {
     if (serverProvider === 'linuxgsm') return true;
+    if (serverProvider === 'external') return true;
     if (serverProvider === 'ovhcloud') {
       try {
         const meta = JSON.parse(serverProviderMetadataJson ?? '{}');
@@ -265,6 +268,9 @@ export function ServerSettingsModal({
     setBackupNowLoading,
     showBackupNowWarningModal,
     setShowBackupNowWarningModal,
+    showBackupMethodModal,
+    setShowBackupMethodModal,
+    backupCapabilities,
     backupSaving,
     setBackupSaving,
     backupDownloadLoading,
@@ -341,7 +347,12 @@ export function ServerSettingsModal({
 
   // Games whose backups are a file pair answer 501 on create and 400 on rename, so the
   // permission alone is not enough to offer either action.
-  const canCreateBackups = canCreateBackupsPerm && supportsBackupCreate(serverProviderMetadataJson);
+  const supportsNativeBackup =
+    backupCapabilities?.supportsNativeBackup ??
+    (serverProvider !== 'external' && supportsBackupCreate(serverProviderMetadataJson));
+  const supportsFullSnapshot = backupCapabilities?.supportsFullSnapshot ?? true;
+  const canCreateBackups =
+    canCreateBackupsPerm && (supportsNativeBackup || supportsFullSnapshot);
   const canRenameBackups = canRenameBackupsPerm && supportsBackupRename(serverProviderMetadataJson);
 
   const gameConfigApplicable =
@@ -682,10 +693,22 @@ export function ServerSettingsModal({
 
   const isMinecraftOvhcloud = isMinecraftJavaOvhcloud || isMinecraftBedrockOvhcloud;
 
+  const handleNativeBackupNow = createNativeBackupNowHandler({
+    canCreateBackups,
+    serverId,
+    setShowBackupNowWarningModal,
+    executeBackupNow,
+    hotBackupOnly: isHytaleOvhcloud,
+    skipWarning: isMinecraftOvhcloud,
+  });
+
   const handleBackupNow = createBackupNowHandler({
     canCreateBackups,
     serverId,
     setShowBackupNowWarningModal,
+    setShowBackupMethodModal,
+    supportsNativeBackup,
+    supportsFullSnapshot,
     executeBackupNow,
     hotBackupOnly: isHytaleOvhcloud,
     skipWarning: isMinecraftOvhcloud,
@@ -1117,7 +1140,29 @@ export function ServerSettingsModal({
           if (backupNowLoading) return;
           setShowBackupNowWarningModal(false);
         }}
-        executeBackupNow={executeBackupNow}
+        executeBackupNow={() => executeBackupNow('native')}
+      />
+
+      <BackupMethodChoiceModal
+        open={showBackupMethodModal}
+        modalBg={modalBg}
+        borderColor={borderColor}
+        textPrimary={textPrimary}
+        textSecondary={textSecondary}
+        hoverBg={hoverBg}
+        backupNowLoading={backupNowLoading}
+        onClose={() => {
+          if (backupNowLoading) return;
+          setShowBackupMethodModal(false);
+        }}
+        onSelectNative={() => {
+          setShowBackupMethodModal(false);
+          void handleNativeBackupNow();
+        }}
+        onSelectFullSnapshot={() => {
+          setShowBackupMethodModal(false);
+          void executeBackupNow('full-image');
+        }}
       />
 
     </>
