@@ -1,6 +1,6 @@
 import { docker } from './client.js';
 import { buildServerNetworkAlias } from './networks.js';
-import { buildBinds } from './binds.js';
+import { buildBinds, buildSocketSecurityOpts } from './binds.js';
 import {
     getCachedRuntime,
     getCachedSelinuxEnabled,
@@ -299,12 +299,14 @@ export async function runOneShotContainer(
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
     const safeName = sanitizeContainerName(`${spec.namePrefix}-${randomUUID().slice(0, 8)}`);
     const resolvedImage = normalizeImageReference(spec.image, getCachedRuntime());
+    const selinuxEnabled = getCachedSelinuxEnabled();
     const binds = buildBinds(spec.mounts, {
-        selinuxEnabled: getCachedSelinuxEnabled(),
+        selinuxEnabled,
         // One-shot maintenance containers share mounts with running game servers,
         // so always use shared (:z) relabeling to avoid locking them out.
         selinuxRelabel: 'shared',
     });
+    const securityOpt = buildSocketSecurityOpts(selinuxEnabled);
 
     const container = await docker.createContainer({
         Image: resolvedImage,
@@ -325,6 +327,7 @@ export async function runOneShotContainer(
             Binds: binds,
             AutoRemove: false,
             ...(spec.networkMode ? { NetworkMode: spec.networkMode } : {}),
+            ...(securityOpt ? { SecurityOpt: securityOpt } : {}),
         },
     });
 

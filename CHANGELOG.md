@@ -1,5 +1,13 @@
 # 📋 Changelog
 
+## v1.14.11 — 2026-12-29
+
+Fixed SELinux MCS label lockout (`Permission denied` even as `root`) caused by one-shot maintenance/file containers accessing shared named volumes without `label=disable`.
+
+### 🐛 Fixed
+
+- **SELinux safety for one-shot containers (`backend/src/utils/docker/containers.ts`)** — applied `HostConfig.SecurityOpt: buildSocketSecurityOpts(selinuxEnabled)` (`['label=disable']` when SELinux is active) to `runOneShotContainer` so short-lived File Manager and snapshot containers never stamp a random MCS label (`s0:cXXX,cYYY`) onto files inside shared game server volumes.
+
 ## v1.14.10 — 2026-12-29
 
 Fixed silent failure and destination folder permission/ownership corruption during **named volume** archive extraction and file mutations.
