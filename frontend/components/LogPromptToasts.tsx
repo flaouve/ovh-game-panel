@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BellRing, X } from 'lucide-react';
 import { AppButton } from '../src/ui/components';
+import { toSafeHttpUrl } from '../utils/url';
 
 interface LogPromptToastItem {
   id: string;
@@ -26,10 +27,12 @@ function renderMessageWithLinks(message: string) {
   return parts.map((part, index) => {
     if (!part) return null;
     if (part.match(/^https?:\/\/[^\s]+$/i)) {
+      const safeUrl = toSafeHttpUrl(part);
+      if (!safeUrl) return <span key={`text-${index}`}>{part}</span>;
       return (
         <a
           key={`link-${index}`}
-          href={part}
+          href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="break-all font-medium text-cyan-300 underline decoration-cyan-500/60 underline-offset-2 transition-colors hover:text-cyan-200"

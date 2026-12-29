@@ -40,8 +40,10 @@ set_env_value() {
 
   (
     local tmp_file=""
+    local env_dir=""
+    env_dir="$(dirname "$ENV_FILE")"
     umask 077
-    tmp_file="$(mktemp)"
+    tmp_file="$(mktemp "${env_dir}/.env.XXXXXX")"
     trap 'rm -f -- "${tmp_file:-}"' EXIT
 
     awk -v key="$key" -v value="$escaped_value" '
@@ -61,7 +63,9 @@ set_env_value() {
       }
     ' "$ENV_FILE" >"$tmp_file"
 
-    cat "$tmp_file" >"$ENV_FILE"
+    chmod 0640 "$tmp_file"
+    mv -f -- "$tmp_file" "$ENV_FILE"
+    trap - EXIT
   )
 }
 

@@ -1,5 +1,25 @@
 # 📋 Changelog
 
+## v1.14.5 — 2026-12-29
+
+Comprehensive security hardening, code quality fixes, and expanded unit test coverage (`245 → 294` passing tests across deploy, backend, and frontend).
+
+### 🛡️ Security
+
+- **Server read & WebSocket access control (`backend/src/routes/servers/read.ts`, `websocket/subscriptions.ts`, `websocket/broadcaster.ts`)** — enforced `buildServerAccessVisibility` / `userHasServerAccess` on `GET /api/servers`, `GET /api/servers/:id`, `servers:snapshot`, and `servers:created|updated|deleted` broadcasts so authenticated users cannot enumerate or observe servers they do not have access to.
+- **Backup `basePath` traversal guard (`backend/src/utils/fsBrowser.ts`, `routes/backups.ts`)** — exported `isPathInsideArea`, rejected raw `..` segments and null bytes before normalization in `resolveSafeChildPath`, and enforced `isPathInsideArea(location.basePath, ...)` on archive read, rename, restore, and delete routes.
+- **LinuxGSM backup argv safety (`backend/src/services/serverBackups.ts`)** — replaced shell string interpolation (`execShellCommand`) with `sanitizeLinuxGsmScriptName` + `execInContainer` argv execution.
+- **Response & resource hardening** — added `X-Content-Type-Options: nosniff` on download and inline backup responses, bounded `downloadTokens` (`MAX_DOWNLOAD_TOKENS = 1_000`) with expired/oldest eviction, added `Permissions-Policy` in `frontend/nginx.conf`, expanded `.dockerignore` (`deploy`, `data`, `servers`, `update-backups`, `*.pem`, `*.key`), switched `deploy/tools/reset-admin-password.sh` to atomic same-directory `mktemp` + `chmod 0640` + `mv`, added `EXIT` trap cleanup in `deploy/lib/render-compose.sh`, and scoped `.github/workflows/images.yml` top-level permissions to `contents: read`.
+
+### 🐛 Fixed
+
+- **Backend reliability (`middleware/auth.ts`, `utils/docker/logs.ts`)** — added `res.headersSent` guard in central `errorHandler` and destroyed late-resolving `container.logs` streams after `stop()`.
+- **Frontend reliability & a11y (`ChangePasswordModal.tsx`, `appStorage.ts`, `PlayersModal.tsx`, `ServerSettingsModalLayout.tsx`, `LogPromptToasts.tsx`)** — stopped trimming passwords and cleared auto-close timeout on unmount/close; cleared `gp_servers_view`, `gp_filemanager_positions`, and `gp_console_height` in `clearAppCache()`; added focus trap, body scroll lock, Escape, and backdrop close to `PlayersModal`; added `aria-label="Close"` on `ServerSettingsModalLayout`; routed dynamic toast links through `toSafeHttpUrl()`.
+
+### 🧪 Tests
+
+- Added **49 new tests** across deploy (`compose-validation.test.mjs`), backend (`fsBrowser`, `downloadTokens`, `ports`, `httpValidation`, `apiSerialization`, `routeErrors`, `auth`, `linuxgsm/console`), and frontend (`appStorage`, `uploadHelpers`, `apiHelpers`, `realtimeMessages`, `providerCapabilities`, `miscHelpers`).
+
 ## v1.14.4 — 2026-12-29
 
 Fixed File Manager listing (`"Failed to list files"`) for **named volumes** when the panel backend runs inside a container without direct host access to Docker/Podman volume mountpoints.

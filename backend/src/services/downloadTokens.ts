@@ -12,13 +12,29 @@ interface StoredDownloadToken extends DownloadTokenData {
 }
 
 export const DOWNLOAD_TOKEN_TTL_MS = 60_000;
+export const MAX_DOWNLOAD_TOKENS = 1_000;
 const DOWNLOAD_TOKEN_CLEANUP_INTERVAL_MS = 5 * 60_000;
 
 const tokens = new Map<string, StoredDownloadToken>();
 
+function pruneDownloadTokens(now: number): void {
+    for (const [token, stored] of tokens) {
+        if (stored.expiresAt < now) tokens.delete(token);
+    }
+    while (tokens.size >= MAX_DOWNLOAD_TOKENS) {
+        const oldestKey = tokens.keys().next().value;
+        if (oldestKey === undefined) break;
+        tokens.delete(oldestKey);
+    }
+}
+
 export function createDownloadToken(data: DownloadTokenData): { token: string; expiresInMs: number } {
+    const now = Date.now();
+    if (tokens.size >= MAX_DOWNLOAD_TOKENS) {
+        pruneDownloadTokens(now);
+    }
     const token = crypto.randomBytes(32).toString('base64url');
-    tokens.set(token, { ...data, expiresAt: Date.now() + DOWNLOAD_TOKEN_TTL_MS });
+    tokens.set(token, { ...data, expiresAt: now + DOWNLOAD_TOKEN_TTL_MS });
     return { token, expiresInMs: DOWNLOAD_TOKEN_TTL_MS };
 }
 

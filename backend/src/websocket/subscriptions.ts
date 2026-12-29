@@ -184,10 +184,12 @@ export async function handleSubscribeServers(
 
     try {
         const servers = await serverRepository.listAll();
+        const canAccessServer = await buildServerAccessVisibility(ws);
+        const visibleServers = servers.filter((server: GameServerRow) => canAccessServer(server.id));
         const canSeeEnv = await buildServerEnvVisibility(ws);
 
         const serversWithInstall = await Promise.all(
-            servers.map(async (server: GameServerRow) => {
+            visibleServers.map(async (server: GameServerRow) => {
                 const installProgress = await installProgressRepository.getByServerId(server.id);
 
                 const serialized = serializeGameServerWithInstallProgress(

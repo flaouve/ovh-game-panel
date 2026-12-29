@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Eye, EyeOff, KeyRound, Loader2 } from 'lucide-react';
 import { apiClient } from '../utils/api';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
@@ -19,9 +19,23 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const closeTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current !== null) {
+        window.clearTimeout(closeTimeoutRef.current);
+        closeTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (isOpen) return;
+    if (closeTimeoutRef.current !== null) {
+      window.clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = null;
+    }
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
@@ -33,23 +47,19 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const trimmedCurrentPassword = currentPassword.trim();
-    const trimmedNewPassword = newPassword.trim();
-    const trimmedConfirmPassword = confirmPassword.trim();
-
-    if (!trimmedCurrentPassword || !trimmedNewPassword || !trimmedConfirmPassword) {
+    if (!currentPassword || !newPassword || !confirmPassword) {
       setError('All password fields are required.');
       setSuccess(null);
       return;
     }
 
-    if (trimmedNewPassword.length < 8) {
+    if (newPassword.length < 8) {
       setError('The new password must contain at least 8 characters.');
       setSuccess(null);
       return;
     }
 
-    if (trimmedNewPassword !== trimmedConfirmPassword) {
+    if (newPassword !== confirmPassword) {
       setError('The new password confirmation does not match.');
       setSuccess(null);
       return;
@@ -60,13 +70,13 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
     setSuccess(null);
 
     try {
-      await apiClient.changePassword(
-        trimmedCurrentPassword,
-        trimmedNewPassword,
-        trimmedConfirmPassword
-      );
+      await apiClient.changePassword(currentPassword, newPassword, confirmPassword);
       setSuccess('Password updated successfully.');
-      window.setTimeout(() => {
+      if (closeTimeoutRef.current !== null) {
+        window.clearTimeout(closeTimeoutRef.current);
+      }
+      closeTimeoutRef.current = window.setTimeout(() => {
+        closeTimeoutRef.current = null;
         onClose();
       }, 900);
     } catch (err: any) {

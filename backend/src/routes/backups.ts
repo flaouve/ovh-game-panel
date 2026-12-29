@@ -2,7 +2,14 @@ import { Router, type Response } from 'express';
 import { type AuthenticatedRequest, requireServerPermission } from '../middleware/auth.js';
 import { getBackupSettings, setBackupSettings } from '../services/backupSettings.js';
 import { listServerFiles, resolveServerPath } from '../services/fileExplorer.js';
-import { contentDispositionAttachment, ensureIsDir, ensureIsFile, getBasenameFromApiPath, guessContentTypeByName } from '../utils/fsBrowser.js';
+import {
+    contentDispositionAttachment,
+    ensureIsDir,
+    ensureIsFile,
+    getBasenameFromApiPath,
+    guessContentTypeByName,
+    isPathInsideArea,
+} from '../utils/fsBrowser.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { getServerOrThrow } from '../services/servers.js';
@@ -235,6 +242,9 @@ router.get('/file', requireServerPermission(PERMISSIONS.backups.download), async
             path: joinApiPath(location.basePath, apiPath),
             root: location.root,
         });
+        if (!isPathInsideArea(location.basePath, resolved.apiPath)) {
+            return res.status(400).json({ error: 'Invalid backup path' });
+        }
         await ensureIsFile(resolved.absPath, resolved.rootDir);
 
         const filename = getBasenameFromApiPath(resolved.apiPath);
@@ -243,6 +253,7 @@ router.get('/file', requireServerPermission(PERMISSIONS.backups.download), async
         if (download) return res.download(resolved.absPath, filename);
 
         res.setHeader('Content-Type', guessContentTypeByName(filename));
+        res.setHeader('X-Content-Type-Options', 'nosniff');
         return res.sendFile(resolved.absPath, { dotfiles: 'allow' });
     } catch (error) {
         return sendRouteError(res, error, {
@@ -284,6 +295,9 @@ router.patch('/file', requireServerPermission(PERMISSIONS.backups.rename), async
             path: joinApiPath(location.basePath, apiPath),
             root: location.root,
         });
+        if (!isPathInsideArea(location.basePath, source.apiPath)) {
+            return res.status(400).json({ error: 'Invalid backup path' });
+        }
 
         if (kind === 'directory') {
             await ensureIsDir(source.absPath, source.rootDir);
@@ -454,6 +468,9 @@ router.post(
                     path: joinApiPath(location.basePath, apiPath),
                     root: location.root,
                 });
+                if (!isPathInsideArea(location.basePath, resolved.apiPath)) {
+                    return res.status(400).json({ error: 'Invalid backup path' });
+                }
                 await ensureIsFile(resolved.absPath, resolved.rootDir);
                 filename = getBasenameFromApiPath(resolved.apiPath);
                 assertSupportedBackupArchive(server, filename);
@@ -573,6 +590,9 @@ router.delete('/file', requireServerPermission(PERMISSIONS.backups.delete), asyn
             path: joinApiPath(location.basePath, apiPath),
             root: location.root,
         });
+        if (!isPathInsideArea(location.basePath, resolved.apiPath)) {
+            return res.status(400).json({ error: 'Invalid backup path' });
+        }
         await ensureIsFile(resolved.absPath, resolved.rootDir);
 
         const filename = getBasenameFromApiPath(resolved.apiPath);

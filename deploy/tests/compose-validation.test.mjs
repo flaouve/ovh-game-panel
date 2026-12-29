@@ -53,6 +53,11 @@ describe('Dockerfiles and ignore files', () => {
     assert.match(content, /^\.git$/m);
     assert.match(content, /\*\*\/node_modules/);
     assert.match(content, /\*\*\/\.env/);
+    assert.match(content, /^deploy$/m);
+    assert.match(content, /^data$/m);
+    assert.match(content, /^servers$/m);
+    assert.match(content, /\*\*\/\*\.pem/);
+    assert.match(content, /\*\*\/\*\.key/);
   });
 
   it('backend Dockerfile copies package.json (not lockfile) into runtime image', () => {
@@ -81,21 +86,37 @@ describe('Dockerfiles and ignore files', () => {
     assert.match(conf, /add_header\s+X-Content-Type-Options\s+"nosniff"\s+always;/);
     assert.match(conf, /add_header\s+X-Frame-Options\s+"SAMEORIGIN"\s+always;/);
     assert.match(conf, /add_header\s+Referrer-Policy\s+"strict-origin-when-cross-origin"\s+always;/);
+    assert.match(conf, /add_header\s+Permissions-Policy\s+"camera=\(\), microphone=\(\), geolocation=\(\)"\s+always;/);
   });
 });
 
 describe('deploy shell scripts syntax', () => {
-  it('passes bash -n on all deploy shell scripts', () => {
-    const scripts = [
-      'deploy/install.sh',
-      'deploy/update.sh',
-      'deploy/rollback.sh',
-      'deploy/lib/common.sh',
-      'deploy/lib/render-compose.sh',
-      'deploy/lib/update-common.sh',
-    ];
-    for (const rel of scripts) {
-      execFileSync('bash', ['-n', path.join(repoRoot, rel)], { stdio: 'pipe' });
+  function findShellScripts(dir) {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...findShellScripts(full));
+      } else if (entry.isFile() && entry.name.endsWith('.sh')) {
+        out.push(full);
+      }
     }
+    return out.sort();
+  }
+
+  it('passes bash -n on all deploy shell scripts', () => {
+    const scripts = findShellScripts(path.join(repoRoot, 'deploy'));
+    assert.ok(scripts.length >= 8, `Expected at least 8 deploy scripts, found ${scripts.length}`);
+    for (const scriptPath of scripts) {
+      execFileSync('bash', ['-n', scriptPath], { stdio: 'pipe' });
+    }
+  });
+
+  it('scopes images.yml workflow permissions to contents: read at top level', () => {
+    const workflow = readRepoFile('.github/workflows/images.yml');
+    const topLevelPerms = workflow.match(/^permissions:\n((?:  [^\n]+\n)+)/m);
+    assert.ok(topLevelPerms, 'Expected top-level permissions block in images.yml');
+    assert.match(topLevelPerms[1], /contents:\s*read/);
+    assert.doesNotMatch(topLevelPerms[1], /packages:\s*write/);
   });
 });

@@ -25,7 +25,23 @@ function normalizeApiPath(p: string | undefined): string {
     return out;
 }
 
+export function isPathInsideArea(basePath: string, fullPath: string): boolean {
+    const base = normalizeApiPath(basePath);
+    const normalized = normalizeApiPath(fullPath);
+    const basePrefix = base.endsWith('/') ? base : `${base}/`;
+    return normalized === base || normalized.startsWith(basePrefix);
+}
+
 export function resolveSafeChildPath(rootAbs: string, apiPath: string | undefined): { apiPath: string; absPath: string } {
+    const raw = String(apiPath ?? '/');
+    if (raw.includes('\0')) {
+        throw new Error('Invalid path');
+    }
+    const rawSegments = raw.split(/[\\/]/);
+    if (rawSegments.includes('..')) {
+        throw new Error('Invalid path');
+    }
+
     const safeApiPath = normalizeApiPath(apiPath);
 
     // Block traversal attempts

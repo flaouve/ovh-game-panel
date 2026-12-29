@@ -9,3 +9,11 @@
 .superpowers
 docs
 chat.md
+online.md
+GEMINI.md
+deploy
+data
+servers
+update-backups
+**/*.pem
+**/*.key

@@ -7,6 +7,9 @@ const APP_CACHE_KEYS = [
   'system_history_disk',
   'system_history_network',
   'gp_visible_metrics',
+  'gp_servers_view',
+  'gp_filemanager_positions',
+  'gp_console_height',
 ] as const;
 
 export function clearAppCache() {

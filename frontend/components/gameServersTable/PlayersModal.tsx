@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Users, X } from 'lucide-react';
 import type { ServerPlayers } from '../../types/gameServer';
+import { useBodyScrollLock } from '../../src/ui/utils/useBodyScrollLock';
+import { useFocusTrap } from '../../src/ui/utils/useFocusTrap';
 import { formatPlayerCount } from './utils';
 
 // Below this many players a search box is more clutter than help.
@@ -15,6 +17,10 @@ interface PlayersModalProps {
 
 export function PlayersModal({ open, onClose, serverName, players }: PlayersModalProps) {
   const [query, setQuery] = useState('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useBodyScrollLock(open);
+  useFocusTrap(open, dialogRef, { onEscape: onClose });
 
   // The component stays mounted between openings, so the previous search must not leak.
   useEffect(() => {
@@ -45,12 +51,19 @@ export function PlayersModal({ open, onClose, serverName, players }: PlayersModa
   const showSearch = sorted.length >= SEARCH_THRESHOLD;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Online players"
-        className="w-full max-w-sm rounded-lg border border-gray-800 bg-gp-surface-card shadow-2xl"
+        tabIndex={-1}
+        className="w-full max-w-sm rounded-lg border border-gray-800 bg-gp-surface-card shadow-2xl focus:outline-none"
       >
         <div className="flex items-center justify-between gap-3 border-b border-gray-800 p-4">
           <div className="min-w-0">

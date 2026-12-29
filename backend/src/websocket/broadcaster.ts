@@ -31,10 +31,24 @@ export function attachBroadcaster(wss: WebSocketServer): BroadcasterCleanup {
         type: 'servers:created' | 'servers:updated' | 'servers:deleted'
     ) => {
         if (type === 'servers:deleted') {
+            const accessByUser = new Map<number, boolean>();
             for (const client of wss.clients) {
                 const ws = client as AuthenticatedWebSocket;
                 if (!ws.userId || !ws.subs) continue;
                 if (!ws.subs.servers) continue;
+
+                let hasAccess = ws.isRoot === true;
+                if (!hasAccess) {
+                    const cached = accessByUser.get(ws.userId);
+                    if (cached !== undefined) {
+                        hasAccess = cached;
+                    } else {
+                        const perms = await serverMemberRepository.getUserServerPermissions(serverId, ws.userId);
+                        hasAccess = perms.length > 0;
+                        accessByUser.set(ws.userId, hasAccess);
+                    }
+                }
+                if (!hasAccess) continue;
 
                 sendSafe(ws, { type: 'servers:deleted', serverId, timestamp: nowIso() });
             }
@@ -48,24 +62,28 @@ export function attachBroadcaster(wss: WebSocketServer): BroadcasterCleanup {
 
         const fullServer = serializeGameServerWithInstallProgress(server, installProgress);
         const redactedServer = redactServerEnv(fullServer);
-        const envVisibilityByUser = new Map<number, boolean>();
+        const accessByUser = new Map<number, { hasAccess: boolean; canSeeEnv: boolean }>();
 
         for (const client of wss.clients) {
             const ws = client as AuthenticatedWebSocket;
             if (!ws.userId || !ws.subs) continue;
             if (!ws.subs.servers) continue;
 
+            let hasAccess = ws.isRoot === true;
             let canSeeEnv = ws.isRoot === true;
-            if (!canSeeEnv) {
-                const cached = envVisibilityByUser.get(ws.userId);
+            if (!ws.isRoot) {
+                const cached = accessByUser.get(ws.userId);
                 if (cached !== undefined) {
-                    canSeeEnv = cached;
+                    hasAccess = cached.hasAccess;
+                    canSeeEnv = cached.canSeeEnv;
                 } else {
                     const perms = await serverMemberRepository.getUserServerPermissions(serverId, ws.userId);
+                    hasAccess = perms.length > 0;
                     canSeeEnv = perms.includes('*') || perms.includes(PERMISSIONS.server.env);
-                    envVisibilityByUser.set(ws.userId, canSeeEnv);
+                    accessByUser.set(ws.userId, { hasAccess, canSeeEnv });
                 }
             }
+            if (!hasAccess) continue;
 
             sendSafe(ws, { type, server: canSeeEnv ? fullServer : redactedServer, timestamp: nowIso() });
         }

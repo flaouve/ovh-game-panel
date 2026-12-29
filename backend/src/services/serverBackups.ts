@@ -181,9 +181,15 @@ export async function createServerBackup(
             throw Object.assign(new Error('LinuxGSM backups can only be created while the container is running'), { statusCode: 409 });
         }
 
-        const result = await dockerUtils.execShellCommand(
+        const { sanitizeLinuxGsmScriptName } = await import('../providers/linuxgsm/console.js');
+        const script = sanitizeLinuxGsmScriptName(linuxgsm.gameservername);
+        if (!script) {
+            throw Object.assign(new Error('Invalid LinuxGSM game server script name'), { statusCode: 500 });
+        }
+
+        const result = await dockerUtils.execInContainer(
             server.docker_container_id,
-            `/app/${linuxgsm.gameservername} backup`,
+            [`/app/${script}`, 'backup'],
             { user: 'linuxgsm', workdir: '/app' }
         );
 

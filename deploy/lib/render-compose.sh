@@ -113,6 +113,7 @@ render_compose_file() {
   local security_opt_block=""
   local runtime=""
   tmp_file="$(mktemp "${COMPOSE_FILE}.XXXXXX")"
+  trap 'rm -f -- "${tmp_file:-}"' EXIT
 
   if detect_selinux_enabled; then
     selinux_shared_suffix=":z"
@@ -242,6 +243,7 @@ COMPOSE_TEMPLATE
   chmod 0644 "$tmp_file"
 
   mv -f "$tmp_file" "$COMPOSE_FILE"
+  trap - EXIT
 }
 
 load_runtime_env

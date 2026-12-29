@@ -219,9 +219,14 @@ function toHttpError(error: unknown): HttpError {
   return new Error('Unknown error');
 }
 
-export function errorHandler(error: unknown, _req: Request, res: Response, _next: NextFunction): void {
+export function errorHandler(error: unknown, _req: Request, res: Response, next: NextFunction): void {
   const err = toHttpError(error);
   logError('MIDDLEWARE:ERROR_HANDLER', err);
+
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
 
   switch (err.name) {
     case 'ValidationError':

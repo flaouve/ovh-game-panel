@@ -21,6 +21,7 @@ router.get('/:token', async (req: Request, res: Response) => {
         });
 
         res.setHeader('Content-Disposition', contentDispositionAttachment(target.filename));
+        res.setHeader('X-Content-Type-Options', 'nosniff');
 
         if (target.type === 'file') {
             res.setHeader('Content-Type', target.contentType ?? 'application/octet-stream');

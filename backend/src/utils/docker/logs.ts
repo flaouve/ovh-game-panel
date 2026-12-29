@@ -88,6 +88,13 @@ export function streamContainerLogs(
                 tail: 0,
             })) as unknown as NodeJS.ReadableStream;
 
+            if (stopped) {
+                if (typeof (logStream as any).destroy === 'function') {
+                    (logStream as any).destroy();
+                }
+                return;
+            }
+
             (docker as any).modem.demuxStream(logStream, stdout, stderr);
 
             logStream.on('end', handleStreamEnd);

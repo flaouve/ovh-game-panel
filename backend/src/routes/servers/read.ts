@@ -1,6 +1,11 @@
 import { Router, type Response } from 'express';
 import type { AuthenticatedRequest } from '../../middleware/auth.js';
-import { buildServerEnvVisibility, userHasServerPermission } from '../../middleware/auth.js';
+import {
+    buildServerAccessVisibility,
+    buildServerEnvVisibility,
+    userHasServerAccess,
+    userHasServerPermission,
+} from '../../middleware/auth.js';
 import { PERMISSIONS } from '../../permissions.js';
 import {
     installProgressRepository,
@@ -22,10 +27,12 @@ export function createServerReadRoutes(): Router {
     router.get('/', async (req: AuthenticatedRequest, res: Response) => {
         try {
             const servers = await serverRepository.listAll();
+            const canAccessServer = await buildServerAccessVisibility(req.user);
+            const visibleServers = servers.filter((server: GameServerRow) => canAccessServer(server.id));
             const canSeeEnv = await buildServerEnvVisibility(req.user);
 
             const serversWithInstall = await Promise.all(
-                servers.map(async (server: GameServerRow) => {
+                visibleServers.map(async (server: GameServerRow) => {
                     const installProgress = await installProgressRepository.getByServerId(server.id);
                     const serialized = serializeGameServerWithInstallProgress(server, installProgress);
                     return canSeeEnv(server.id) ? serialized : redactServerEnv(serialized);
@@ -47,6 +54,10 @@ export function createServerReadRoutes(): Router {
             const serverId = parseServerId(req.params.id);
             if (!serverId) {
                 return res.status(400).json({ error: 'Invalid server id' });
+            }
+
+            if (!(await userHasServerAccess(req.user, serverId))) {
+                return res.status(403).json({ error: 'Forbidden' });
             }
 
             const server = await serverRepository.findById(serverId);
