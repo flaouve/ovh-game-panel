@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   LoginRateLimiter,
   getSafeInlineFileHeaders,
+  hasCustomBindHostPath,
   validateGlobalPermissionsGrant,
 } from '../securityHelpers.js';
 import { ALL_PERMISSIONS, PERMISSIONS } from '../../permissions.js';
@@ -146,5 +147,36 @@ describe('getSafeInlineFileHeaders', () => {
     assert.equal(headers['Content-Type'], 'application/json; charset=utf-8');
     assert.equal(headers['Content-Security-Policy'], undefined);
     assert.equal(headers['X-Content-Type-Options'], 'nosniff');
+  });
+});
+
+describe('hasCustomBindHostPath', () => {
+  it('returns false for empty, null, undefined, volume mounts, or bind mounts without hostPath', () => {
+    assert.equal(hasCustomBindHostPath(undefined), false);
+    assert.equal(hasCustomBindHostPath(null), false);
+    assert.equal(hasCustomBindHostPath([]), false);
+    assert.equal(
+      hasCustomBindHostPath([
+        { mode: 'volume' },
+        { mode: 'bind' },
+        { mode: 'bind', hostPath: '' },
+        { mode: 'bind', hostPath: '   ' },
+      ]),
+      false
+    );
+  });
+
+  it('returns true when any mount is a bind mount with a custom hostPath', () => {
+    assert.equal(
+      hasCustomBindHostPath([
+        { mode: 'volume' },
+        { mode: 'bind', hostPath: '/mnt/ssd/game' },
+      ]),
+      true
+    );
+  });
+
+  it('ignores hostPath if mode is not bind', () => {
+    assert.equal(hasCustomBindHostPath([{ mode: 'volume', hostPath: '/mnt/ssd/game' }]), false);
   });
 });

@@ -189,3 +189,13 @@ export function getSafeInlineFileHeaders(
     'X-Content-Type-Options': 'nosniff',
   };
 }
+
+export const CUSTOM_BIND_HOST_PATH_ERROR =
+  'Custom bind mount host paths require administrator privileges.';
+
+export function hasCustomBindHostPath(
+  mounts: ReadonlyArray<{ mode?: string; hostPath?: string }> | null | undefined
+): boolean {
+  if (!mounts || mounts.length === 0) return false;
+  return mounts.some((m) => m.mode === 'bind' && Boolean(m.hostPath?.trim()));
+}

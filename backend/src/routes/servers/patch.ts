@@ -40,6 +40,7 @@ import { nowIso } from '../../utils/time.js';
 import type { GameServerRow } from '../../types/gameServer.js';
 import { redactServerEnv, serializeGameServer } from '../../utils/apiSerialization.js';
 import { getErrorStatusCode, sendRouteError } from '../../utils/routeErrors.js';
+import { CUSTOM_BIND_HOST_PATH_ERROR, hasCustomBindHostPath } from '../securityHelpers.js';
 import { PERMISSIONS } from '../../permissions.js';
 import { assertCanPatchServer } from '../../services/serverActionPolicy.js';
 import { requireBodyObject } from '../../utils/httpValidation.js';
@@ -150,6 +151,10 @@ export function createServerPatchRoutes(): Router {
                     } catch (e) {
                         const msg = e instanceof Error ? e.message : 'Invalid mounts payload';
                         return res.status(400).json({ error: msg });
+                    }
+
+                    if (hasCustomBindHostPath(normalizedMounts) && !req.user?.isRoot) {
+                        return res.status(403).json({ error: CUSTOM_BIND_HOST_PATH_ERROR });
                     }
                 }
 

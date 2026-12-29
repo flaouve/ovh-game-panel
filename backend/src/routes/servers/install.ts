@@ -35,6 +35,7 @@ import { logError } from '../../utils/logger.js';
 import { nowIso } from '../../utils/time.js';
 import { serializeGameServer } from '../../utils/apiSerialization.js';
 import { getErrorStatusCode, sendRouteError } from '../../utils/routeErrors.js';
+import { CUSTOM_BIND_HOST_PATH_ERROR, hasCustomBindHostPath } from '../securityHelpers.js';
 import { PERMISSIONS } from '../../permissions.js';
 import { optionalTrimmedString, requireBodyObject } from '../../utils/httpValidation.js';
 import {
@@ -155,6 +156,10 @@ export function createServerInstallRoutes(): Router {
                 } catch (e: any) {
                     const statusCode = getErrorStatusCode(e, 400);
                     return res.status(statusCode).json({ error: e instanceof Error ? e.message : 'Invalid install payload' });
+                }
+
+                if (hasCustomBindHostPath(installSpec.mounts) && !req.user?.isRoot) {
+                    return res.status(403).json({ error: CUSTOM_BIND_HOST_PATH_ERROR });
                 }
 
                 const serverId = await serverRepository.create({
