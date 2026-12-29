@@ -117,6 +117,12 @@ const COPY_HOST_FILE_INTO_VOLUME_SCRIPT = [
     '    chown "${uid}:${gid}" -- "$parent"',
     '  fi',
     'fi',
+    'if command -v chcon >/dev/null 2>&1; then',
+    '  chcon system_u:object_r:container_file_t:s0 -- "$target" 2>/dev/null || true',
+    '  if [ "$created_parent" = "1" ]; then',
+    '    chcon system_u:object_r:container_file_t:s0 -- "$parent" 2>/dev/null || true',
+    '  fi',
+    'fi',
 ].join('\n');
 
 const STAT_VOLUME_PATH_SCRIPT = [
@@ -166,6 +172,9 @@ const COPY_HOST_DIR_INTO_VOLUME_SCRIPT = [
     '  cp -a -- "$entry" "$dest/"',
     '  if [ -n "$uid" ] && [ -n "$gid" ]; then',
     '    chown -R "${uid}:${gid}" -- "$dest/$base"',
+    '  fi',
+    '  if command -v chcon >/dev/null 2>&1; then',
+    '    chcon -R system_u:object_r:container_file_t:s0 -- "$dest/$base" 2>/dev/null || true',
     '  fi',
     'done',
 ].join('\n');

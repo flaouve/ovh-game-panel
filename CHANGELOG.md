@@ -1,5 +1,13 @@
 # 📋 Changelog
 
+## v1.14.13 — 2026-12-29
+
+Reset SELinux MCS context to shared `system_u:object_r:container_file_t:s0` after copying files/archives into named volumes so Podman `putArchive` + `cp -a` can never leave private `:s0:c1022,c1023` labels behind.
+
+### 🐛 Fixed
+
+- **SELinux label normalization (`backend/src/services/volumeFileOps.ts`)** — added best-effort `chcon system_u:object_r:container_file_t:s0` (when `chcon` is installed) after `cp` in both `COPY_HOST_FILE_INTO_VOLUME_SCRIPT` and `COPY_HOST_DIR_INTO_VOLUME_SCRIPT`, preventing game containers from getting `Access denied` on newly extracted/uploaded files and folders.
+
 ## v1.14.12 — 2026-12-29
 
 Fixed table row hover highlight to follow the active theme family color with rounded edges.
