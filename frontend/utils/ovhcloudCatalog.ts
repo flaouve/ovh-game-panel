@@ -237,7 +237,7 @@ export const OVHCLOUD_IMAGES: OvhcloudImage[] = [
     imageId: 'scp-sl',
     name: 'SCP: Secret Laboratory (Vanilla)',
     family: 'scp-sl',
-    dockerImage: 'ghcr.io/flaouve/pal-game-images-scp-sl:1.0.0',
+    dockerImage: 'ghcr.io/flaouve/pal-game-images-scp-sl:1.1.0',
     defaultTcpPorts: [],
     defaultUdpPorts: [{ port: 7777, label: 'Game' }],
     defaultEnv: {
@@ -258,7 +258,7 @@ export const OVHCLOUD_IMAGES: OvhcloudImage[] = [
     imageId: 'scp-sl-exiled',
     name: 'SCP: Secret Laboratory (EXILED)',
     family: 'scp-sl',
-    dockerImage: 'ghcr.io/flaouve/pal-game-images-scp-sl-exiled:1.0.0',
+    dockerImage: 'ghcr.io/flaouve/pal-game-images-scp-sl-exiled:1.1.0',
     defaultTcpPorts: [],
     defaultUdpPorts: [{ port: 7777, label: 'Game' }],
     defaultEnv: {

@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## v1.14.1 — 2026-12-29
+
+Updated **SCP:SL** and **SCP:SL (EXILED)** image tags from `:1.0.0` to **`:1.1.0`** (`pal-game-images` commit `bed22f3`, full ANSI color output + `LocalAdmin` PTY ANSI support).
+
+### ⬆️ Updated
+
+- `ghcr.io/flaouve/pal-game-images-scp-sl:1.1.0`
+- `ghcr.io/flaouve/pal-game-images-scp-sl-exiled:1.1.0`
+
 ## v1.14.0 — 2026-12-29
 
 Added Catppuccin theme family (Latte light & Mocha dark) alongside the Pal botanical theme, with a theme family switcher in the user menu.

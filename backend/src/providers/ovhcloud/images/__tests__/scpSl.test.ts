@@ -17,7 +17,7 @@ function makeServer(overrides: Partial<GameServerRow> = {}): GameServerRow {
         name: 'scp-test',
         provider: 'ovhcloud',
         catalog_id: SCP_SL_IMAGE_ID,
-        docker_image: 'ghcr.io/flaouve/pal-game-images-scp-sl:1.0.0',
+        docker_image: 'ghcr.io/flaouve/pal-game-images-scp-sl:1.1.0',
         docker_image_digest: null,
         docker_container_id: 'container-1',
         provider_metadata_json: JSON.stringify(buildScpSlProviderMetadata({ imageId: SCP_SL_IMAGE_ID, variant: 'vanilla' })),
