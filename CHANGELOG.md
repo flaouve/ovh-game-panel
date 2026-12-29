@@ -1,5 +1,22 @@
 # 📋 Changelog
 
+## v1.13.0 — 2026-12-29
+
+Switched new game server mounts to real **Docker/Podman named volumes** (`gp-s<serverId>-<key>`) while preserving **host bind mounts** (legacy auto-path and optional custom `hostPath`) as an explicit selectable option with full backwards compatibility for existing servers.
+
+### ✨ Added
+
+- **Managed named volume API helpers (`backend/src/utils/docker/volumes.ts`)** — `buildManagedVolumeName`, `ensureVolume`, `removeVolume`, `listManagedVolumesForServer`, `inspectVolumeMountpoint`, and `removeManagedVolumesForServer` with `gamepanel.managed`, `gamepanel.serverId`, and `gamepanel.mountKey` labels.
+- **Mount mode (`volume` | `bind`) & optional `hostPath`** — extended `normalizeMountsPayload`, `parseStoredMounts` (legacy rows without `mode` safely default to `'bind'`), `ServerMountPath`, `ensureServerMountDirs`, `resolveServerMountHostDir`, and `removeServerMountStorage`.
+- **Lifecycle cleanup & storage integration** — removes managed named volumes on server delete, install cancellation, hard wipe, and reconfigure (when removed or mode-switched); supports inaccessible containerized volume mountpoints in `fileExplorer.ts` (`501`), `diskUsage.ts` (graceful skip), and `fullImageSnapshots.ts` (read-only one-shot container `tar` fallback with `entrypoint: []`, `user: '0:0'`, and `networkMode: 'none'`).
+- **Frontend mount mode selector** — added per-row `Volume` / `Bind mount` selector and conditional optional `Host path` input in `InstallGameServer.tsx` and `ContainerConfigTab.tsx`, preserving legacy `mode` on existing servers.
+
+### 🔒 Security
+
+- Restricted custom bind mount `hostPath` creation/editing to root administrators (`req.user?.isRoot`, HTTP `403`).
+- Normalized custom `hostPath` with `path.posix.normalize`, rejected `:` in host/container paths, expanded blocked system roots (`/etc`, `/proc`, `/sys`, `/dev`, `/boot`, `/root`, `/run`, `/var/run`, `/var/lib/docker`, `/var/lib/containers`, `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`), checked `fs.realpath` against blocked roots, and skipped `chownRecursive` / automatic deletion for user-supplied custom host paths.
+- Validated volume names in `removeVolume`/`inspectVolumeMountpoint` and enforced the `gp-s<serverId>-` prefix in `removeManagedVolumesForServer`.
+
 ## v1.12.0 — 2026-12-29
 
 Added **Vanilla vs EXILED** edition selection for **SCP: Secret Laboratory** (matching Minecraft's `GameVersionModal` flow) and updated both Pal images to `sha-478e104` with `STEAM_BETA` support.
