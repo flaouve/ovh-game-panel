@@ -64,7 +64,7 @@ export function Login({ onLogin }: LoginProps) {
         <div className="mb-8 flex flex-col items-center gap-3">
           <div className="flex items-center gap-3">
             <img
-              src="/pal-mascot.svg"
+              src="/pal-mascot.png"
               alt="Pal Game Panel"
               className="h-16 w-auto object-contain drop-shadow-lg select-none"
               draggable={false}

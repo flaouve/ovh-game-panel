@@ -214,7 +214,7 @@ export function AppShell({
           </AppButton>
           <div className="flex items-center gap-2 max-w-[70%] select-none">
             <img
-              src="/pal-mascot.svg"
+              src="/pal-mascot.png"
               alt="Pal Game Panel"
               draggable={false}
               className="h-8 w-auto object-contain select-none"

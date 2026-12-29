@@ -218,7 +218,7 @@ export function Sidebar({
           }}
         >
           <img
-            src="/pal-mascot.svg"
+            src="/pal-mascot.png"
             alt="Pal Game Panel"
             draggable={false}
             className="h-10 w-auto object-contain drop-shadow select-none"
@@ -745,7 +745,7 @@ export function Sidebar({
                 </AppModalDescription>
               </div>
               <img
-                src="/pal-mascot-doodle.svg"
+                src="/pal-mascot-doodle.png"
                 alt="Pal Game Panel mascot"
                 draggable={false}
                 className="max-h-96 w-auto rounded-lg object-contain select-none"
