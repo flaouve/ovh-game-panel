@@ -4,7 +4,7 @@ import type { NormalizedHealthcheck } from '../utils/healthcheck.js';
 import type { NormalizedMount } from '../utils/mounts.js';
 import type { NormalizedPorts } from '../utils/ports.js';
 import type { NormalizedResourceLimits } from '../utils/resourceLimits.js';
-import { ensureServerMountDirs, removeServerMountDir } from '../utils/storage.js';
+import { ensureServerMountDirs, removeServerMountStorage } from '../utils/storage.js';
 import * as dockerUtils from '../utils/docker.js';
 import type { GameServerRow, HealthStatus } from '../types/gameServer.js';
 import {
@@ -102,20 +102,30 @@ async function deleteRemovedMountData(params: {
         return { deletedHostDataKeys: [], hostDataDeletionErrors: [] };
     }
 
-    const nextKeys = new Set(params.nextMounts.map((mount) => mount.key));
-    const removedKeys = [...new Set(params.oldMounts.map((mount) => mount.key))]
-        .filter((key) => !nextKeys.has(key));
+    const nextMountByKey = new Map(params.nextMounts.map((mount) => [mount.key, mount]));
+    const seenKeys = new Set<string>();
+    const mountsToDelete: NormalizedMount[] = [];
+
+    for (const oldMount of params.oldMounts) {
+        if (seenKeys.has(oldMount.key)) continue;
+        seenKeys.add(oldMount.key);
+
+        const nextMount = nextMountByKey.get(oldMount.key);
+        if (!nextMount || nextMount.mode !== oldMount.mode) {
+            mountsToDelete.push(oldMount);
+        }
+    }
 
     const deletedHostDataKeys: string[] = [];
     const hostDataDeletionErrors: Array<{ key: string; error: string }> = [];
 
-    for (const key of removedKeys) {
+    for (const oldMount of mountsToDelete) {
         try {
-            await removeServerMountDir(params.serverId, key);
-            deletedHostDataKeys.push(key);
+            await removeServerMountStorage(params.serverId, oldMount);
+            deletedHostDataKeys.push(oldMount.key);
         } catch (error) {
             hostDataDeletionErrors.push({
-                key,
+                key: oldMount.key,
                 error: error instanceof Error ? error.message : 'Unknown deletion error',
             });
         }

@@ -67,6 +67,7 @@ export async function hardWipeServer(
     await dockerUtils.removeContainer(server.docker_container_id).catch(() => undefined);
 
     await removeServerDataDir(server.id);
+    await dockerUtils.removeManagedVolumesForServer(server.id).catch(() => undefined);
 
     const spec = rowToOvhcloudInstallSpec(server);
     await serverRepository.updateStatus(server.id, 'creating');

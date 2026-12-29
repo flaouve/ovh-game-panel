@@ -198,6 +198,7 @@ export async function installServerAsync(
             clearServerTransition(serverId);
             await installInteractionRepository.cancelActiveForServer(serverId).catch(() => undefined);
             await dockerUtils.removeManagedContainersForServer(serverId).catch(() => undefined);
+            await dockerUtils.removeManagedVolumesForServer(serverId).catch(() => undefined);
             await removeServerDataDir(serverId).catch(() => undefined);
             return;
         }
@@ -262,6 +263,12 @@ export async function deleteServerBestEffort(serverId: number): Promise<void> {
         await dockerUtils.removeManagedContainersForServer(serverId);
     } catch (err) {
         logError('SERVICE:SERVER_DELETE:MANAGED_CONTAINERS', err, { serverId });
+    }
+
+    try {
+        await dockerUtils.removeManagedVolumesForServer(serverId);
+    } catch (err) {
+        logError('SERVICE:SERVER_DELETE:VOLUMES', err, { serverId });
     }
 
     try {
