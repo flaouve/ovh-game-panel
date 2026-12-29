@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect, type ReactNode } from 'react';
-import { Camera, KeyRound, Moon, MoreVertical, Power, Sun, X } from 'lucide-react';
+import { Camera, Check, KeyRound, Moon, MoreVertical, Power, Sun, X } from 'lucide-react';
 import { Icon, type IconName } from '@ovhcloud/ods-react';
 import { getAppVersion } from '../utils/appInfo';
 import type { AuthUser } from '../utils/permissions';
 import { useTheme } from '../contexts/ThemeContext';
+import { THEME_FAMILIES, type ThemeFamily } from '../utils/palTheme';
 import { UserAvatar } from './UserAvatar';
 import { ProfileModal } from './ProfileModal';
 import {
@@ -74,7 +75,9 @@ interface UserMenuRowProps {
   currentUserLabel: string;
   currentUserAvatarUrl?: string | null;
   isDark: boolean;
+  themeFamily: ThemeFamily;
   toggleTheme: () => void;
+  setThemeFamily: (family: ThemeFamily) => void;
   onOpenProfile: () => void;
   onChangePassword?: () => void;
   onLogout?: () => void;
@@ -84,7 +87,9 @@ function UserMenuRow({
   currentUserLabel,
   currentUserAvatarUrl,
   isDark,
+  themeFamily,
   toggleTheme,
+  setThemeFamily,
   onOpenProfile,
   onChangePassword,
   onLogout,
@@ -153,7 +158,7 @@ function UserMenuRow({
           <MoreVertical className="h-4 w-4" />
         </button>
         {open && (
-          <div className="pal-modal-pop absolute bottom-full right-0 mb-3 w-48 overflow-hidden rounded-xl border border-[var(--pal-border)] bg-[var(--pal-card)] shadow-lg">
+          <div className="pal-modal-pop absolute bottom-full right-0 mb-3 w-52 overflow-hidden rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-card)] shadow-lg">
             <button
               type="button"
               onClick={() => { setOpen(false); onOpenProfile(); }}
@@ -170,6 +175,38 @@ function UserMenuRow({
               <KeyRound className="h-4 w-4 text-[var(--pal-primary)]" />
               Change password
             </button>
+            <div className="mx-2 border-t border-[var(--pal-border)]" />
+            <div className="px-3 pb-2 pt-2">
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--pal-text-muted)]">
+                Theme
+              </p>
+              <div className="space-y-1">
+                {THEME_FAMILIES.map((family) => {
+                  const selected = themeFamily === family.id;
+                  return (
+                    <button
+                      key={family.id}
+                      type="button"
+                      onClick={() => setThemeFamily(family.id)}
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        selected
+                          ? 'bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)]'
+                          : 'text-[var(--pal-text)] hover:bg-[var(--pal-elevated)]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full ring-1 ring-black/15"
+                          style={{ backgroundColor: family.swatch }}
+                        />
+                        <span>{family.label}</span>
+                      </span>
+                      {selected && <Check className="h-3.5 w-3.5" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="mx-2 border-t border-[var(--pal-border)]" />
             <button
               type="button"
@@ -207,7 +244,7 @@ export function Sidebar({
   const [logoClickCount, setLogoClickCount] = useState(0);
   const [isPanelUpdateOpen, setIsPanelUpdateOpen] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<PanelUpdateCheck | null>(null);
-  const { theme, toggleTheme } = useTheme();
+  const { theme, themeFamily, toggleTheme, setThemeFamily } = useTheme();
   const isDark = theme === 'dark';
   const layoutClasses = staticLayout
     ? 'relative h-full border-r border-[var(--pal-sidebar-border)] bg-[var(--pal-sidebar-bg)]'
@@ -311,7 +348,9 @@ export function Sidebar({
           currentUserLabel={currentUserLabel}
           currentUserAvatarUrl={effectiveUser?.avatarUrl}
           isDark={isDark}
+          themeFamily={themeFamily}
           toggleTheme={toggleTheme}
+          setThemeFamily={setThemeFamily}
           onOpenProfile={() => setIsProfileModalOpen(true)}
           onChangePassword={onChangePassword}
           onLogout={onLogout}

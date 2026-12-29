@@ -13,14 +13,20 @@
       // Prevent flash of wrong theme — runs before any CSS/JS
       (function () {
         var t = localStorage.getItem('theme');
+        var f = localStorage.getItem('themeFamily') === 'catppuccin' ? 'catppuccin' : 'pal';
         var isDark =
           t === 'dark' ||
           (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', f);
         if (isDark) {
           document.documentElement.classList.add('dark');
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', '#0e150f');
         }
+        var bg =
+          f === 'catppuccin'
+            ? isDark ? '#1e1e2e' : '#eff1f5'
+            : isDark ? '#0e150f' : '#f2f6f0';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', bg);
       })();
     </script>
   </head>

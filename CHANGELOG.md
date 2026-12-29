@@ -1,5 +1,18 @@
 # 📋 Changelog
 
+## v1.14.0 — 2026-12-29
+
+Added Catppuccin theme family (Latte light & Mocha dark) alongside the Pal botanical theme, with a theme family switcher in the user menu.
+
+### ✨ Added
+
+- **Catppuccin theme family (`pal-tokens.css`, `palTheme.ts`, `ThemeContext.tsx`, `index.html`)** — added `Latte` (light) and `Mocha` (dark) palettes activated via `html[data-theme='catppuccin']`, persisted in `localStorage` (`themeFamily`) with flash-free startup and synced `<meta name="theme-color">`.
+- **Theme family selector (`Sidebar.tsx`)** — added **Theme** picker (`Pal` / `Catppuccin`) inside the 3-dot user menu; the Sun/Moon toggle switches light/dark within the active theme family.
+
+### 🧪 Tests
+
+- Extended `frontend/utils/__tests__/palTheme.test.ts` to validate hex tokens and WCAG AA contrast across all 4 theme combinations (`Pal` light/dark, `Catppuccin` Latte/Mocha) plus `resolveInitialThemeFamily()`.
+
 ## v1.13.2 — 2026-12-29
 
 Updated **SCP:SL** and **SCP:SL (EXILED)** image tags to semantic version `:1.0.0` (replacing `:sha-478e104`) after `pal-game-images` switched to versioned `major.minor.patch` releases with English scripts/logs (`808e992`).

@@ -1,4 +1,15 @@
 export type ThemeMode = 'light' | 'dark';
+export type ThemeFamily = 'pal' | 'catppuccin';
+
+export const THEME_FAMILIES: Array<{
+  id: ThemeFamily;
+  label: string;
+  swatch: string;
+  description: string;
+}> = [
+  { id: 'pal', label: 'Pal', swatch: '#4da820', description: 'Sage & leaf green' },
+  { id: 'catppuccin', label: 'Catppuccin', swatch: '#cba6f7', description: 'Latte & Mocha' },
+];
 
 export interface PalColorTokens {
   bg: string;
@@ -52,6 +63,47 @@ export const PAL_PALETTE: Record<ThemeMode, PalColorTokens> = {
   },
 };
 
+// Catppuccin Latte (light) & Mocha (dark)
+export const CATPPUCCIN_PALETTE: Record<ThemeMode, PalColorTokens> = {
+  light: {
+    bg: '#eff1f5',
+    card: '#ffffff',
+    elevated: '#e6e9ef',
+    input: '#f5f7fa',
+    border: '#ccd0da',
+    text: '#4c4f69',
+    textMuted: '#5c5f77',
+    primary: '#7c2ee0',
+    primaryHover: '#6a23c7',
+    primaryForeground: '#ffffff',
+    accent: '#7287fd',
+    accentSoft: '#ece4fd',
+    carrot: '#d95409',
+    danger: '#d20f39',
+  },
+  dark: {
+    bg: '#1e1e2e',
+    card: '#242437',
+    elevated: '#313244',
+    input: '#181825',
+    border: '#45475a',
+    text: '#cdd6f4',
+    textMuted: '#a6adc8',
+    primary: '#cba6f7',
+    primaryHover: '#d8bcf9',
+    primaryForeground: '#1e1e2e',
+    accent: '#b4befe',
+    accentSoft: '#352b4f',
+    carrot: '#fab387',
+    danger: '#f38ba8',
+  },
+};
+
+export const THEME_PALETTES: Record<ThemeFamily, Record<ThemeMode, PalColorTokens>> = {
+  pal: PAL_PALETTE,
+  catppuccin: CATPPUCCIN_PALETTE,
+};
+
 function channelToLinear(hexPair: string): number {
   const s = parseInt(hexPair, 16) / 255;
   return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
@@ -81,6 +133,13 @@ export function resolveInitialTheme(
     return storedValue;
   }
   return prefersDark ? 'dark' : 'light';
+}
+
+export function resolveInitialThemeFamily(storedValue: string | null | undefined): ThemeFamily {
+  if (storedValue === 'catppuccin' || storedValue === 'pal') {
+    return storedValue;
+  }
+  return 'pal';
 }
 
 export function getChartColors(mode: ThemeMode) {

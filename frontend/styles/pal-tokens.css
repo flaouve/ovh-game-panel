@@ -91,3 +91,90 @@
   --pal-console-tab-inactive: #0e160f;
   --pal-console-terminal: #090e0a;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   Catppuccin Theme Family — Latte (Light) & Mocha (Dark)
+   Activated via html[data-theme='catppuccin'] (and optional .dark)
+   ═══════════════════════════════════════════════════════════════ */
+
+:root[data-theme='catppuccin'] {
+  --pal-bg: #eff1f5;
+  --pal-card: #ffffff;
+  --pal-elevated: #e6e9ef;
+  --pal-input: #f5f7fa;
+  --pal-overlay: #dce0e8;
+  --pal-border: #ccd0da;
+  --pal-border-strong: #bcc0cc;
+  --pal-text: #4c4f69;
+  --pal-text-muted: #5c5f77;
+  --pal-primary: #7c2ee0;
+  --pal-primary-hover: #6a23c7;
+  --pal-primary-foreground: #ffffff;
+  --pal-accent: #7287fd;
+  --pal-accent-soft: #ece4fd;
+  --pal-accent-text: #5b1fa8;
+  --pal-carrot: #d95409;
+  --pal-carrot-soft: #fef0e6;
+  --pal-danger: #d20f39;
+  --pal-sidebar-bg: #e6e9ef;
+  --pal-sidebar-border: #ccd0da;
+  --pal-sidebar-text: #4c4f69;
+  --pal-sidebar-muted: #6c6f85;
+  --pal-sidebar-hover: #dce0e8;
+  --pal-sidebar-active-bg: #e4d8fb;
+  --pal-sidebar-active-text: #5b1fa8;
+  --pal-sidebar-active-border: #c5adf6;
+  --pal-shadow-card: 0 2px 6px rgba(76, 79, 105, 0.06), 0 12px 30px rgba(76, 79, 105, 0.08);
+  --pal-shadow-island: 0 4px 10px rgba(76, 79, 105, 0.06), 0 18px 42px rgba(76, 79, 105, 0.1);
+  --pal-island-bg: rgba(255, 255, 255, 0.88);
+  --pal-shadow-modal: 0 24px 64px rgba(76, 79, 105, 0.18), 0 4px 16px rgba(76, 79, 105, 0.09);
+  --pal-gradient-bg:
+    radial-gradient(circle at 12% 8%, rgba(136, 57, 239, 0.11) 0%, transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(114, 135, 253, 0.1) 0%, transparent 36%),
+    radial-gradient(circle at 52% 96%, rgba(254, 100, 11, 0.06) 0%, transparent 44%),
+    linear-gradient(180deg, #eff1f5 0%, #e6e9ef 100%);
+  --pal-console-header: #181825;
+  --pal-console-tab-inactive: #11111b;
+  --pal-console-terminal: #0e0e16;
+}
+
+.dark[data-theme='catppuccin'] {
+  --pal-bg: #1e1e2e;
+  --pal-card: #242437;
+  --pal-elevated: #313244;
+  --pal-input: #181825;
+  --pal-overlay: #11111b;
+  --pal-border: #45475a;
+  --pal-border-strong: #585b70;
+  --pal-text: #cdd6f4;
+  --pal-text-muted: #a6adc8;
+  --pal-primary: #cba6f7;
+  --pal-primary-hover: #d8bcf9;
+  --pal-primary-foreground: #1e1e2e;
+  --pal-accent: #b4befe;
+  --pal-accent-soft: #352b4f;
+  --pal-accent-text: #e0c8ff;
+  --pal-carrot: #fab387;
+  --pal-carrot-soft: #3a2a24;
+  --pal-danger: #f38ba8;
+  --pal-sidebar-bg: #181825;
+  --pal-sidebar-border: #313244;
+  --pal-sidebar-text: #cdd6f4;
+  --pal-sidebar-muted: #9399b2;
+  --pal-sidebar-hover: #252639;
+  --pal-sidebar-active-bg: rgba(203, 166, 247, 0.16);
+  --pal-sidebar-active-text: #e2cbff;
+  --pal-sidebar-active-border: rgba(203, 166, 247, 0.34);
+  --pal-shadow-card: 0 2px 8px rgba(17, 17, 27, 0.34), 0 14px 36px rgba(17, 17, 27, 0.32);
+  --pal-shadow-island: 0 6px 14px rgba(17, 17, 27, 0.42), 0 24px 52px rgba(17, 17, 27, 0.46);
+  --pal-island-bg: rgba(36, 36, 55, 0.86);
+  --pal-shadow-modal: 0 28px 72px rgba(17, 17, 27, 0.65), 0 4px 16px rgba(17, 17, 27, 0.36);
+  --pal-gradient-bg:
+    radial-gradient(circle at 14% 6%, rgba(203, 166, 247, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 86% 12%, rgba(180, 190, 254, 0.08) 0%, transparent 34%),
+    radial-gradient(circle at 50% 96%, rgba(250, 179, 135, 0.06) 0%, transparent 42%),
+    linear-gradient(180deg, #1e1e2e 0%, #181825 100%);
+  --pal-console-header: #181825;
+  --pal-console-tab-inactive: #11111b;
+  --pal-console-terminal: #0f0f17;
+}
