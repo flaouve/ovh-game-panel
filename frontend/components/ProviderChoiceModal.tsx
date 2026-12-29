@@ -11,6 +11,7 @@ interface ProviderChoiceModalProps {
   gameName: string;
   lgsmGames: LinuxGsmGame[];
   lgsmFlags?: Record<string, { steamCred: boolean; gameCopy: boolean }>;
+  primaryProvider?: 'ovhcloud' | 'pal';
   onSelectOvh: () => void;
   onSelectLgsm: (game: LinuxGsmGame) => void;
   onClose: () => void;
@@ -20,6 +21,7 @@ export function ProviderChoiceModal({
   gameName,
   lgsmGames,
   lgsmFlags,
+  primaryProvider = 'ovhcloud',
   onSelectOvh,
   onSelectLgsm,
   onClose,
@@ -76,12 +78,16 @@ export function ProviderChoiceModal({
                 className="pal-card-lift group flex w-full cursor-pointer items-center gap-4 rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-elevated)]/65 px-4 py-4 text-left transition-colors hover:border-[var(--pal-accent)] hover:bg-[var(--pal-accent-soft)]"
               >
                 <div className="flex w-16 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--pal-card)] p-2 shadow-sm">
-                  <ProviderLogo provider="ovhcloud" height={20} />
+                  <ProviderLogo provider={primaryProvider} height={primaryProvider === 'pal' ? 26 : 20} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[var(--pal-text)]">OVHcloud</p>
+                  <p className="text-sm font-semibold text-[var(--pal-text)]">
+                    {primaryProvider === 'pal' ? 'Pal Game Images' : 'OVHcloud'}
+                  </p>
                   <p className="mt-0.5 text-xs text-[var(--pal-text-muted)]">
-                    Official pre-configured game image
+                    {primaryProvider === 'pal'
+                      ? 'Custom pre-configured game image'
+                      : 'Official pre-configured game image'}
                   </p>
                 </div>
                 <ArrowRight className="h-4 w-4 flex-shrink-0 text-[var(--pal-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--pal-accent-text)]" />

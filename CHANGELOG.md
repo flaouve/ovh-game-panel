@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## v1.11.1 — 2026-12-29
+
+Show **Pal Game Images** branding instead of OVHcloud in the install provider choice modal for custom Pal images (such as SCP:SL).
+
+### 🐛 Fixed
+
+- **`ProviderChoiceModal.tsx` & `ProviderBadge.tsx`** — added `providerSource?: 'ovhcloud' | 'pal'` support (using `/pal-icon.png` and `"Pal Game Images"` / `"Custom pre-configured game image"` copy) so `scp-sl` and future `pal-game-images` entries are no longer labeled as OVHcloud.
+- **`unifiedGameCatalog.ts` & `unifiedGameCatalog.test.ts`** — tagged `scp-sl` with `providerSource: 'pal'` and added a corresponding unit test assertion.
+
 ## v1.11.0 — 2026-12-29
 
 Added vanilla **SCP: Secret Laboratory (SCP:SL)** support via the `ovhcloud` adapter architecture, backed by the external `pal-game-images` GHCR image (`ghcr.io/flaouve/pal-game-images-scp-sl:sha-892030a`).

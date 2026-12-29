@@ -33,6 +33,7 @@ describe('OVH_UNIFIED linuxGsmShortnames', () => {
     assert.deepEqual(getEntry('project-zomboid').linuxGsmShortnames, ['pz']);
     assert.deepEqual(getEntry('rust').linuxGsmShortnames, ['rust']);
     assert.deepEqual(getEntry('scp-sl').linuxGsmShortnames, ['scpsl']);
+    assert.equal(getEntry('scp-sl').providerSource, 'pal');
     assert.deepEqual(getEntry('valheim').linuxGsmShortnames, ['vh']);
     assert.deepEqual(getEntry('hytale').linuxGsmShortnames, []);
   });

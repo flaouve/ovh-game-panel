@@ -5,6 +5,7 @@ export interface OvhUnifiedEntry {
   id: string;
   displayName: string;
   hasVersionSelection: boolean;
+  providerSource?: 'ovhcloud' | 'pal';
   images: OvhcloudImage[];
   linuxGsmShortnames: string[];
 }
@@ -70,6 +71,7 @@ export const OVH_UNIFIED: OvhUnifiedEntry[] = [
     id: 'scp-sl',
     displayName: 'SCP: Secret Laboratory',
     hasVersionSelection: false,
+    providerSource: 'pal',
     images: OVHCLOUD_IMAGES.filter(img => img.family === 'scp-sl'),
     linuxGsmShortnames: ['scpsl'],
   },

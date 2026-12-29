@@ -29,6 +29,15 @@ export function ProviderLogo({ provider, height = 22 }: { provider?: string; hei
   if (provider === 'ovhcloud') {
     return <OvhEmblem isDark={isDark} style={{ height, width: 'auto', flexShrink: 0 }} />;
   }
+  if (provider === 'pal') {
+    return (
+      <img
+        src="/pal-icon.png"
+        alt="Pal Game Images"
+        style={{ height, width: height, objectFit: 'contain', flexShrink: 0 }}
+      />
+    );
+  }
   if (provider === 'linuxgsm') {
     return (
       <img
@@ -76,6 +85,18 @@ export function ProviderBadge({ provider }: ProviderBadgeProps) {
     return (
       <div style={slot}>
         <OvhEmblem isDark={isDark} />
+      </div>
+    );
+  }
+
+  if (provider === 'pal') {
+    return (
+      <div style={slot}>
+        <img
+          src="/pal-icon.png"
+          alt="Pal Game Images"
+          style={{ height: 24, width: 24, objectFit: 'contain' }}
+        />
       </div>
     );
   }

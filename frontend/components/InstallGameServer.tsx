@@ -1686,6 +1686,7 @@ export function InstallGameServer({
           gameName={providerChoice.entry.displayName}
           lgsmGames={providerChoice.lgsmOptions}
           lgsmFlags={lgsmFlags}
+          primaryProvider={providerChoice.entry.providerSource ?? 'ovhcloud'}
           onSelectOvh={() => {
             const { entry } = providerChoice;
             setProviderChoice(null);
