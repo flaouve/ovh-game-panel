@@ -9,6 +9,7 @@ import { closeDatabase, initializeDatabase } from './database/init.js';
 import { ensureRootUserExists } from './database/bootstrap.js';
 import { authMiddleware, errorHandler } from './middleware/auth.js';
 import authRoutes from './routes/auth.js';
+import { meAvatarRouter, userAvatarRouter } from './routes/avatar.js';
 import userRoutes from './routes/users.js';
 import serverMembersRoutes from './routes/serverMembers.js';
 import serverRoutes from './routes/servers.js';
@@ -79,6 +80,9 @@ app.use(helmet());
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 
+// /api/auth/me/avatar (raw binary parser mounted BEFORE global json parser)
+app.use('/api/auth/me/avatar', meAvatarRouter);
+
 // Body parsers
 app.use(express.json({ limit: API_BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: API_BODY_LIMIT }));
@@ -87,6 +91,8 @@ app.use(express.urlencoded({ extended: true, limit: API_BODY_LIMIT }));
 app.use('/api/auth', authRoutes);
 // /api/download/:token
 app.use('/api/download', downloadRoutes);
+// /api/users/:id/avatar
+app.use('/api/users', authMiddleware, userAvatarRouter);
 // /api/users
 app.use('/api/users', authMiddleware, userRoutes);
 // /api/servers/:id/members

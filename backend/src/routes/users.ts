@@ -7,6 +7,7 @@ import { PERMISSIONS } from '../permissions.js';
 import { toIsoTimestamp } from '../utils/time.js';
 import { optionalBoolean, requireBodyObject, requirePositiveInt } from '../utils/httpValidation.js';
 import { validateGlobalPermissionsGrant } from './securityHelpers.js';
+import { buildUserAvatarUrls, deleteAvatarFile, getAvatarsDir } from '../utils/avatar.js';
 
 const router = Router();
 
@@ -59,6 +60,7 @@ router.get(
                 isRoot: Boolean(u.is_root),
                 isEnabled: Boolean(u.is_enabled),
                 globalPermissions: parsePermsJson(u.global_permissions_json),
+                ...buildUserAvatarUrls(u),
                 createdAt: toIsoTimestamp(u.created_at),
                 updatedAt: toIsoTimestamp(u.updated_at),
             }));
@@ -161,6 +163,9 @@ router.delete(
             }
 
             await userRepository.deleteUser(id);
+            if (user.avatar_filename) {
+                await deleteAvatarFile(getAvatarsDir(), user.avatar_filename);
+            }
 
             return res.json({ success: true });
         } catch (error) {

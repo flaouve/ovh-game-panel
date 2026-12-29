@@ -3,9 +3,8 @@ import { Menu } from 'lucide-react';
 import { useFocusTrap } from '../../src/ui/utils/useFocusTrap';
 import { Sidebar } from '../Sidebar';
 import { GameServersTable } from '../GameServersTable';
-import { NewsPanel } from '../NewsPanel';
+import { DashboardOverview } from '../DashboardOverview';
 import { InstallGameServer } from '../InstallGameServer';
-import { Resources } from '../Resources';
 import { UserAdministration } from '../UserAdministration';
 import { ServerConsoleTabs } from '../ServerConsoleTabs';
 import { apiClient } from '../../utils/api';
@@ -259,7 +258,7 @@ export function AppShell({
 
       <main className="flex-1 w-full overflow-x-hidden bg-transparent pt-16 md:pl-52 md:pt-0">
         {activeTab === 'host-status' && (
-          <AppPageLayout className={pageShellClassName}>
+          <AppPageLayout className={`${pageShellClassName} pal-view-enter`}>
             <Suspense fallback={<div className="p-6 text-sm text-gray-400">Loading…</div>}>
               <HostStatus />
             </Suspense>
@@ -269,7 +268,13 @@ export function AppShell({
         {activeTab === 'game-servers' && (
           <AppPageLayout className={pageShellClassName}>
             <div className="mb-6">
-              <NewsPanel />
+              <DashboardOverview
+                username={currentUser?.username}
+                servers={gameServers}
+                playersByServer={serversPlayersById}
+                canInstall={canInstallServers}
+                onOpenInstallModal={() => setInstallModalOpen(true)}
+              />
             </div>
 
             <GameServersTable
@@ -334,14 +339,8 @@ export function AppShell({
           </AppPageLayout>
         )}
 
-        {activeTab === 'resources' && (
-          <AppPageLayout className={pageShellClassName}>
-            <Resources />
-          </AppPageLayout>
-        )}
-
         {activeTab === 'admin-users' && (
-          <AppPageLayout className={pageShellClassName}>
+          <AppPageLayout className={`${pageShellClassName} pal-view-enter`}>
             <UserAdministration
               servers={gameServers}
               currentUserId={currentUserId}

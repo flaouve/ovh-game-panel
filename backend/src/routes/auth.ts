@@ -7,6 +7,7 @@ import { sendRouteError } from '../utils/routeErrors.js';
 import { PERMISSIONS } from '../permissions.js';
 import { requireBodyObject } from '../utils/httpValidation.js';
 import { LoginRateLimiter, validateGlobalPermissionsGrant } from './securityHelpers.js';
+import { buildUserAvatarUrls } from '../utils/avatar.js';
 
 const router = Router();
 
@@ -245,6 +246,7 @@ router.post('/login', async (req: Request, res: Response) => {
         username: user.username,
         isRoot: Boolean(user.is_root),
         isEnabled: Boolean(user.is_enabled),
+        ...buildUserAvatarUrls(user),
       },
       token,
     });
@@ -293,6 +295,7 @@ router.get('/me', authMiddleware, async (req: AuthenticatedRequest, res: Respons
         username: user.username,
         isRoot,
         isEnabled: Boolean(user.is_enabled),
+        ...buildUserAvatarUrls(user),
       },
       permissions: {
         global: globalPermissions,

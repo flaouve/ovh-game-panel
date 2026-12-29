@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect, type ReactNode } from 'react';
-import { KeyRound, Moon, MoreVertical, Power, Sun, X } from 'lucide-react';
+import { Camera, KeyRound, Moon, MoreVertical, Power, Sun, X } from 'lucide-react';
 import { Icon, type IconName } from '@ovhcloud/ods-react';
 import { getAppVersion } from '../utils/appInfo';
 import type { AuthUser } from '../utils/permissions';
 import { useTheme } from '../contexts/ThemeContext';
+import { UserAvatar } from './UserAvatar';
+import { ProfileModal } from './ProfileModal';
 import {
   AppButton,
   AppModal,
@@ -69,19 +71,21 @@ function LegalList({ items }: { items: string[] }) {
 }
 
 interface UserMenuRowProps {
-  currentUserInitial: string;
   currentUserLabel: string;
+  currentUserAvatarUrl?: string | null;
   isDark: boolean;
   toggleTheme: () => void;
+  onOpenProfile: () => void;
   onChangePassword?: () => void;
   onLogout?: () => void;
 }
 
 function UserMenuRow({
-  currentUserInitial,
   currentUserLabel,
+  currentUserAvatarUrl,
   isDark,
   toggleTheme,
+  onOpenProfile,
   onChangePassword,
   onLogout,
 }: UserMenuRowProps) {
@@ -101,9 +105,20 @@ function UserMenuRow({
 
   return (
     <div className="flex items-center gap-2 px-1 py-0.5">
-      <div className="gp-user-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold border-[#324666] bg-[#0f1a2b] text-[var(--color-cyan-400)]">
-        {currentUserInitial}
-      </div>
+      <button
+        type="button"
+        onClick={onOpenProfile}
+        aria-label="Edit profile avatar"
+        title="Edit profile avatar"
+        className="pal-mascot-hover cursor-pointer rounded-full border-0 bg-transparent p-0 focus:outline-none focus:ring-2 focus:ring-[var(--pal-primary)]"
+      >
+        <UserAvatar
+          username={currentUserLabel}
+          avatarUrl={currentUserAvatarUrl}
+          sizeClassName="h-9 w-9"
+          textClassName="text-sm"
+        />
+      </button>
       <p
         className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100"
         title={currentUserLabel}
@@ -138,11 +153,19 @@ function UserMenuRow({
           <MoreVertical className="h-4 w-4" />
         </button>
         {open && (
-          <div className="absolute bottom-full right-0 mb-3 w-44 overflow-hidden rounded-xl border border-[var(--pal-border)] bg-[var(--pal-card)] shadow-lg">
+          <div className="pal-modal-pop absolute bottom-full right-0 mb-3 w-48 overflow-hidden rounded-xl border border-[var(--pal-border)] bg-[var(--pal-card)] shadow-lg">
+            <button
+              type="button"
+              onClick={() => { setOpen(false); onOpenProfile(); }}
+              className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[var(--pal-text)] transition-colors hover:bg-[var(--pal-elevated)]"
+            >
+              <Camera className="h-4 w-4 text-[var(--pal-primary)]" />
+              Profile avatar
+            </button>
             <button
               type="button"
               onClick={() => { setOpen(false); onChangePassword?.(); }}
-              className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[var(--pal-text)] transition-colors hover:bg-[var(--pal-elevated)]"
+              className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[var(--pal-text)] transition-colors hover:bg-[var(--pal-elevated)]"
             >
               <KeyRound className="h-4 w-4 text-[var(--pal-primary)]" />
               Change password
@@ -151,7 +174,7 @@ function UserMenuRow({
             <button
               type="button"
               onClick={() => { setOpen(false); onLogout?.(); }}
-              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[#e03131] dark:text-[#f87171] transition-colors ${isDark ? 'hover:bg-[#291126]' : 'hover:bg-red-50'}`}
+              className={`flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[#e03131] dark:text-[#f87171] transition-colors ${isDark ? 'hover:bg-[#291126]' : 'hover:bg-red-50'}`}
             >
               <Power className="h-4 w-4" />
               Log out
@@ -174,6 +197,12 @@ export function Sidebar({
 }: SidebarProps) {
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
   const [isEasterEggOpen, setIsEasterEggOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [avatarOverride, setAvatarOverride] = useState<{
+    avatarMode: 'none' | 'upload' | 'gravatar';
+    avatarUrl: string | null;
+    gravatarUrl: string | null;
+  } | null>(null);
   useBodyScrollLock(isLegalModalOpen || isEasterEggOpen);
   const [logoClickCount, setLogoClickCount] = useState(0);
   const [isPanelUpdateOpen, setIsPanelUpdateOpen] = useState(false);
@@ -183,8 +212,17 @@ export function Sidebar({
   const layoutClasses = staticLayout ? 'relative h-full' : 'fixed left-0 top-0 h-screen';
   const widthClasses = staticLayout ? 'w-full' : 'w-52';
   const currentUserLabel = currentUser?.username || 'Unknown user';
-  const currentUserInitial = currentUserLabel.trim().charAt(0).toUpperCase() || '?';
+  const effectiveUser: AuthUser | null = currentUser
+    ? {
+        ...currentUser,
+        ...(avatarOverride ?? {}),
+      }
+    : null;
   const appVersion = getAppVersion();
+
+  useEffect(() => {
+    setAvatarOverride(null);
+  }, [currentUser?.id, currentUser?.avatarUrl]);
 
   useEffect(() => {
     if (!currentUser?.isRoot) return;
@@ -197,7 +235,6 @@ export function Sidebar({
     { id: 'game-servers', label: 'Game Servers', iconName: 'game-controller-alt' },
     { id: 'host-status', label: 'Host Status', iconName: 'analysis' },
     { id: 'admin-users', label: 'User Administration', iconName: 'user', disabled: !canManageUsers },
-    { id: 'resources', label: 'Resources', iconName: 'book' },
   ];
 
   return (
@@ -221,7 +258,7 @@ export function Sidebar({
             src="/pal-mascot.png"
             alt="Pal Game Panel"
             draggable={false}
-            className="h-10 w-auto object-contain drop-shadow-sm select-none"
+            className="pal-mascot-hover h-10 w-auto object-contain drop-shadow-sm select-none"
           />
           <div className="flex flex-col leading-tight">
             <span className="text-base font-bold tracking-tight text-[var(--pal-text)]">
@@ -269,10 +306,11 @@ export function Sidebar({
       <div className="gp-sidebar-bottom">
       <div className="border-y bg-transparent px-2.5 py-2.5 border-[var(--pal-sidebar-border)]">
         <UserMenuRow
-          currentUserInitial={currentUserInitial}
           currentUserLabel={currentUserLabel}
+          currentUserAvatarUrl={effectiveUser?.avatarUrl}
           isDark={isDark}
           toggleTheme={toggleTheme}
+          onOpenProfile={() => setIsProfileModalOpen(true)}
           onChangePassword={onChangePassword}
           onLogout={onLogout}
         />
@@ -746,6 +784,13 @@ export function Sidebar({
         isOpen={isPanelUpdateOpen}
         onClose={() => setIsPanelUpdateOpen(false)}
         updateInfo={updateInfo}
+      />
+
+      <ProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        currentUser={effectiveUser}
+        onAvatarUpdated={(avatar) => setAvatarOverride(avatar)}
       />
 
       <AppModal open={isEasterEggOpen} onOpenChange={setIsEasterEggOpen}>

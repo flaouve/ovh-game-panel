@@ -1,5 +1,6 @@
 import { BaseRepository } from './base.js';
 import { nowIso } from '../../utils/time.js';
+import type { AvatarMode } from '../../utils/avatar.js';
 
 export type DbUserRow = {
   id: number;
@@ -9,15 +10,38 @@ export type DbUserRow = {
   is_root: number;
   is_enabled: number;
   token_version: number;
+  avatar_mode: AvatarMode;
+  avatar_filename: string | null;
+  gravatar_hash: string | null;
+  avatar_updated_at: string | null;
   created_at: string;
   updated_at: string;
 };
 
 export class UserRepository extends BaseRepository {
-  async list(): Promise<Array<Pick<DbUserRow, 'id' | 'username' | 'global_permissions_json' | 'is_root' | 'is_enabled' | 'created_at' | 'updated_at'>>> {
+  async list(): Promise<
+    Array<
+      Pick<
+        DbUserRow,
+        | 'id'
+        | 'username'
+        | 'global_permissions_json'
+        | 'is_root'
+        | 'is_enabled'
+        | 'avatar_mode'
+        | 'avatar_filename'
+        | 'gravatar_hash'
+        | 'avatar_updated_at'
+        | 'created_at'
+        | 'updated_at'
+      >
+    >
+  > {
     const db = await this.ensureDb();
     return db.all(
-      `SELECT id, username, global_permissions_json, is_root, is_enabled, created_at, updated_at
+      `SELECT id, username, global_permissions_json, is_root, is_enabled,
+              avatar_mode, avatar_filename, gravatar_hash, avatar_updated_at,
+              created_at, updated_at
        FROM users
        ORDER BY created_at ASC`
     );
@@ -26,7 +50,9 @@ export class UserRepository extends BaseRepository {
   async findByUsername(username: string): Promise<DbUserRow | undefined> {
     const db = await this.ensureDb();
     return db.get(
-      `SELECT id, username, password_hash, global_permissions_json, is_root, is_enabled, token_version, created_at, updated_at
+      `SELECT id, username, password_hash, global_permissions_json, is_root, is_enabled, token_version,
+              avatar_mode, avatar_filename, gravatar_hash, avatar_updated_at,
+              created_at, updated_at
        FROM users
        WHERE LOWER(username) = LOWER(?)
        LIMIT 1`,
@@ -37,7 +63,9 @@ export class UserRepository extends BaseRepository {
   async findById(id: number): Promise<DbUserRow | undefined> {
     const db = await this.ensureDb();
     return db.get(
-      `SELECT id, username, password_hash, global_permissions_json, is_root, is_enabled, token_version, created_at, updated_at
+      `SELECT id, username, password_hash, global_permissions_json, is_root, is_enabled, token_version,
+              avatar_mode, avatar_filename, gravatar_hash, avatar_updated_at,
+              created_at, updated_at
        FROM users
        WHERE id = ?`,
       [id]
@@ -71,6 +99,24 @@ export class UserRepository extends BaseRepository {
        SET password_hash = ?, token_version = token_version + 1, updated_at = ?
        WHERE id = ?`,
       [passwordHash, nowIso(), id]
+    );
+  }
+
+  async updateAvatar(
+    id: number,
+    data: {
+      avatar_mode: AvatarMode;
+      avatar_filename: string | null;
+      gravatar_hash: string | null;
+    }
+  ): Promise<void> {
+    const db = await this.ensureDb();
+    const ts = nowIso();
+    await db.run(
+      `UPDATE users
+       SET avatar_mode = ?, avatar_filename = ?, gravatar_hash = ?, avatar_updated_at = ?, updated_at = ?
+       WHERE id = ?`,
+      [data.avatar_mode, data.avatar_filename, data.gravatar_hash, ts, ts, id]
     );
   }
 

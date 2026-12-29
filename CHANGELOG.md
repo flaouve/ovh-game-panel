@@ -1,5 +1,28 @@
 # 📋 Changelog
 
+## v1.10.0 — 2026-12-29
+
+Animated Pal UI polish with live server overview, user profile avatar upload & Gravatar support, and removal of external News/Resources panels.
+
+### ✨ Added
+
+- **User profile avatar upload & Gravatar (`backend/src/utils/avatar.ts`, `backend/src/routes/avatar.ts`, `ProfileModal.tsx`, `UserAvatar.tsx`)**:
+  - Supports **PNG, JPG, GIF, and WebP** uploads up to **2 MB** with strict server-side **magic-byte validation** (SVG/HTML/executables rejected).
+  - Files stored with UUID filenames, `0o700`/`0o600` permissions, symlink-safe `O_NOFOLLOW` reads, and `X-Content-Type-Options: nosniff`.
+  - Authenticated avatar fetching via Blob + `ObjectURL` (with proper cleanup/revocation) so `Authorization: Bearer` tokens are always respected.
+  - **Gravatar support** storing only the SHA-256 email hash (no raw email saved in DB) with strict HTTPS URL building.
+  - Database migration `0002_users_add_avatar_fields` (`avatar_mode`, `avatar_filename`, `gravatar_hash`, `avatar_updated_at`).
+- **Live `DashboardOverview` & Pal motion system (`frontend/styles/pal-motion.css`)** — replaces the empty News banner with an animated, `prefers-reduced-motion`-aware server overview card (online/total/players/busy/stopped counts, mascot hover/float, ambient orbs, tab entrance transitions, and quick Install CTA).
+
+### 🧹 Removed
+
+- Removed `NewsPanel` (external publisher news API) and `Resources & Tutorials` UI tabs/components (`getNews`, `getResources` removed from `api.ts`). Game catalog endpoints (`linuxgsm/metadata`, `minecraft`, `project-zomboid/branches`, `frameworks`) remain intact.
+
+### 🧪 Tests
+
+- Added backend `src/utils/__tests__/avatar.test.ts` (11 tests: magic bytes, 2 MB limit, SVG rejection, Gravatar SHA-256 & URL validation, `0o600` permissions, symlink/traversal defense).
+- Added frontend `utils/__tests__/avatarHelpers.test.ts` (5 tests) and `utils/__tests__/dashboardSummary.test.ts` (2 tests).
+
 ## v1.9.0 — 2026-12-29
 
 Pal Game Panel botanical light & dark theme redesign, canonical design token system, and UI de-cluttering while preserving all backend features.

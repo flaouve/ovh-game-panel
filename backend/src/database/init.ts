@@ -155,6 +155,10 @@ async function createSchema(database: Database): Promise<void> {
         is_root INTEGER NOT NULL DEFAULT 0 CHECK(is_root IN (0, 1)),
         is_enabled INTEGER NOT NULL DEFAULT 1 CHECK(is_enabled IN (0, 1)),
         token_version INTEGER NOT NULL DEFAULT 0,
+        avatar_mode TEXT NOT NULL DEFAULT 'none' CHECK(avatar_mode IN ('none','upload','gravatar')),
+        avatar_filename TEXT,
+        gravatar_hash TEXT,
+        avatar_updated_at TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       )

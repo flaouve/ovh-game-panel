@@ -60,9 +60,18 @@ export function Login({ onLogin }: LoginProps) {
 
   return (
     <div
-      className="relative flex min-h-screen items-center justify-center px-4 py-10 transition-colors"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 transition-colors"
       style={{ background: 'var(--pal-gradient-bg)' }}
     >
+      <div
+        aria-hidden="true"
+        className="pal-ambient-orb pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[var(--pal-accent)]/15 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pal-ambient-orb pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-[var(--pal-carrot)]/10 blur-3xl"
+        style={{ animationDelay: '-4.5s' }}
+      />
       <button
         type="button"
         onClick={toggleTheme}
@@ -84,7 +93,7 @@ export function Login({ onLogin }: LoginProps) {
             <img
               src="/pal-mascot.png"
               alt="Pal Game Panel"
-              className="h-24 w-auto select-none object-contain drop-shadow-md"
+              className="pal-mascot-float h-24 w-auto select-none object-contain drop-shadow-md"
               draggable={false}
             />
             <div className="flex flex-col items-center leading-tight">
@@ -105,7 +114,7 @@ export function Login({ onLogin }: LoginProps) {
         </div>
 
         <div
-          className="overflow-hidden rounded-2xl border"
+          className="pal-view-enter overflow-hidden rounded-2xl border"
           style={{
             background: 'var(--pal-card)',
             borderColor: 'var(--pal-border)',

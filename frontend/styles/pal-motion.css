@@ -1,0 +1,122 @@
+/*
+ * Pal Game Panel — Motion & Delight Layer
+ * Playful yet calm botanical motion respecting prefers-reduced-motion.
+ */
+
+@keyframes pal-float-soft {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-1.2deg);
+  }
+}
+
+@keyframes pal-fade-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pal-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pal-status-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pal-accent) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--pal-accent) 0%, transparent);
+  }
+}
+
+@keyframes pal-glow-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+.pal-mascot-float {
+  animation: pal-float-soft 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.pal-mascot-hover {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pal-mascot-hover:hover {
+  transform: translateY(-2px) scale(1.06) rotate(-3deg);
+}
+
+.pal-view-enter {
+  animation: pal-fade-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pal-card-lift {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.pal-card-lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--pal-accent);
+  box-shadow: 0 10px 26px rgba(23, 36, 22, 0.1);
+}
+
+.dark .pal-card-lift:hover {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
+}
+
+.pal-online-dot {
+  animation: pal-status-pulse 2.2s ease-in-out infinite;
+}
+
+.pal-ambient-orb {
+  animation: pal-glow-drift 9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.pal-modal-pop {
+  animation: pal-pop-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pal-mascot-float,
+  .pal-view-enter,
+  .pal-online-dot,
+  .pal-ambient-orb,
+  .pal-modal-pop {
+    animation: none !important;
+  }
+
+  .pal-mascot-hover,
+  .pal-card-lift {
+    transition: none !important;
+  }
+
+  .pal-mascot-hover:hover,
+  .pal-card-lift:hover {
+    transform: none !important;
+  }
+}

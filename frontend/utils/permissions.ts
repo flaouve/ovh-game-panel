@@ -3,6 +3,9 @@ export interface AuthUser {
   username: string;
   isRoot: boolean;
   isEnabled: boolean;
+  avatarMode?: 'none' | 'upload' | 'gravatar';
+  avatarUrl?: string | null;
+  gravatarUrl?: string | null;
 }
 
 interface ServerPermissionEntry {

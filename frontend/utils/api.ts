@@ -360,22 +360,49 @@ class ApiClient {
     return res.data;
   }
 
-  async getNews(limit?: number) {
-    const response = await axios.get(`${CATALOG_BASE_URL}/news`, {
-      params: { limit: limit ?? 20 },
-    });
-    return response.data as { news: import('./api/types').CatalogNewsItem[] };
-  }
-
-  async getResources(params?: { category?: string; gameKey?: string; limit?: number }) {
-    const response = await axios.get(`${CATALOG_BASE_URL}/resources`, {
-      params: {
-        category: params?.category,
-        gameKey: params?.gameKey,
-        limit: params?.limit ?? 200,
+  async uploadMyAvatar(file: File) {
+    const response = await this.client.put('/api/auth/me/avatar', file, {
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
       },
     });
-    return response.data as { resources: import('./api/types').CatalogResourceItem[] };
+    return response.data as {
+      success: boolean;
+      avatar: {
+        avatarMode: 'none' | 'upload' | 'gravatar';
+        avatarUrl: string | null;
+        gravatarUrl: string | null;
+      };
+    };
+  }
+
+  async setMyGravatar(email: string) {
+    const response = await this.client.put('/api/auth/me/avatar/gravatar', { email });
+    return response.data as {
+      success: boolean;
+      avatar: {
+        avatarMode: 'none' | 'upload' | 'gravatar';
+        avatarUrl: string | null;
+        gravatarUrl: string | null;
+      };
+    };
+  }
+
+  async deleteMyAvatar() {
+    const response = await this.client.delete('/api/auth/me/avatar');
+    return response.data as {
+      success: boolean;
+      avatar: {
+        avatarMode: 'none' | 'upload' | 'gravatar';
+        avatarUrl: string | null;
+        gravatarUrl: string | null;
+      };
+    };
+  }
+
+  async fetchAvatarBlob(url: string): Promise<Blob> {
+    const response = await this.client.get(url, { responseType: 'blob' });
+    return response.data as Blob;
   }
 
   async startServer(id: number) {
