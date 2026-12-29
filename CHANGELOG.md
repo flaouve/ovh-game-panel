@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## v1.13.2 — 2026-12-29
+
+Updated **SCP:SL** and **SCP:SL (EXILED)** image tags to semantic version `:1.0.0` (replacing `:sha-478e104`) after `pal-game-images` switched to versioned `major.minor.patch` releases with English scripts/logs (`808e992`).
+
+### ⬆️ Updated
+
+- `ghcr.io/flaouve/pal-game-images-scp-sl:1.0.0`
+- `ghcr.io/flaouve/pal-game-images-scp-sl-exiled:1.0.0`
+
 ## v1.13.1 — 2026-12-29
 
 Pal branding for SCP:SL images, rounded floating-island volume/bind mount cards, and cleaner port/number inputs.
