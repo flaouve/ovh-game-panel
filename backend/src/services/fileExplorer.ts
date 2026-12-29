@@ -1,6 +1,5 @@
 import { promises as fs } from 'node:fs';
-import path from 'node:path';
-import { getServerStoragePaths } from '../utils/storage.js';
+import { resolveServerMountHostDir } from '../utils/storage.js';
 import {
     ensureResolvedPathInsideRoot,
     listDirectory,
@@ -46,8 +45,13 @@ export async function getServerFsRoot(params: {
         throw Object.assign(new Error(`Mount root not found: ${root}`), { statusCode: 404 });
     }
 
-    const { serverRoot } = getServerStoragePaths(params.serverId);
-    const rootDir = path.join(serverRoot, mount.key);
+    const rootDir = await resolveServerMountHostDir(params.serverId, mount);
+    if (!rootDir) {
+        throw Object.assign(
+            new Error(`Named volume "${mount.key}" is not directly accessible from the panel backend container.`),
+            { statusCode: 501 }
+        );
+    }
     return { server, root, rootDir, roots };
 }
 

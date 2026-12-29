@@ -1,7 +1,9 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import { promisify } from 'node:util';
-import { getServerStoragePaths } from './storage.js';
+import { serverRepository } from '../database/index.js';
+import { parseStoredMounts } from '../providers/runtimeConfig.js';
+import { getServerStoragePaths, resolveServerMountHostDir } from './storage.js';
 import { logError } from './logger.js';
 import { round2 } from './number.js';
 
@@ -111,15 +113,56 @@ export async function getCachedServerStorageDiskUsagePercent(
 
   try {
     const { serverRoot } = getServerStoragePaths(serverId);
-    if (!(await pathExists(serverRoot))) {
+    const serverRootExists = await pathExists(serverRoot);
+    let serverBytes = serverRootExists ? await getDirectorySizeBytes(serverRoot) : 0;
+    let fsRefPath: string | null = serverRootExists ? serverRoot : null;
+
+    const seenDirs = new Set<string>();
+    if (serverRootExists) {
+      seenDirs.add(serverRoot);
+    }
+
+    let mounts: ReturnType<typeof parseStoredMounts> = [];
+    try {
+      const server = await serverRepository.findById(serverId);
+      if (server) {
+        mounts = parseStoredMounts(server);
+      }
+    } catch {
+      mounts = [];
+    }
+
+    for (const mount of mounts) {
+      if (mount.mode !== 'volume' && !mount.hostPath) continue;
+
+      let dir: string | null = null;
+      try {
+        dir = await resolveServerMountHostDir(serverId, mount);
+      } catch {
+        continue;
+      }
+
+      if (!dir || seenDirs.has(dir)) continue;
+
+      try {
+        const size = await getDirectorySizeBytes(dir);
+        seenDirs.add(dir);
+        serverBytes += size;
+        if (!fsRefPath) {
+          fsRefPath = dir;
+        }
+      } catch {
+        // Silently skip inaccessible or missing mount directories (e.g., ENOENT/EACCES).
+        continue;
+      }
+    }
+
+    if (!fsRefPath) {
       serverDiskCache.set(serverId, { value: 0, scannedAt: Date.now() });
       return 0;
     }
 
-    const [serverBytes, filesystemBytes] = await Promise.all([
-      getDirectorySizeBytes(serverRoot),
-      getFilesystemTotalBytes(serverRoot),
-    ]);
+    const filesystemBytes = await getFilesystemTotalBytes(fsRefPath);
 
     const value = filesystemBytes > 0
       ? clampPercent(round2((serverBytes / filesystemBytes) * 100))

@@ -9,6 +9,7 @@ import { getConfig } from '../config.js';
 import { parseStoredMounts } from '../providers/runtimeConfig.js';
 import type { GameServerRow } from '../types/gameServer.js';
 import type { FsEntry } from '../utils/fsBrowser.js';
+import type { NormalizedMount } from '../utils/mounts.js';
 
 export const FULL_SNAPSHOT_PREFIX = 'full-snapshot-';
 export const FULL_SNAPSHOT_NAME_RE = /^full-snapshot-\d{8}-\d{6}(?:-[a-z0-9]{4})?$/;
@@ -65,6 +66,13 @@ type CreateSnapshotDeps = SnapshotPathOptions & {
     now?: Date;
     nonce?: string;
     exportImage?: (containerId: string, targetPath: string) => Promise<void>;
+    resolveMountHostDir?: (serverId: number, mount: NormalizedMount) => Promise<string | null>;
+    archiveVolumeViaContainer?: (params: {
+        server: GameServerRow & { docker_container_id: string };
+        mount: NormalizedMount;
+        mountsOutDir: string;
+        archiveFileName: string;
+    }) => Promise<void>;
 };
 
 export function isFullSnapshotName(value: string): boolean {
@@ -375,17 +383,98 @@ export async function createFullImageSnapshot(
 
         const mountArchives: SnapshotMountArchive[] = [];
         const mounts = parseStoredMounts(server);
+        const snapshotsDirResolved = path.resolve(snapshotsDir);
+        const serverRootResolved = path.resolve(serverRoot);
 
         for (const mount of mounts) {
             if (isExcludedBackupMount(mount)) continue;
             if (!MOUNT_KEY_RE.test(mount.key)) continue;
 
-            const sourceDir = path.resolve(path.join(serverRoot, mount.key));
-            const serverRootResolved = path.resolve(serverRoot);
-            if (!sourceDir.startsWith(serverRootResolved + path.sep)) continue;
-            if (sourceDir === path.resolve(snapshotsDir)) continue;
+            const archiveFileName = `${mount.key}.tar.gz`;
+            const archiveRelPath = `mounts/${archiveFileName}`;
 
-            const archiveRelPath = `mounts/${mount.key}.tar.gz`;
+            const useRealResolver = !deps.serversDir || mount.mode === 'volume' || Boolean(deps.resolveMountHostDir);
+            if (useRealResolver) {
+                const resolveMountHostDir = deps.resolveMountHostDir ?? (
+                    async (serverId: number, targetMount: NormalizedMount) => {
+                        const { resolveServerMountHostDir } = await import('../utils/storage.js');
+                        return resolveServerMountHostDir(serverId, targetMount);
+                    }
+                );
+                const sourceDir = await resolveMountHostDir(server.id, mount);
+
+                if (sourceDir !== null) {
+                    const resolvedSourceDir = path.resolve(sourceDir);
+                    if (resolvedSourceDir === snapshotsDirResolved) continue;
+                    if (mount.mode !== 'volume' && !mount.hostPath && !resolvedSourceDir.startsWith(serverRootResolved + path.sep)) {
+                        continue;
+                    }
+
+                    const archiveResult = await archiveMountDirectory(resolvedSourceDir, path.join(tmpDir, archiveRelPath));
+                    if (!archiveResult.skipped) {
+                        mountArchives.push({
+                            key: mount.key,
+                            containerPath: mount.containerPath,
+                            archive: archiveRelPath,
+                        });
+                    }
+                    continue;
+                }
+
+                if (mount.mode === 'volume') {
+                    const archiveVolumeViaContainer = deps.archiveVolumeViaContainer ?? (
+                        async ({ server: targetServer, mount: targetMount, mountsOutDir: outDir, archiveFileName: fileName }) => {
+                            const [{ runOneShotContainer }, { buildManagedVolumeName }] = await Promise.all([
+                                import('../utils/docker/containers.js'),
+                                import('../utils/docker/volumes.js'),
+                            ]);
+                            const result = await runOneShotContainer({
+                                image: targetServer.docker_image,
+                                namePrefix: `snapshot-vol-${targetServer.id}`,
+                                cmd: ['tar', '-czf', `/out/${fileName}`, '-C', '/src', '.'],
+                                mounts: [
+                                    {
+                                        key: targetMount.key,
+                                        type: 'volume',
+                                        volumeName: buildManagedVolumeName(targetServer.id, targetMount.key),
+                                        hostPath: '',
+                                        containerPath: '/src',
+                                        readOnly: true,
+                                    },
+                                    {
+                                        key: 'snapshot-out',
+                                        type: 'bind',
+                                        hostPath: outDir,
+                                        containerPath: '/out',
+                                    },
+                                ],
+                            });
+                            if (result.exitCode !== 0) {
+                                const stderrSummary = result.stderr.trim().slice(0, 500) || `exit code ${result.exitCode}`;
+                                throw new Error(`Failed to archive named volume "${targetMount.key}" via helper container: ${stderrSummary}`);
+                            }
+                        }
+                    );
+
+                    await archiveVolumeViaContainer({
+                        server,
+                        mount,
+                        mountsOutDir,
+                        archiveFileName,
+                    });
+                    mountArchives.push({
+                        key: mount.key,
+                        containerPath: mount.containerPath,
+                        archive: archiveRelPath,
+                    });
+                }
+                continue;
+            }
+
+            const sourceDir = path.resolve(path.join(serverRoot, mount.key));
+            if (!sourceDir.startsWith(serverRootResolved + path.sep)) continue;
+            if (sourceDir === snapshotsDirResolved) continue;
+
             const archiveResult = await archiveMountDirectory(sourceDir, path.join(tmpDir, archiveRelPath));
             if (!archiveResult.skipped) {
                 mountArchives.push({

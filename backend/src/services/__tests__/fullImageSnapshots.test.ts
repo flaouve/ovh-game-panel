@@ -336,5 +336,54 @@ describe('fullImageSnapshots', () => {
             assert.equal(dirMode, 0o700);
             assert.equal(manifestMode, 0o600);
         });
+
+        it('falls back to container-based archiving for inaccessible named volume mounts', async () => {
+            const serverId = 17;
+            const serverRoot = path.join(tempRoot, String(serverId));
+            await fs.mkdir(serverRoot, { recursive: true });
+
+            const server = {
+                id: serverId,
+                name: 'Volume Fallback Server',
+                provider: 'external',
+                docker_image: 'my/custom:1',
+                docker_image_digest: null,
+                docker_container_id: 'cid-17',
+                ports_json: '[]',
+                mounts_json: JSON.stringify([
+                    { key: 'data', containerPath: '/data', mode: 'volume' },
+                ]),
+                env_json: '[]',
+                healthcheck_json: null,
+                resource_limits_json: null,
+            } as any;
+
+            const containerCalls: Array<{ key: string; archiveFileName: string; mountsOutDir: string }> = [];
+            const result = await createFullImageSnapshot(server, {
+                serversDir: tempRoot,
+                now: new Date('2026-12-29T15:00:00.000Z'),
+                nonce: 'cccc',
+                exportImage: async (_cid, targetPath) => {
+                    await fs.writeFile(targetPath, 'VOL_IMG');
+                },
+                resolveMountHostDir: async () => null,
+                archiveVolumeViaContainer: async ({ mount, mountsOutDir, archiveFileName }) => {
+                    containerCalls.push({ key: mount.key, archiveFileName, mountsOutDir });
+                    await fs.writeFile(path.join(mountsOutDir, archiveFileName), 'FAKE_TAR_GZ');
+                },
+            });
+
+            assert.equal(result.ok, true);
+            assert.equal(containerCalls.length, 1);
+            assert.equal(containerCalls[0].key, 'data');
+            assert.equal(containerCalls[0].archiveFileName, 'data.tar.gz');
+
+            const snapDir = path.join(serverRoot, 'snapshots', result.snapshotName);
+            const manifest = JSON.parse(await fs.readFile(path.join(snapDir, 'manifest.json'), 'utf8'));
+            assert.deepEqual(manifest.mountArchives, [
+                { key: 'data', containerPath: '/data', archive: 'mounts/data.tar.gz' },
+            ]);
+            assert.equal(await fs.readFile(path.join(snapDir, 'mounts', 'data.tar.gz'), 'utf8'), 'FAKE_TAR_GZ');
+        });
     });
 });
