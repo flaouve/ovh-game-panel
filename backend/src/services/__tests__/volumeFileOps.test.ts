@@ -8,6 +8,11 @@ import {
     touchNamedVolumeFile,
     renameNamedVolumePath,
     deleteNamedVolumePaths,
+    copyHostFileIntoNamedVolume,
+    statNamedVolumePath,
+    copyNamedVolumeFileToHost,
+    archiveNamedVolumeDirToHost,
+    copyHostDirIntoNamedVolume,
 } from '../volumeFileOps.js';
 
 describe('readNamedVolumeFile', () => {
@@ -328,5 +333,302 @@ describe('deleteNamedVolumePaths', () => {
         });
         assert.equal(capturedSpec.mounts[0].readOnly, false);
         assert.deepEqual(capturedSpec.cmd.slice(-2), ['/src/a.txt', '/src/dir/b.txt']);
+    });
+});
+
+describe('copyHostFileIntoNamedVolume', () => {
+    it('rejects mount root /', async () => {
+        await assert.rejects(
+            () =>
+                copyHostFileIntoNamedVolume({
+                    serverId: 5,
+                    image: 'alpine',
+                    mountKey: 'data',
+                    apiPath: '/',
+                    hostFilePath: '/tmp/foo.txt',
+                    overwrite: true,
+                    runOneShot: async () => ({ exitCode: 0, stdout: '', stderr: '' }),
+                }),
+            (err: any) => err.statusCode === 400 && /Cannot upload over mount root/.test(err.message)
+        );
+    });
+
+    it('mounts host dirname :ro at /in, volume :rw at /src, passes overwrite and ownership via argv', async () => {
+        let capturedSpec: any = null;
+        await copyHostFileIntoNamedVolume({
+            serverId: 5,
+            image: 'alpine',
+            mountKey: 'data',
+            apiPath: '/mods/cool mod.jar',
+            hostFilePath: '/tmp/uploads/chunked-123.bin',
+            overwrite: false,
+            ownership: { uid: 1000, gid: 1001 },
+            runOneShot: async (spec) => {
+                capturedSpec = spec;
+                return { exitCode: 0, stdout: '', stderr: '' };
+            },
+        });
+
+        assert.deepEqual(capturedSpec.entrypoint, []);
+        assert.equal(capturedSpec.user, '0:0');
+        assert.equal(capturedSpec.networkMode, 'none');
+
+        const volMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/src');
+        assert.equal(volMount.readOnly, false);
+        assert.equal(volMount.volumeName, 'gp-s5-data');
+
+        const inMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/in');
+        assert.equal(inMount.readOnly, true);
+        assert.equal(inMount.hostPath, '/tmp/uploads');
+
+        assert.deepEqual(capturedSpec.cmd.slice(-5), [
+            '/src/mods/cool mod.jar',
+            'chunked-123.bin',
+            '0',
+            '1000',
+            '1001',
+        ]);
+    });
+
+    it('passes overwrite=1 and empty uid/gid when ownership omitted', async () => {
+        let capturedSpec: any = null;
+        await copyHostFileIntoNamedVolume({
+            serverId: 5,
+            image: 'alpine',
+            mountKey: 'data',
+            apiPath: '/a.txt',
+            hostFilePath: '/tmp/x/a.txt',
+            overwrite: true,
+            runOneShot: async (spec) => {
+                capturedSpec = spec;
+                return { exitCode: 0, stdout: '', stderr: '' };
+            },
+        });
+        assert.deepEqual(capturedSpec.cmd.slice(-5), ['/src/a.txt', 'a.txt', '1', '', '']);
+    });
+
+    it('maps exit codes 21, 23, 25 to 400, 400, 409', async () => {
+        await assert.rejects(
+            () =>
+                copyHostFileIntoNamedVolume({
+                    serverId: 5,
+                    image: 'alpine',
+                    mountKey: 'data',
+                    apiPath: '/link',
+                    hostFilePath: '/tmp/a',
+                    overwrite: true,
+                    runOneShot: async () => ({ exitCode: 21, stdout: '', stderr: '' }),
+                }),
+            (err: any) => err.statusCode === 400 && /Symbolic links/.test(err.message)
+        );
+        await assert.rejects(
+            () =>
+                copyHostFileIntoNamedVolume({
+                    serverId: 5,
+                    image: 'alpine',
+                    mountKey: 'data',
+                    apiPath: '/dir',
+                    hostFilePath: '/tmp/a',
+                    overwrite: true,
+                    runOneShot: async () => ({ exitCode: 23, stdout: '', stderr: '' }),
+                }),
+            (err: any) => err.statusCode === 400 && /Cannot overwrite directory/.test(err.message)
+        );
+        await assert.rejects(
+            () =>
+                copyHostFileIntoNamedVolume({
+                    serverId: 5,
+                    image: 'alpine',
+                    mountKey: 'data',
+                    apiPath: '/exists.txt',
+                    hostFilePath: '/tmp/a',
+                    overwrite: false,
+                    runOneShot: async () => ({ exitCode: 25, stdout: '', stderr: '' }),
+                }),
+            (err: any) => err.statusCode === 409 && /File already exists/.test(err.message)
+        );
+    });
+});
+
+describe('statNamedVolumePath', () => {
+    it('parses file and dir output with readOnly volume mount', async () => {
+        let capturedSpec: any = null;
+        const fileRes = await statNamedVolumePath({
+            serverId: 6,
+            image: 'alpine',
+            mountKey: 'data',
+            apiPath: '/world/level.dat',
+            runOneShot: async (spec) => {
+                capturedSpec = spec;
+                return { exitCode: 0, stdout: 'f\t4096\n', stderr: '' };
+            },
+        });
+        assert.deepEqual(fileRes, { apiPath: '/world/level.dat', type: 'file', size: 4096 });
+        assert.equal(capturedSpec.mounts[0].readOnly, true);
+        assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 1], '/src/world/level.dat');
+
+        const dirRes = await statNamedVolumePath({
+            serverId: 6,
+            image: 'alpine',
+            mountKey: 'data',
+            apiPath: '/',
+            runOneShot: async () => ({ exitCode: 0, stdout: 'd\t0\n', stderr: '' }),
+        });
+        assert.deepEqual(dirRes, { apiPath: '/', type: 'dir', size: 0 });
+    });
+
+    it('maps exit codes 21, 22, 23 to 400/404/400', async () => {
+        for (const [exitCode, statusCode] of [[21, 400], [22, 404], [23, 400]] as const) {
+            await assert.rejects(
+                () =>
+                    statNamedVolumePath({
+                        serverId: 6,
+                        image: 'alpine',
+                        mountKey: 'data',
+                        apiPath: '/x',
+                        runOneShot: async () => ({ exitCode, stdout: '', stderr: '' }),
+                    }),
+                (err: any) => err.statusCode === statusCode
+            );
+        }
+    });
+});
+
+describe('copyNamedVolumeFileToHost', () => {
+    it('mounts volume :ro and destHostDir :rw at /out, passes path and destFileName via argv', async () => {
+        let capturedSpec: any = null;
+        await copyNamedVolumeFileToHost({
+            serverId: 8,
+            image: 'alpine',
+            mountKey: 'data',
+            apiPath: '/backups/world.zip',
+            destHostDir: '/tmp/out-dir',
+            destFileName: 'world.zip',
+            runOneShot: async (spec) => {
+                capturedSpec = spec;
+                return { exitCode: 0, stdout: '', stderr: '' };
+            },
+        });
+        const volMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/src');
+        const outMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/out');
+        assert.equal(volMount.readOnly, true);
+        assert.equal(outMount.readOnly, false);
+        assert.equal(outMount.hostPath, '/tmp/out-dir');
+        assert.deepEqual(capturedSpec.cmd.slice(-2), ['/src/backups/world.zip', 'world.zip']);
+    });
+
+    it('rejects mount root and invalid destFileName', async () => {
+        await assert.rejects(
+            () =>
+                copyNamedVolumeFileToHost({
+                    serverId: 8,
+                    image: 'alpine',
+                    mountKey: 'data',
+                    apiPath: '/',
+                    destHostDir: '/tmp/out',
+                    destFileName: 'x',
+                    runOneShot: async () => ({ exitCode: 0, stdout: '', stderr: '' }),
+                }),
+            (err: any) => err.statusCode === 400
+        );
+        await assert.rejects(
+            () =>
+                copyNamedVolumeFileToHost({
+                    serverId: 8,
+                    image: 'alpine',
+                    mountKey: 'data',
+                    apiPath: '/a.txt',
+                    destHostDir: '/tmp/out',
+                    destFileName: '../evil',
+                    runOneShot: async () => ({ exitCode: 0, stdout: '', stderr: '' }),
+                }),
+            (err: any) => err.statusCode === 400
+        );
+    });
+});
+
+describe('archiveNamedVolumeDirToHost', () => {
+    it('archives dir using tar -czf and returns format targz', async () => {
+        let capturedSpec: any = null;
+        const result = await archiveNamedVolumeDirToHost({
+            serverId: 10,
+            image: 'alpine',
+            mountKey: 'data',
+            apiPath: '/world',
+            destHostDir: '/tmp/archive-out',
+            destFileName: 'world',
+            runOneShot: async (spec) => {
+                capturedSpec = spec;
+                return { exitCode: 0, stdout: '', stderr: '' };
+            },
+        });
+        assert.deepEqual(result, { format: 'targz' });
+        const volMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/src');
+        const outMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/out');
+        assert.equal(volMount.readOnly, true);
+        assert.equal(outMount.readOnly, false);
+        assert.equal(outMount.hostPath, '/tmp/archive-out');
+        assert.match(capturedSpec.cmd[2], /tar -czf "\/out\/\$name\.tar\.gz" -C "\$p" \./);
+        assert.deepEqual(capturedSpec.cmd.slice(-2), ['/src/world', 'world']);
+    });
+
+    it('maps exit codes 21, 22, 23 to 400/404/400', async () => {
+        for (const [exitCode, statusCode] of [[21, 400], [22, 404], [23, 400]] as const) {
+            await assert.rejects(
+                () =>
+                    archiveNamedVolumeDirToHost({
+                        serverId: 10,
+                        image: 'alpine',
+                        mountKey: 'data',
+                        apiPath: '/world',
+                        destHostDir: '/tmp/out',
+                        destFileName: 'world',
+                        runOneShot: async () => ({ exitCode, stdout: '', stderr: '' }),
+                    }),
+                (err: any) => err.statusCode === statusCode
+            );
+        }
+    });
+});
+
+describe('copyHostDirIntoNamedVolume', () => {
+    it('mounts hostDir :ro at /in and volume :rw at /src, passes dest and ownership via argv', async () => {
+        let capturedSpec: any = null;
+        await copyHostDirIntoNamedVolume({
+            serverId: 11,
+            image: 'alpine',
+            mountKey: 'data',
+            destApiPath: '/extracted',
+            hostDir: '/tmp/extract-123',
+            ownership: { uid: 1000, gid: 1000 },
+            runOneShot: async (spec) => {
+                capturedSpec = spec;
+                return { exitCode: 0, stdout: '', stderr: '' };
+            },
+        });
+        const volMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/src');
+        const inMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/in');
+        assert.equal(volMount.readOnly, false);
+        assert.equal(inMount.readOnly, true);
+        assert.equal(inMount.hostPath, '/tmp/extract-123');
+        assert.deepEqual(capturedSpec.cmd.slice(-3), ['/src/extracted', '1000', '1000']);
+        assert.match(capturedSpec.cmd[2], /cp -a \/in\/\. "\$dest"/);
+    });
+
+    it('maps exit codes 21, 22, 23 to 400/404/400', async () => {
+        for (const [exitCode, statusCode] of [[21, 400], [22, 404], [23, 400]] as const) {
+            await assert.rejects(
+                () =>
+                    copyHostDirIntoNamedVolume({
+                        serverId: 11,
+                        image: 'alpine',
+                        mountKey: 'data',
+                        destApiPath: '/extracted',
+                        hostDir: '/tmp/extract-123',
+                        runOneShot: async () => ({ exitCode, stdout: '', stderr: '' }),
+                    }),
+                (err: any) => err.statusCode === statusCode
+            );
+        }
     });
 });

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Readable } from 'node:stream';
@@ -11,10 +12,19 @@ import { extract as createTarExtract } from 'tar-stream';
 import { fileTransferJobRepository, serverRepository } from '../database/index.js';
 import { parsePayload, serializeFileTransferJob } from '../database/repositories/fileTransferJobRepository.js';
 import type { FileTransferJobRow } from '../types/database.js';
-import { ensureIsDir, ensureIsFile, ensureResolvedPathInsideRoot, getBasenameFromApiPath, guessContentTypeByName } from '../utils/fsBrowser.js';
+import { ensureIsDir, ensureIsFile, ensureResolvedPathInsideRoot, getBasenameFromApiPath, guessContentTypeByName, resolveSafeChildPath } from '../utils/fsBrowser.js';
 import { getServerStoragePaths } from '../utils/storage.js';
 import { getRuntimeOwnership } from '../providers/runtimeConfig.js';
-import { resolveServerPath } from './fileExplorer.js';
+import { getServerMountTarget } from './fileExplorer.js';
+import {
+    copyHostDirIntoNamedVolume,
+    copyHostFileIntoNamedVolume,
+    copyNamedVolumeFileToHost,
+    deleteNamedVolumePaths,
+    normalizeVolumeApiPath,
+    statNamedVolumePath,
+    type VolumeOwnership,
+} from './volumeFileOps.js';
 import { logError } from '../utils/logger.js';
 import { nowIso } from '../utils/time.js';
 
@@ -66,6 +76,10 @@ type DownloadTarget = {
     type: 'file' | 'dir';
     size: number;
     contentType?: string;
+    source?: 'host' | 'volume';
+    mountKey?: string;
+    image?: string;
+    tempDir?: string;
 };
 
 type ArchiveFormat = 'zip' | 'targz' | 'tar';
@@ -270,30 +284,35 @@ async function writeStreamToFile(params: {
     }
 }
 
-async function getTargetPath(params: {
-    serverId: number;
-    root?: string;
-    apiPath: string;
-}): Promise<{ apiPath: string; absPath: string; rootDir: string; root: string }> {
-    const resolved = await resolveServerPath({
-        serverId: params.serverId,
-        root: params.root,
-        path: params.apiPath,
-    });
-    return resolved;
-}
-
 export async function createUploadSession(input: CreateUploadSessionInput) {
     const root = input.root || 'data';
     const basePath = input.path || '/';
-    const base = await resolveServerPath({ serverId: input.serverId, root, path: basePath });
-    await ensureIsDir(base.absPath, base.rootDir);
+    const targetMount = await getServerMountTarget({ serverId: input.serverId, root });
+    let resolvedRoot = targetMount.root;
+    let resolvedBasePath: string;
+
+    if (targetMount.kind === 'volume') {
+        const stat = await statNamedVolumePath({
+            serverId: input.serverId,
+            image: targetMount.server.docker_image,
+            mountKey: targetMount.mountKey,
+            apiPath: normalizeVolumeApiPath(basePath),
+        });
+        if (stat.type !== 'dir') {
+            throw Object.assign(new Error('Path is not a directory'), { statusCode: 400 });
+        }
+        resolvedBasePath = stat.apiPath;
+    } else {
+        const base = resolveSafeChildPath(targetMount.rootDir, basePath);
+        await ensureIsDir(base.absPath, targetMount.rootDir);
+        resolvedBasePath = base.apiPath;
+    }
 
     const job = await fileTransferJobRepository.create({
         serverId: input.serverId,
         kind: 'upload',
-        root: base.root,
-        basePath: base.apiPath,
+        root: resolvedRoot,
+        basePath: resolvedBasePath,
         totalBytes: positiveInt(input.totalBytes),
         totalFiles: positiveInt(input.totalFiles),
         payload: {
@@ -436,46 +455,95 @@ export async function receiveUploadChunk(input: UploadChunkInput) {
     }
 
     const targetApiPath = joinApiPath(row.base_path, relativePath);
-    const target = await getTargetPath({
+    const targetMount = await getServerMountTarget({
         serverId: input.serverId,
         root: row.root,
-        apiPath: targetApiPath,
     });
 
-    await ensureParentDirsWithOwnership(input.serverId, target.rootDir, target.absPath);
-    await assertTargetWritable(target.absPath, overwrite);
-
-    const tempTarget = `${target.absPath}.upload-${crypto.randomUUID()}`;
-    try {
-        const out = createWriteStream(tempTarget, { flags: 'w' });
+    if (targetMount.kind === 'volume') {
+        const normalizedTargetApiPath = normalizeVolumeApiPath(targetApiPath);
+        const tempTarget = path.join(fileDir, `assembled-${crypto.randomUUID()}.tmp`);
         try {
-            for (let index = 0; index < input.totalChunks; index += 1) {
-                await pipeline(createReadStream(path.join(chunksDir, `${index}.part`)), out, { end: false });
+            const out = createWriteStream(tempTarget, { flags: 'w' });
+            try {
+                for (let index = 0; index < input.totalChunks; index += 1) {
+                    await pipeline(createReadStream(path.join(chunksDir, `${index}.part`)), out, { end: false });
+                }
+                out.end();
+                await new Promise<void>((resolve, reject) => {
+                    out.on('finish', resolve);
+                    out.on('error', reject);
+                });
+            } catch (streamError) {
+                out.destroy();
+                throw streamError;
             }
-            out.end();
-            await new Promise<void>((resolve, reject) => {
-                out.on('finish', resolve);
-                out.on('error', reject);
+
+            const finalStat = await fs.stat(tempTarget);
+            if (finalStat.size !== input.fileSize) {
+                throw Object.assign(new Error('Assembled file size mismatch'), { statusCode: 400 });
+            }
+
+            await copyHostFileIntoNamedVolume({
+                serverId: input.serverId,
+                image: targetMount.server.docker_image,
+                mountKey: targetMount.mountKey,
+                apiPath: normalizedTargetApiPath,
+                hostFilePath: tempTarget,
+                overwrite,
+                ownership: getRuntimeOwnership(targetMount.server),
             });
-        } catch (streamError) {
-            out.destroy();
-            throw streamError;
+            await writeJson(completedPath, { relativePath, targetApiPath: normalizedTargetApiPath, completedAt: nowIso() });
+            await fs.rm(chunksDir, { recursive: true, force: true }).catch(() => undefined);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Upload assembly failed';
+            await fileTransferJobRepository.fail(row.id, message);
+            throw error;
+        } finally {
+            await fs.rm(tempTarget, { force: true }).catch(() => undefined);
         }
+    } else {
+        const target = {
+            root: targetMount.root,
+            ...resolveSafeChildPath(targetMount.rootDir, targetApiPath),
+            rootDir: targetMount.rootDir,
+        };
 
-        const finalStat = await fs.stat(tempTarget);
-        if (finalStat.size !== input.fileSize) {
-            throw Object.assign(new Error('Assembled file size mismatch'), { statusCode: 400 });
+        await ensureParentDirsWithOwnership(input.serverId, target.rootDir, target.absPath);
+        await assertTargetWritable(target.absPath, overwrite);
+
+        const tempTarget = `${target.absPath}.upload-${crypto.randomUUID()}`;
+        try {
+            const out = createWriteStream(tempTarget, { flags: 'w' });
+            try {
+                for (let index = 0; index < input.totalChunks; index += 1) {
+                    await pipeline(createReadStream(path.join(chunksDir, `${index}.part`)), out, { end: false });
+                }
+                out.end();
+                await new Promise<void>((resolve, reject) => {
+                    out.on('finish', resolve);
+                    out.on('error', reject);
+                });
+            } catch (streamError) {
+                out.destroy();
+                throw streamError;
+            }
+
+            const finalStat = await fs.stat(tempTarget);
+            if (finalStat.size !== input.fileSize) {
+                throw Object.assign(new Error('Assembled file size mismatch'), { statusCode: 400 });
+            }
+
+            await fs.rename(tempTarget, target.absPath);
+            await safeChown(input.serverId, target.absPath);
+            await writeJson(completedPath, { relativePath, targetApiPath, completedAt: nowIso() });
+            await fs.rm(chunksDir, { recursive: true, force: true }).catch(() => undefined);
+        } catch (error) {
+            await fs.rm(tempTarget, { force: true }).catch(() => undefined);
+            const message = error instanceof Error ? error.message : 'Upload assembly failed';
+            await fileTransferJobRepository.fail(row.id, message);
+            throw error;
         }
-
-        await fs.rename(tempTarget, target.absPath);
-        await safeChown(input.serverId, target.absPath);
-        await writeJson(completedPath, { relativePath, targetApiPath, completedAt: nowIso() });
-        await fs.rm(chunksDir, { recursive: true, force: true }).catch(() => undefined);
-    } catch (error) {
-        await fs.rm(tempTarget, { force: true }).catch(() => undefined);
-        const message = error instanceof Error ? error.message : 'Upload assembly failed';
-        await fileTransferJobRepository.fail(row.id, message);
-        throw error;
     }
 
     fresh = await fileTransferJobRepository.findById(row.id);
@@ -497,11 +565,51 @@ export async function directUpload(input: DirectUploadInput) {
         throw Object.assign(new Error('File is too large for direct upload; use upload sessions'), { statusCode: 413 });
     }
 
-    const target = await getTargetPath({
+    const targetMount = await getServerMountTarget({
         serverId: input.serverId,
         root: input.root,
-        apiPath: input.path,
     });
+
+    if (targetMount.kind === 'volume') {
+        const apiPath = normalizeVolumeApiPath(input.path);
+        if (apiPath === '/') {
+            throw Object.assign(new Error('Cannot upload over mount root'), { statusCode: 400 });
+        }
+
+        const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'gp-vol-upload-'));
+        try {
+            const tempFile = path.join(tempDir, 'upload.bin');
+            const written = await writeStreamToFile({
+                stream: input.stream,
+                destination: tempFile,
+                maxBytes: SMALL_UPLOAD_LIMIT_BYTES,
+            });
+            await copyHostFileIntoNamedVolume({
+                serverId: input.serverId,
+                image: targetMount.server.docker_image,
+                mountKey: targetMount.mountKey,
+                apiPath,
+                hostFilePath: tempFile,
+                overwrite: input.overwrite,
+                ownership: getRuntimeOwnership(targetMount.server),
+            });
+
+            return {
+                ok: true,
+                root: targetMount.root,
+                path: apiPath,
+                size: written,
+            };
+        } finally {
+            await fs.rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
+        }
+    }
+
+    const target = {
+        root: targetMount.root,
+        ...resolveSafeChildPath(targetMount.rootDir, input.path),
+        rootDir: targetMount.rootDir,
+    };
 
     if (target.apiPath === '/') {
         throw Object.assign(new Error('Cannot upload over mount root'), { statusCode: 400 });
@@ -530,11 +638,56 @@ export async function resolveDownloadTarget(params: {
     root?: string;
     path?: string;
 }): Promise<DownloadTarget> {
-    const resolved = await resolveServerPath({
+    const targetMount = await getServerMountTarget({
         serverId: params.serverId,
         root: params.root,
-        path: params.path || '/',
     });
+
+    if (targetMount.kind === 'volume') {
+        const stat = await statNamedVolumePath({
+            serverId: params.serverId,
+            image: targetMount.server.docker_image,
+            mountKey: targetMount.mountKey,
+            apiPath: params.path || '/',
+        });
+
+        if (stat.type === 'dir') {
+            return {
+                root: targetMount.root,
+                path: stat.apiPath,
+                absPath: '',
+                rootDir: '',
+                filename: `${getBasenameFromApiPath(stat.apiPath === '/' ? targetMount.root : stat.apiPath)}.tar.gz`,
+                type: 'dir',
+                size: stat.size,
+                contentType: 'application/gzip',
+                source: 'volume',
+                mountKey: targetMount.mountKey,
+                image: targetMount.server.docker_image,
+            };
+        }
+
+        const filename = getBasenameFromApiPath(stat.apiPath);
+        return {
+            root: targetMount.root,
+            path: stat.apiPath,
+            absPath: '',
+            rootDir: '',
+            filename,
+            type: 'file',
+            size: stat.size,
+            contentType: guessContentTypeByName(filename),
+            source: 'volume',
+            mountKey: targetMount.mountKey,
+            image: targetMount.server.docker_image,
+        };
+    }
+
+    const resolved = {
+        root: targetMount.root,
+        ...resolveSafeChildPath(targetMount.rootDir, params.path || '/'),
+        rootDir: targetMount.rootDir,
+    };
     const st = await fs.lstat(resolved.absPath).catch(() => null);
     if (!st) throw Object.assign(new Error('Path not found'), { statusCode: 404 });
     if (st.isSymbolicLink()) throw Object.assign(new Error('Symbolic links are not allowed'), { statusCode: 400 });
@@ -980,21 +1133,169 @@ async function runArchiveExtraction(ctx: {
     }
 }
 
+async function runVolumeArchiveExtraction(ctx: {
+    jobId: number;
+    serverId: number;
+    image: string;
+    mountKey: string;
+    archiveApiPath: string;
+    destApiPath: string;
+    format: ArchiveFormat;
+    overwrite: boolean;
+    deleteArchive: boolean;
+    ownership?: VolumeOwnership | null;
+}): Promise<void> {
+    await fileTransferJobRepository.start(ctx.jobId);
+
+    let completedFiles = 0;
+    let transferredBytes = 0;
+    const tempBase = await fs.mkdtemp(path.join(os.tmpdir(), 'gp-vol-extract-'));
+
+    try {
+        const archiveDir = path.join(tempBase, 'in');
+        const extractDir = path.join(tempBase, 'out');
+        await fs.mkdir(archiveDir, { recursive: true });
+        await fs.mkdir(extractDir, { recursive: true });
+
+        const archiveFileName = 'archive.bin';
+        await copyNamedVolumeFileToHost({
+            serverId: ctx.serverId,
+            image: ctx.image,
+            mountKey: ctx.mountKey,
+            apiPath: ctx.archiveApiPath,
+            destHostDir: archiveDir,
+            destFileName: archiveFileName,
+        });
+
+        const archiveAbs = path.join(archiveDir, archiveFileName);
+        const onEntry = createSafeExtractEntryHandler({
+            serverId: ctx.serverId,
+            destDir: extractDir,
+            overwrite: ctx.overwrite,
+            onProgress: async (stats) => {
+                completedFiles = stats.completedFiles;
+                transferredBytes = stats.transferredBytes;
+                if (completedFiles % PROGRESS_UPDATE_EVERY_FILES === 0) {
+                    await fileTransferJobRepository.updateProgress(ctx.jobId, { completedFiles, transferredBytes });
+                }
+            },
+        });
+
+        if (ctx.format === 'zip') {
+            await extractZipEntries(archiveAbs, onEntry);
+        } else {
+            await extractTarEntries(archiveAbs, ctx.format === 'targz', onEntry);
+        }
+
+        await copyHostDirIntoNamedVolume({
+            serverId: ctx.serverId,
+            image: ctx.image,
+            mountKey: ctx.mountKey,
+            destApiPath: ctx.destApiPath,
+            hostDir: extractDir,
+            ownership: ctx.ownership,
+        });
+
+        if (ctx.deleteArchive) {
+            await deleteNamedVolumePaths({
+                serverId: ctx.serverId,
+                image: ctx.image,
+                mountKey: ctx.mountKey,
+                paths: [ctx.archiveApiPath],
+            }).catch(() => undefined);
+        }
+
+        await fileTransferJobRepository.complete(ctx.jobId, { completedFiles, transferredBytes });
+    } catch (error: any) {
+        const message = error?.code === 'ENOSPC'
+            ? 'No space left on device while extracting archive'
+            : (error instanceof Error ? error.message : 'Archive extraction failed');
+        await fileTransferJobRepository.fail(ctx.jobId, message).catch(() => undefined);
+        logError('FILE_TRANSFER:EXTRACT:VOLUME', error, { serverId: ctx.serverId, jobId: ctx.jobId });
+    } finally {
+        await fs.rm(tempBase, { recursive: true, force: true }).catch(() => undefined);
+    }
+}
+
 export async function startArchiveExtraction(input: StartExtractionInput) {
-    const archive = await resolveServerPath({
+    const targetMount = await getServerMountTarget({
         serverId: input.serverId,
         root: input.root,
-        path: input.path,
     });
+
+    if (targetMount.kind === 'volume') {
+        const archiveApiPath = normalizeVolumeApiPath(input.path);
+        const archiveStat = await statNamedVolumePath({
+            serverId: input.serverId,
+            image: targetMount.server.docker_image,
+            mountKey: targetMount.mountKey,
+            apiPath: archiveApiPath,
+        });
+        if (archiveStat.type !== 'file') {
+            throw Object.assign(new Error('Path is not a regular file'), { statusCode: 400 });
+        }
+        const format = detectArchiveFormat(archiveStat.apiPath);
+
+        const rawDest = input.dest && input.dest.trim() ? input.dest : path.posix.dirname(archiveStat.apiPath);
+        const destApiPath = normalizeVolumeApiPath(rawDest);
+        const destStat = await statNamedVolumePath({
+            serverId: input.serverId,
+            image: targetMount.server.docker_image,
+            mountKey: targetMount.mountKey,
+            apiPath: destApiPath,
+        });
+        if (destStat.type !== 'dir') {
+            throw Object.assign(new Error('Path is not a directory'), { statusCode: 400 });
+        }
+
+        const job = await fileTransferJobRepository.create({
+            serverId: input.serverId,
+            kind: 'extract',
+            root: targetMount.root,
+            basePath: destStat.apiPath,
+            totalBytes: 0,
+            totalFiles: 0,
+            payload: {
+                archivePath: archiveStat.apiPath,
+                archiveBytes: archiveStat.size,
+                format,
+                overwrite: input.overwrite,
+                deleteArchive: input.deleteArchive,
+            },
+        });
+
+        void runVolumeArchiveExtraction({
+            jobId: job.id,
+            serverId: input.serverId,
+            image: targetMount.server.docker_image,
+            mountKey: targetMount.mountKey,
+            archiveApiPath: archiveStat.apiPath,
+            destApiPath: destStat.apiPath,
+            format,
+            overwrite: input.overwrite,
+            deleteArchive: input.deleteArchive,
+            ownership: getRuntimeOwnership(targetMount.server),
+        }).catch((error) => {
+            logError('FILE_TRANSFER:EXTRACT:VOLUME:SPAWN', error, { serverId: input.serverId, jobId: job.id });
+        });
+
+        return serializeFileTransferJob(job);
+    }
+
+    const archive = {
+        root: targetMount.root,
+        ...resolveSafeChildPath(targetMount.rootDir, input.path),
+        rootDir: targetMount.rootDir,
+    };
     await ensureIsFile(archive.absPath, archive.rootDir);
     const format = detectArchiveFormat(archive.apiPath);
 
     const destApiPath = input.dest && input.dest.trim() ? input.dest : path.posix.dirname(archive.apiPath);
-    const dest = await resolveServerPath({
-        serverId: input.serverId,
-        root: input.root,
-        path: destApiPath,
-    });
+    const dest = {
+        root: targetMount.root,
+        ...resolveSafeChildPath(targetMount.rootDir, destApiPath),
+        rootDir: targetMount.rootDir,
+    };
     await ensureIsDir(dest.absPath, dest.rootDir);
 
     const archiveStat = await fs.stat(archive.absPath);

@@ -83,7 +83,85 @@ const DELETE_VOLUME_PATHS_SCRIPT = [
     'done',
 ].join('\n');
 
-function normalizeVolumeApiPath(apiPath: string | undefined): string {
+const COPY_HOST_FILE_INTO_VOLUME_SCRIPT = [
+    'target="$1"',
+    'base="$2"',
+    'overwrite="$3"',
+    'uid="$4"',
+    'gid="$5"',
+    'parent="$(dirname "$target")"',
+    'cur="$parent"',
+    'while [ "$cur" != "/src" ] && [ "$cur" != "/" ]; do',
+    '  [ -L "$cur" ] && exit 21',
+    '  cur="$(dirname "$cur")"',
+    'done',
+    'created_parent=0',
+    'if [ ! -e "$parent" ]; then created_parent=1; fi',
+    'mkdir -p -- "$parent"',
+    '[ -L "$parent" ] && exit 21',
+    '[ -d "$parent" ] || exit 23',
+    '[ -L "$target" ] && exit 21',
+    '[ -d "$target" ] && exit 23',
+    'if [ "$overwrite" != "1" ] && [ -e "$target" ]; then exit 25; fi',
+    'cp -- "/in/$base" "$target"',
+    'if [ -n "$uid" ] && [ -n "$gid" ]; then',
+    '  chown "${uid}:${gid}" -- "$target"',
+    '  if [ "$created_parent" = "1" ]; then',
+    '    chown "${uid}:${gid}" -- "$parent"',
+    '  fi',
+    'fi',
+].join('\n');
+
+const STAT_VOLUME_PATH_SCRIPT = [
+    'p="$1"',
+    '[ -L "$p" ] && exit 21',
+    '[ -e "$p" ] || exit 22',
+    'if [ -d "$p" ]; then',
+    '  printf "d\\t0\\n"',
+    'elif [ -f "$p" ]; then',
+    '  sz=$(stat -c "%s" "$p" 2>/dev/null || wc -c < "$p" 2>/dev/null || echo 0)',
+    '  printf "f\\t%s\\n" "$sz"',
+    'else',
+    '  exit 23',
+    'fi',
+].join('\n');
+
+const COPY_VOLUME_FILE_TO_HOST_SCRIPT = [
+    'p="$1"',
+    'name="$2"',
+    '[ -L "$p" ] && exit 21',
+    '[ -e "$p" ] || exit 22',
+    '[ -f "$p" ] || exit 23',
+    'cp -- "$p" "/out/$name"',
+].join('\n');
+
+const ARCHIVE_VOLUME_DIR_TO_HOST_SCRIPT = [
+    'p="$1"',
+    'name="$2"',
+    '[ -L "$p" ] && exit 21',
+    '[ -e "$p" ] || exit 22',
+    '[ -d "$p" ] || exit 23',
+    'tar -czf "/out/$name.tar.gz" -C "$p" .',
+].join('\n');
+
+const COPY_HOST_DIR_INTO_VOLUME_SCRIPT = [
+    'dest="$1"',
+    'uid="$2"',
+    'gid="$3"',
+    '[ -L "$dest" ] && exit 21',
+    '[ -e "$dest" ] || exit 22',
+    '[ -d "$dest" ] || exit 23',
+    'cp -a /in/. "$dest"',
+    'if [ -n "$uid" ] && [ -n "$gid" ]; then',
+    '  for entry in /in/* /in/.[!.]* /in/..?*; do',
+    '    [ -e "$entry" ] || [ -L "$entry" ] || continue',
+    '    base="$(basename "$entry")"',
+    '    chown -R "${uid}:${gid}" -- "$dest/$base"',
+    '  done',
+    'fi',
+].join('\n');
+
+export function normalizeVolumeApiPath(apiPath: string | undefined): string {
     const raw = String(apiPath ?? '/').trim();
     if (!raw) return '/';
 
@@ -489,6 +567,316 @@ export async function deleteNamedVolumePaths(params: {
             logTag: 'SERVICE:FILE_EXPLORER:VOLUME_DELETE',
             fallbackMessage: `Failed to delete paths inside named volume "${params.mountKey}"`,
             context: { serverId: params.serverId, mountKey: params.mountKey, count: normalizedTargets.length },
+        });
+    }
+}
+
+export interface VolumeOwnership {
+    uid: number;
+    gid: number;
+}
+
+function normalizeOwnershipArgs(ownership?: VolumeOwnership | null): [string, string] {
+    if (!ownership) return ['', ''];
+    if (
+        !Number.isInteger(ownership.uid) ||
+        !Number.isInteger(ownership.gid) ||
+        ownership.uid < 0 ||
+        ownership.gid < 0
+    ) {
+        throw Object.assign(new Error('Invalid ownership uid/gid'), { statusCode: 400 });
+    }
+    return [String(ownership.uid), String(ownership.gid)];
+}
+
+export async function copyHostFileIntoNamedVolume(params: {
+    serverId: number;
+    image: string;
+    mountKey: string;
+    apiPath: string;
+    hostFilePath: string;
+    overwrite: boolean;
+    ownership?: VolumeOwnership | null;
+    runOneShot?: RunOneShotFn;
+}): Promise<void> {
+    const apiPath = normalizeVolumeApiPath(params.apiPath);
+    if (apiPath === '/') {
+        throw Object.assign(new Error('Cannot upload over mount root'), { statusCode: 400 });
+    }
+    const targetPath = toContainerPath(apiPath);
+    const hostDir = path.dirname(params.hostFilePath);
+    const hostBase = validateEntryName(path.basename(params.hostFilePath), 'file name');
+    const [uid, gid] = normalizeOwnershipArgs(params.ownership);
+    const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
+    const runOneShot = resolveRunOneShot(params.runOneShot);
+
+    const result = await runOneShot({
+        image: params.image,
+        namePrefix: `upload-vol-${params.serverId}`,
+        entrypoint: [],
+        user: '0:0',
+        networkMode: 'none',
+        cmd: [
+            'sh',
+            '-c',
+            COPY_HOST_FILE_INTO_VOLUME_SCRIPT,
+            '--',
+            targetPath,
+            hostBase,
+            params.overwrite ? '1' : '0',
+            uid,
+            gid,
+        ],
+        mounts: [
+            {
+                key: params.mountKey,
+                type: 'volume',
+                volumeName,
+                hostPath: '',
+                containerPath: '/src',
+                readOnly: false,
+            },
+            {
+                key: 'in',
+                type: 'bind',
+                hostPath: hostDir,
+                containerPath: '/in',
+                readOnly: true,
+            },
+        ],
+    });
+
+    if (result.exitCode !== 0) {
+        mapVolumeExitError(result, {
+            logTag: 'SERVICE:FILE_TRANSFER:VOLUME_COPY_IN',
+            fallbackMessage: `Failed to copy file into named volume "${params.mountKey}"`,
+            notExpectedTypeMessage: 'Cannot overwrite directory',
+            existsMessage: 'File already exists',
+            context: { serverId: params.serverId, mountKey: params.mountKey, apiPath },
+        });
+    }
+}
+
+export async function statNamedVolumePath(params: {
+    serverId: number;
+    image: string;
+    mountKey: string;
+    apiPath: string;
+    runOneShot?: RunOneShotFn;
+}): Promise<{ apiPath: string; type: 'dir' | 'file'; size: number }> {
+    const apiPath = normalizeVolumeApiPath(params.apiPath);
+    const targetPath = toContainerPath(apiPath);
+    const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
+    const runOneShot = resolveRunOneShot(params.runOneShot);
+
+    const result = await runOneShot({
+        image: params.image,
+        namePrefix: `stat-vol-${params.serverId}`,
+        entrypoint: [],
+        user: '0:0',
+        networkMode: 'none',
+        cmd: ['sh', '-c', STAT_VOLUME_PATH_SCRIPT, '--', targetPath],
+        mounts: [
+            {
+                key: params.mountKey,
+                type: 'volume',
+                volumeName,
+                hostPath: '',
+                containerPath: '/src',
+                readOnly: true,
+            },
+        ],
+    });
+
+    if (result.exitCode !== 0) {
+        mapVolumeExitError(result, {
+            logTag: 'SERVICE:FILE_TRANSFER:VOLUME_STAT',
+            fallbackMessage: `Failed to stat path inside named volume "${params.mountKey}"`,
+            notFoundMessage: 'Path not found',
+            notExpectedTypeMessage: 'Path is not a regular file or directory',
+            context: { serverId: params.serverId, mountKey: params.mountKey, apiPath },
+        });
+    }
+
+    const line = result.stdout.trim();
+    const [kind, sizeStr] = line.split('\t');
+    const size = Number.parseInt(sizeStr ?? '0', 10);
+    if ((kind !== 'd' && kind !== 'f') || !Number.isFinite(size) || size < 0) {
+        logError('SERVICE:FILE_TRANSFER:VOLUME_STAT_PARSE', new Error(`Unexpected stat output: ${line}`), {
+            serverId: params.serverId,
+            mountKey: params.mountKey,
+            apiPath,
+        });
+        throw Object.assign(
+            new Error(`Failed to stat path inside named volume "${params.mountKey}"`),
+            { statusCode: 500 }
+        );
+    }
+
+    return {
+        apiPath,
+        type: kind === 'd' ? 'dir' : 'file',
+        size,
+    };
+}
+
+export async function copyNamedVolumeFileToHost(params: {
+    serverId: number;
+    image: string;
+    mountKey: string;
+    apiPath: string;
+    destHostDir: string;
+    destFileName: string;
+    runOneShot?: RunOneShotFn;
+}): Promise<void> {
+    const apiPath = normalizeVolumeApiPath(params.apiPath);
+    if (apiPath === '/') {
+        throw Object.assign(new Error('Path is not a file'), { statusCode: 400 });
+    }
+    const destFileName = validateEntryName(params.destFileName, 'file name');
+    const targetPath = toContainerPath(apiPath);
+    const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
+    const runOneShot = resolveRunOneShot(params.runOneShot);
+
+    const result = await runOneShot({
+        image: params.image,
+        namePrefix: `copyout-vol-${params.serverId}`,
+        entrypoint: [],
+        user: '0:0',
+        networkMode: 'none',
+        cmd: ['sh', '-c', COPY_VOLUME_FILE_TO_HOST_SCRIPT, '--', targetPath, destFileName],
+        mounts: [
+            {
+                key: params.mountKey,
+                type: 'volume',
+                volumeName,
+                hostPath: '',
+                containerPath: '/src',
+                readOnly: true,
+            },
+            {
+                key: 'out',
+                type: 'bind',
+                hostPath: params.destHostDir,
+                containerPath: '/out',
+                readOnly: false,
+            },
+        ],
+    });
+
+    if (result.exitCode !== 0) {
+        mapVolumeExitError(result, {
+            logTag: 'SERVICE:FILE_TRANSFER:VOLUME_COPY_OUT',
+            fallbackMessage: `Failed to copy file from named volume "${params.mountKey}"`,
+            notFoundMessage: 'File not found',
+            notExpectedTypeMessage: 'Path is not a regular file',
+            context: { serverId: params.serverId, mountKey: params.mountKey, apiPath },
+        });
+    }
+}
+
+export async function archiveNamedVolumeDirToHost(params: {
+    serverId: number;
+    image: string;
+    mountKey: string;
+    apiPath: string;
+    destHostDir: string;
+    destFileName: string;
+    runOneShot?: RunOneShotFn;
+}): Promise<{ format: 'zip' | 'targz' }> {
+    const apiPath = normalizeVolumeApiPath(params.apiPath);
+    const destFileName = validateEntryName(params.destFileName, 'archive name');
+    const targetPath = toContainerPath(apiPath);
+    const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
+    const runOneShot = resolveRunOneShot(params.runOneShot);
+
+    const result = await runOneShot({
+        image: params.image,
+        namePrefix: `archive-vol-${params.serverId}`,
+        entrypoint: [],
+        user: '0:0',
+        networkMode: 'none',
+        cmd: ['sh', '-c', ARCHIVE_VOLUME_DIR_TO_HOST_SCRIPT, '--', targetPath, destFileName],
+        mounts: [
+            {
+                key: params.mountKey,
+                type: 'volume',
+                volumeName,
+                hostPath: '',
+                containerPath: '/src',
+                readOnly: true,
+            },
+            {
+                key: 'out',
+                type: 'bind',
+                hostPath: params.destHostDir,
+                containerPath: '/out',
+                readOnly: false,
+            },
+        ],
+    });
+
+    if (result.exitCode !== 0) {
+        mapVolumeExitError(result, {
+            logTag: 'SERVICE:FILE_TRANSFER:VOLUME_ARCHIVE_OUT',
+            fallbackMessage: `Failed to archive directory from named volume "${params.mountKey}"`,
+            notFoundMessage: 'Path not found',
+            notExpectedTypeMessage: 'Path is not a directory',
+            context: { serverId: params.serverId, mountKey: params.mountKey, apiPath },
+        });
+    }
+
+    return { format: 'targz' };
+}
+
+export async function copyHostDirIntoNamedVolume(params: {
+    serverId: number;
+    image: string;
+    mountKey: string;
+    destApiPath: string;
+    hostDir: string;
+    ownership?: VolumeOwnership | null;
+    runOneShot?: RunOneShotFn;
+}): Promise<void> {
+    const destApiPath = normalizeVolumeApiPath(params.destApiPath);
+    const destPath = toContainerPath(destApiPath);
+    const [uid, gid] = normalizeOwnershipArgs(params.ownership);
+    const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
+    const runOneShot = resolveRunOneShot(params.runOneShot);
+
+    const result = await runOneShot({
+        image: params.image,
+        namePrefix: `copydir-vol-${params.serverId}`,
+        entrypoint: [],
+        user: '0:0',
+        networkMode: 'none',
+        cmd: ['sh', '-c', COPY_HOST_DIR_INTO_VOLUME_SCRIPT, '--', destPath, uid, gid],
+        mounts: [
+            {
+                key: params.mountKey,
+                type: 'volume',
+                volumeName,
+                hostPath: '',
+                containerPath: '/src',
+                readOnly: false,
+            },
+            {
+                key: 'in',
+                type: 'bind',
+                hostPath: params.hostDir,
+                containerPath: '/in',
+                readOnly: true,
+            },
+        ],
+    });
+
+    if (result.exitCode !== 0) {
+        mapVolumeExitError(result, {
+            logTag: 'SERVICE:FILE_TRANSFER:VOLUME_COPY_DIR_IN',
+            fallbackMessage: `Failed to copy directory into named volume "${params.mountKey}"`,
+            notFoundMessage: 'Destination directory not found',
+            notExpectedTypeMessage: 'Destination is not a directory',
+            context: { serverId: params.serverId, mountKey: params.mountKey, destApiPath },
         });
     }
 }
