@@ -114,12 +114,7 @@ export function Login({ onLogin }: LoginProps) {
         </div>
 
         <div
-          className="pal-view-enter overflow-hidden rounded-2xl border"
-          style={{
-            background: 'var(--pal-card)',
-            borderColor: 'var(--pal-border)',
-            boxShadow: 'var(--pal-shadow-card)',
-          }}
+          className="pal-island pal-island-interactive pal-view-enter overflow-hidden rounded-3xl"
         >
           <div className="px-7 py-7 sm:px-8 sm:py-8">
             <form onSubmit={handleCredentialsSubmit} className="space-y-5">

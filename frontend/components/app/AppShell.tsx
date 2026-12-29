@@ -183,7 +183,18 @@ export function AppShell({
   };
 
   return (
-    <div className="flex min-h-screen overflow-x-hidden bg-transparent">
+    <div className="pal-island-shell relative flex min-h-screen overflow-x-hidden bg-transparent">
+      {/* Subtle drifting atmospheric sky orbs behind all floating islands */}
+      <div
+        aria-hidden="true"
+        className="pal-ambient-orb pointer-events-none fixed -left-24 top-12 -z-10 h-80 w-80 rounded-full bg-[var(--pal-accent)]/12 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pal-ambient-orb pointer-events-none fixed -right-20 bottom-10 -z-10 h-96 w-96 rounded-full bg-[var(--pal-carrot)]/8 blur-3xl"
+        style={{ animationDelay: '-4.5s' }}
+      />
+
       <div className="hidden md:block">
         <Sidebar
           activeTab={activeTab}
@@ -195,7 +206,7 @@ export function AppShell({
         />
       </div>
 
-      <div className={`md:hidden fixed top-0 left-0 right-0 z-40 border-b border-[var(--pal-sidebar-border)] bg-[var(--pal-sidebar-bg)] ${mobileMenuOpen ? 'hidden' : ''}`}>
+      <div className={`pal-island md:hidden fixed top-3 left-3 right-3 z-40 rounded-2xl ${mobileMenuOpen ? 'hidden' : ''}`}>
         <div className="flex items-center justify-between px-4 py-3">
           <AppButton
             onClick={() => setMobileMenuOpen(true)}
@@ -256,7 +267,7 @@ export function AppShell({
         </>
       )}
 
-      <main className="flex-1 w-full overflow-x-hidden bg-transparent pt-16 md:pl-52 md:pt-0">
+      <main className="flex-1 w-full overflow-x-hidden bg-transparent pt-20 md:pl-60 md:pt-2">
         {activeTab === 'host-status' && (
           <AppPageLayout className={`${pageShellClassName} pal-view-enter`}>
             <Suspense fallback={<div className="p-6 text-sm text-gray-400">Loading…</div>}>

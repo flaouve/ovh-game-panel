@@ -23,7 +23,7 @@ export function DashboardOverview({
   return (
     <section
       aria-label="Server overview"
-      className="pal-view-enter relative overflow-hidden rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-card)] p-5 shadow-[var(--pal-shadow-card)] sm:p-6"
+      className="pal-island pal-island-interactive pal-view-enter relative overflow-hidden p-5 sm:p-6"
     >
       <div
         aria-hidden="true"

@@ -1,5 +1,13 @@
 # 📋 Changelog
 
+## v1.10.1 — 2026-12-29
+
+Floating islands ("uçan adacıklar") UI layout refinement preserving the Pal botanical light & dark color system.
+
+### 🎨 Changed
+
+- **Floating islands layout (`pal-tokens.css`, `pal-motion.css`, `Sidebar.tsx`, `AppShell.tsx`, `DashboardOverview.tsx`, `Login.tsx`)** — added frosted translucent island surfaces (`--pal-island-bg`, `backdrop-filter: blur(14px)`), soft layered floating shadows (`--pal-shadow-island`), detached rounded desktop sidebar dock, floating mobile header bar, atmospheric drifting sky orbs, and subtle hover lift (`prefers-reduced-motion` respected).
+
 ## v1.10.0 — 2026-12-29
 
 Animated Pal UI polish with live server overview, user profile avatar upload & Gravatar support, and removal of external News/Resources panels.

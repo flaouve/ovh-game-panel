@@ -209,7 +209,9 @@ export function Sidebar({
   const [updateInfo, setUpdateInfo] = useState<PanelUpdateCheck | null>(null);
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
-  const layoutClasses = staticLayout ? 'relative h-full' : 'fixed left-0 top-0 h-screen';
+  const layoutClasses = staticLayout
+    ? 'relative h-full border-r border-[var(--pal-sidebar-border)] bg-[var(--pal-sidebar-bg)]'
+    : 'pal-island fixed left-4 top-4 bottom-4 h-[calc(100vh-2rem)]';
   const widthClasses = staticLayout ? 'w-full' : 'w-52';
   const currentUserLabel = currentUser?.username || 'Unknown user';
   const effectiveUser: AuthUser | null = currentUser
@@ -239,7 +241,7 @@ export function Sidebar({
 
   return (
     <aside
-      className={`${widthClasses} border-r flex flex-col ${layoutClasses} overflow-y-auto border-[var(--pal-sidebar-border)] bg-[var(--pal-sidebar-bg)]`}
+      className={`${widthClasses} flex flex-col ${layoutClasses} overflow-y-auto`}
     >
       <div className="border-b border-[var(--pal-sidebar-border)] px-4 py-3.5">
         <div

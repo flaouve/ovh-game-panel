@@ -35,11 +35,15 @@
   --pal-sidebar-active-bg: #e1f2d8;
   --pal-sidebar-active-text: #1d5210;
   --pal-sidebar-active-border: #b5dca2;
-  --pal-shadow-card: 0 1px 2px rgba(23, 36, 22, 0.05), 0 6px 18px rgba(23, 36, 22, 0.04);
+  --pal-shadow-card: 0 2px 6px rgba(23, 36, 22, 0.05), 0 12px 30px rgba(23, 36, 22, 0.07);
+  --pal-shadow-island: 0 4px 10px rgba(23, 36, 22, 0.05), 0 18px 42px rgba(23, 36, 22, 0.09);
+  --pal-island-bg: rgba(255, 255, 255, 0.86);
   --pal-shadow-modal: 0 24px 64px rgba(18, 32, 16, 0.16), 0 4px 16px rgba(18, 32, 16, 0.08);
-  --pal-gradient-bg: radial-gradient(circle at 12% 0%, rgba(99, 207, 47, 0.09) 0%, transparent 42%),
-    radial-gradient(circle at 92% 8%, rgba(212, 105, 23, 0.05) 0%, transparent 34%),
-    #f2f6f0;
+  --pal-gradient-bg:
+    radial-gradient(circle at 12% 8%, rgba(99, 207, 47, 0.13) 0%, transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(212, 105, 23, 0.07) 0%, transparent 36%),
+    radial-gradient(circle at 52% 96%, rgba(77, 168, 32, 0.08) 0%, transparent 44%),
+    linear-gradient(180deg, #eff6ec 0%, #e7f0e3 100%);
   --pal-console-header: #162217;
   --pal-console-tab-inactive: #111b12;
   --pal-console-terminal: #0b120c;
@@ -74,11 +78,15 @@
   --pal-sidebar-active-bg: rgba(99, 207, 47, 0.16);
   --pal-sidebar-active-text: #9df06a;
   --pal-sidebar-active-border: rgba(99, 207, 47, 0.32);
-  --pal-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.22);
+  --pal-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28), 0 14px 36px rgba(0, 0, 0, 0.26);
+  --pal-shadow-island: 0 6px 14px rgba(0, 0, 0, 0.34), 0 24px 52px rgba(0, 0, 0, 0.38);
+  --pal-island-bg: rgba(21, 31, 22, 0.84);
   --pal-shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.58), 0 4px 16px rgba(0, 0, 0, 0.32);
-  --pal-gradient-bg: radial-gradient(circle at 12% 0%, rgba(99, 207, 47, 0.08) 0%, transparent 40%),
-    radial-gradient(circle at 88% 4%, rgba(245, 155, 66, 0.04) 0%, transparent 32%),
-    #0e150f;
+  --pal-gradient-bg:
+    radial-gradient(circle at 14% 6%, rgba(99, 207, 47, 0.11) 0%, transparent 42%),
+    radial-gradient(circle at 86% 12%, rgba(245, 155, 66, 0.06) 0%, transparent 34%),
+    radial-gradient(circle at 50% 96%, rgba(99, 207, 47, 0.06) 0%, transparent 42%),
+    linear-gradient(180deg, #0d150e 0%, #09100a 100%);
   --pal-console-header: #131c14;
   --pal-console-tab-inactive: #0e160f;
   --pal-console-terminal: #090e0a;
