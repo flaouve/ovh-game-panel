@@ -719,7 +719,9 @@ describe('copyHostDirIntoNamedVolume', () => {
 
             assertOnlyVolumeMount(capturedSpec, false, 'gp-s11-data');
             assert.deepEqual(capturedSpec.cmd.slice(-3), ['/src/extracted', '1000', '1000']);
-            assert.match(capturedSpec.cmd[2], /cp -a \/tmp\/gp-in\/\. "\$dest"/);
+            assert.match(capturedSpec.cmd[2], /^set -e/m);
+            assert.match(capturedSpec.cmd[2], /cp -a -- "\$entry" "\$dest\/"/);
+            assert.doesNotMatch(capturedSpec.cmd[2], /cp -a \/tmp\/gp-in\/\. "\$dest"/);
 
             const byName = new Map(entries.map((e) => [e.name, e]));
             assert.equal(byName.get('gp-in')?.type, 'directory');

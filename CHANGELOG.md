@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## v1.14.10 — 2026-12-29
+
+Fixed silent failure and destination folder permission/ownership corruption during **named volume** archive extraction and file mutations.
+
+### 🐛 Fixed
+
+- **`volumeFileOps.ts` mutation safety** — added `set -e` to all mutation shell scripts so failed `cp`/`mkdir`/`chown` commands return non-zero instead of silently reporting success, and replaced `cp -a /tmp/gp-in/. "$dest"` in `copyHostDirIntoNamedVolume` with per-entry copying (`cp -a -- "$entry" "$dest/"`) so the destination folder's own ownership and permissions are never overwritten.
+- **Tests** — updated `volumeFileOps.test.ts` to assert `set -e` and safe per-entry directory copying.
+
 ## v1.14.9 — 2026-12-29
 
 Fixed **named volume** File Manager `write`, `touch`, `upload`, `download`, and `extract` failing inside a containerized backend by replacing `/tmp` bind mounts with Docker/Podman native `putArchive` / `getArchive` streaming over the socket.

@@ -35,6 +35,7 @@ const READ_VOLUME_FILE_SCRIPT = [
 ].join('\n');
 
 const WRITE_VOLUME_FILE_SCRIPT = [
+    'set -e',
     'p="$1"',
     '[ -L "$p" ] && exit 21',
     '[ -e "$p" ] || exit 22',
@@ -43,6 +44,7 @@ const WRITE_VOLUME_FILE_SCRIPT = [
 ].join('\n');
 
 const MKDIR_VOLUME_DIR_SCRIPT = [
+    'set -e',
     'parent="$1"',
     'name="$2"',
     '[ -L "$parent" ] && exit 21',
@@ -54,6 +56,7 @@ const MKDIR_VOLUME_DIR_SCRIPT = [
 ].join('\n');
 
 const TOUCH_VOLUME_FILE_SCRIPT = [
+    'set -e',
     'parent="$1"',
     'name="$2"',
     '[ -L "$parent" ] && exit 21',
@@ -65,6 +68,7 @@ const TOUCH_VOLUME_FILE_SCRIPT = [
 ].join('\n');
 
 const RENAME_VOLUME_PATH_SCRIPT = [
+    'set -e',
     'from="$1"',
     'to="$2"',
     '[ -L "$from" ] && exit 21',
@@ -77,6 +81,7 @@ const RENAME_VOLUME_PATH_SCRIPT = [
 ].join('\n');
 
 const DELETE_VOLUME_PATHS_SCRIPT = [
+    'set -e',
     'for p in "$@"; do',
     '  [ -e "$p" ] || [ -L "$p" ] || continue',
     '  [ -L "$p" ] && exit 21',
@@ -85,6 +90,7 @@ const DELETE_VOLUME_PATHS_SCRIPT = [
 ].join('\n');
 
 const COPY_HOST_FILE_INTO_VOLUME_SCRIPT = [
+    'set -e',
     'target="$1"',
     'base="$2"',
     'overwrite="$3"',
@@ -146,22 +152,22 @@ const ARCHIVE_VOLUME_DIR_TO_HOST_SCRIPT = [
 ].join('\n');
 
 const COPY_HOST_DIR_INTO_VOLUME_SCRIPT = [
+    'set -e',
     'dest="$1"',
     'uid="$2"',
     'gid="$3"',
     '[ -L "$dest" ] && exit 21',
     '[ -e "$dest" ] || exit 22',
     '[ -d "$dest" ] || exit 23',
-    'if [ -d /tmp/gp-in ]; then',
-    '  cp -a /tmp/gp-in/. "$dest"',
+    'if [ ! -d /tmp/gp-in ]; then exit 22; fi',
+    'for entry in /tmp/gp-in/* /tmp/gp-in/.[!.]* /tmp/gp-in/..?*; do',
+    '  [ -e "$entry" ] || [ -L "$entry" ] || continue',
+    '  base="$(basename "$entry")"',
+    '  cp -a -- "$entry" "$dest/"',
     '  if [ -n "$uid" ] && [ -n "$gid" ]; then',
-    '    for entry in /tmp/gp-in/* /tmp/gp-in/.[!.]* /tmp/gp-in/..?*; do',
-    '      [ -e "$entry" ] || [ -L "$entry" ] || continue',
-    '      base="$(basename "$entry")"',
-    '      chown -R "${uid}:${gid}" -- "$dest/$base"',
-    '    done',
+    '    chown -R "${uid}:${gid}" -- "$dest/$base"',
     '  fi',
-    'fi',
+    'done',
 ].join('\n');
 
 export function normalizeVolumeApiPath(apiPath: string | undefined): string {
