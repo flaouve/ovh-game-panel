@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import {
   Check,
   ChevronRight,
@@ -688,13 +689,13 @@ export function FileManagerTab({
         );
       })()}
 
-      {selectedFile && (
+      {selectedFile && createPortal(
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-0 md:p-4"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/65 backdrop-blur-sm p-0 md:p-4"
           onKeyDown={(e) => e.stopPropagation()}
         >
           <div
-            className={`flex h-full md:h-[calc(100vh-2rem)] w-full max-w-7xl flex-col rounded-none md:rounded-xl border ${borderColor} ${contentBg} shadow-2xl overflow-hidden`}
+            className={`flex h-full md:h-[calc(100vh-2rem)] w-full max-w-7xl flex-col rounded-none md:rounded-3xl border ${borderColor} ${contentBg} shadow-[var(--pal-shadow-modal)] overflow-hidden`}
             onKeyDown={(e) => e.stopPropagation()}
           >
             <div className={`flex flex-shrink-0 items-center justify-between border-b ${borderColor} px-4 py-3`}>
@@ -773,7 +774,8 @@ export function FileManagerTab({
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

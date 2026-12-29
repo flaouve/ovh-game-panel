@@ -41,7 +41,14 @@ const baseTheme = EditorView.theme({
   '.cm-panels': { borderColor: '#334155' },
   // Native checkboxes ignore accent-color while unchecked; color-scheme makes the browser
   // render its own controls dark instead.
-  '.cm-panel.cm-search': { padding: '8px 10px', colorScheme: 'dark' },
+  '.cm-panel.cm-search': {
+    padding: '8px 12px',
+    colorScheme: 'dark',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: '6px',
+  },
   '.cm-panel.cm-search .cm-textfield': {
     backgroundColor: '#0b1220',
     border: '1px solid #334155',

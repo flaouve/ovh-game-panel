@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## v1.14.6 — 2026-12-29
+
+Fixed file manager text editor and Ctrl+F search panel clipping inside `ServerSettingsModal`.
+
+### 🐛 Fixed
+
+- **File editor modal containment (`ServerSettingsModalLayout.tsx`, `FileManagerTab.tsx`)** — removed `pal-island` (`backdrop-filter: blur(14px)`) from `ServerSettingsModalLayout` (keeping rounded border + shadow) so child `fixed inset-0` modals are no longer trapped inside the settings dialog, and rendered the `FileManagerTab` editor via `createPortal(..., document.body)` with `md:rounded-3xl`.
+- **CodeMirror search panel wrapping (`CodeEditor.tsx`)** — enabled `flexWrap: 'wrap'` with comfortable padding/gap on `.cm-panel.cm-search` so the Ctrl+F bar never overflows or clips.
+
 ## v1.14.5 — 2026-12-29
 
 Comprehensive security hardening, code quality fixes, and expanded unit test coverage (`245 → 294` passing tests across deploy, backend, and frontend).

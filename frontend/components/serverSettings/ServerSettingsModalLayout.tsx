@@ -72,8 +72,8 @@ export function ServerSettingsModalLayout({
         aria-modal="true"
         aria-labelledby="gp-server-settings-title"
         tabIndex={-1}
-        className={`${modalBg} min-h-0 flex flex-col border ${borderColor} overflow-hidden focus:outline-none ${
-          isWindowed ? 'pal-island w-[90vw] h-[85vh] max-w-6xl rounded-3xl' : 'w-full h-full rounded-none'
+        className={`${modalBg} min-h-0 flex flex-col border border-[var(--pal-border)] shadow-[var(--pal-shadow-modal)] overflow-hidden focus:outline-none ${
+          isWindowed ? 'w-[90vw] h-[85vh] max-w-6xl rounded-3xl' : 'w-full h-full rounded-none'
         }`}
       >
         <div className={`flex items-center justify-between p-3 md:p-4 border-b ${borderColor}`}>
