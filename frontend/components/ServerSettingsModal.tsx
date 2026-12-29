@@ -22,6 +22,7 @@ import { resolveFileMutationError } from './serverSettings/fileMutationErrors';
 import { createSettingsTabButtonClass, SERVER_SETTINGS_THEME } from './serverSettings/theme';
 import { useBackupState } from './serverSettings/useBackupState';
 import { useBodyScrollLock } from '../src/ui/utils/useBodyScrollLock';
+import { resolveDisplayProvider } from '../utils/providerBranding';
 import { useFileManagerState } from './serverSettings/useFileManagerState';
 import { apiClient } from '../utils/api';
 import { supportsBackupCreate, supportsBackupRename } from '../utils/providerCapabilities';
@@ -796,7 +797,10 @@ export function ServerSettingsModal({
         isOpen={isOpen}
         onClose={onClose}
         serverName={serverName}
-        serverProvider={serverProvider}
+        serverProvider={resolveDisplayProvider({
+          provider: serverProvider,
+          metadataJson: serverProviderMetadataJson,
+        })}
         modalBg={modalBg}
         sidebarBg={sidebarBg}
         borderColor={borderColor}

@@ -74,9 +74,16 @@ export function GameVersionModal({ images, onSelect, onClose }: GameVersionModal
           <div>
             <h3
               id="game-version-modal-title"
-              className="text-xl font-bold tracking-tight text-[var(--pal-text)]"
+              className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-[var(--pal-text)]"
             >
-              {title}
+              {isScpSl && (
+                <img
+                  src="/pal-icon.png"
+                  alt="Pal Game Images"
+                  className="h-7 w-7 rounded-lg object-contain"
+                />
+              )}
+              <span>{title}</span>
             </h3>
             <p className="mt-0.5 text-sm text-[var(--pal-text-muted)]">
               {subtitle}

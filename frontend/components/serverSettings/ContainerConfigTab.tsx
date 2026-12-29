@@ -362,68 +362,88 @@ export function ContainerConfigTab({
           </div>
         </div>
 
-        <div className={`${contentBg} border ${borderColor} rounded-lg p-4 sm:p-6`}>
+        <div className={`${contentBg} border ${borderColor} rounded-2xl p-4 sm:p-6`}>
           <h4 className={`text-base font-semibold ${textPrimary} mb-4`}>Volumes</h4>
-          <div className={sectionClass}>
+          <div className="space-y-3">
             {mounts.length === 0 && (
-              <p className={`text-sm ${textSecondary}`}>No mounts configured.</p>
-            )}
-            {mounts.length > 0 && (
-              <div className="flex gap-2 items-center">
-                <span className={`flex-1 text-xs font-medium ${textSecondary}`}>Name</span>
-                <span className="text-sm flex-shrink-0 invisible">→</span>
-                <span className={`flex-[2] text-xs font-medium ${textSecondary}`}>Container path</span>
-                <span className={`w-32 text-xs font-medium ${textSecondary}`}>Type</span>
-                {canEdit && (
-                  <span className="p-1.5 flex-shrink-0 invisible" aria-hidden><Trash2 className="w-4 h-4" /></span>
-                )}
-              </div>
+              <p className={`rounded-2xl border border-dashed ${borderColor} px-4 py-3 text-center text-sm ${textSecondary}`}>
+                No mounts configured.
+              </p>
             )}
             {mounts.map((mount, idx) => {
               const savedMount = mount.key ? savedMounts.find(s => s.key === mount.key) : undefined;
               const modeChanged = Boolean(savedMount && savedMount.mode !== mount.mode);
               return (
-                <div key={idx} className="space-y-1.5">
-                  <div className="flex gap-2 items-center">
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-elevated)]/45 p-3.5 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div
+                      role="group"
+                      aria-label="Mount type"
+                      className="inline-flex rounded-xl border border-[var(--pal-border)] bg-[var(--pal-input)] p-0.5"
+                    >
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => updateMount(idx, 'mode', 'volume')}
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                          mount.mode === 'volume'
+                            ? 'bg-[var(--pal-primary)] text-[var(--pal-primary-foreground)] shadow-sm'
+                            : 'cursor-pointer text-[var(--pal-text-muted)] hover:text-[var(--pal-text)]'
+                        }`}
+                      >
+                        Volume
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => updateMount(idx, 'mode', 'bind')}
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                          mount.mode === 'bind'
+                            ? 'bg-[var(--pal-primary)] text-[var(--pal-primary-foreground)] shadow-sm'
+                            : 'cursor-pointer text-[var(--pal-text-muted)] hover:text-[var(--pal-text)]'
+                        }`}
+                      >
+                        Bind mount
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full border border-[var(--pal-border)] bg-[var(--pal-card)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--pal-text-muted)]">
+                        {mount.mode === 'volume' ? 'Managed volume' : 'Host directory'}
+                      </span>
+                      {canEdit && (
+                        <AppButton
+                          tone="ghost"
+                          onClick={() => removeMount(idx)}
+                          aria-label="Remove volume"
+                          className="rounded-xl p-1.5 text-[var(--pal-text-muted)] transition-colors hover:bg-red-500/10 hover:text-[#dc2626] dark:hover:text-[#f87171]"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </AppButton>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_2fr] sm:items-center">
                     <input
-                      className={`${inputClass} flex-1`}
+                      className={inputClass}
                       placeholder="key (e.g. data)"
                       value={mount.key}
                       onChange={e => updateMount(idx, 'key', e.target.value)}
                       disabled={!canEdit}
                     />
-                    <span className={`text-sm ${textSecondary} flex-shrink-0`}>→</span>
+                    <span className={`hidden text-center text-sm ${textSecondary} sm:inline`}>→</span>
                     <input
-                      className={`${inputClass} flex-[2]`}
+                      className={inputClass}
                       placeholder="containerPath (e.g. /data)"
                       value={mount.containerPath}
                       onChange={e => updateMount(idx, 'containerPath', e.target.value)}
                       disabled={!canEdit}
                     />
-                    <select
-                      className={`${inputClass} w-32 flex-shrink-0`}
-                      value={mount.mode}
-                      onChange={e => updateMount(idx, 'mode', e.target.value as 'volume' | 'bind')}
-                      disabled={!canEdit}
-                      aria-label="Mount type"
-                    >
-                      <option value="volume">Volume</option>
-                      <option value="bind">Bind mount</option>
-                    </select>
-                    {canEdit && (
-                      <AppButton
-                        tone="ghost"
-                        onClick={() => removeMount(idx)}
-                        className="p-1.5 rounded text-gray-400 hover:text-red-400 hover:bg-gray-700 flex-shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </AppButton>
-                    )}
                   </div>
-                  {mount.mode === 'volume' ? (
-                    <p className={`text-xs ${textSecondary} pl-1`}>Managed volume</p>
-                  ) : (
-                    <div className={`flex items-center gap-2 pl-1 ${canEdit ? 'pr-9' : ''}`}>
+                  {mount.mode === 'bind' && (
+                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
                       <span className={`text-xs font-medium ${textSecondary} flex-shrink-0`}>Host path</span>
                       <input
                         className={`${inputClass} flex-1 font-mono text-xs`}
@@ -435,7 +455,7 @@ export function ContainerConfigTab({
                     </div>
                   )}
                   {modeChanged && (
-                    <div className="flex items-center gap-1.5 pl-1 text-xs text-amber-600 dark:text-amber-300">
+                    <div className="flex items-center gap-1.5 rounded-xl border border-[var(--pal-carrot)]/40 bg-[var(--pal-carrot-soft)] px-3 py-2 text-xs text-[var(--pal-carrot)]">
                       <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>Container will switch from <strong>{savedMount!.mode === 'volume' ? 'managed volume' : 'bind mount'}</strong> to <strong>{mount.mode === 'volume' ? 'managed volume' : 'bind mount'}</strong> on save.</span>
                     </div>
@@ -447,7 +467,7 @@ export function ContainerConfigTab({
               <AppButton
                 tone="ghost"
                 onClick={addMount}
-                className={`flex items-center gap-2 text-sm px-3 py-1.5 rounded border border-dashed ${borderColor} text-gray-400 hover:text-white hover:bg-gray-700 transition-colors`}
+                className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[var(--pal-border-strong)] bg-[var(--pal-elevated)]/60 px-3.5 py-2 text-sm font-medium text-[var(--pal-accent-text)] transition-colors hover:border-[var(--pal-accent)] hover:bg-[var(--pal-accent-soft)]"
               >
                 <Plus className="w-4 h-4" />
                 Add volume

@@ -1558,3 +1558,15 @@ html:has(.fixed.inset-0),
 body:has(.fixed.inset-0) {
   overflow: hidden !important;
 }
+
+/* Remove jagged native OS number input spinner arrows for clean rounded Pal inputs.
+   Keyboard ArrowUp / ArrowDown stepping continues to work normally. */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

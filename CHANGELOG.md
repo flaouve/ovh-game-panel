@@ -1,5 +1,19 @@
 # 📋 Changelog
 
+## v1.13.1 — 2026-12-29
+
+Pal branding for SCP:SL images, rounded floating-island volume/bind mount cards, and cleaner port/number inputs.
+
+### 🎨 Fixed & Improved
+
+- **Pal logo for Pal-hosted images (`providerBranding.ts`)** — added `resolveDisplayProvider()` so SCP:SL (`scp-sl`, `scp-sl-exiled`, `pal-game-images`) shows the Pal icon (`/pal-icon.png`) instead of the OVHcloud logo in `InstallGameServer`, `GameVersionModal`, and `ServerSettingsModalLayout`.
+- **Named volume & bind mount UI (`InstallGameServer.tsx`, `ContainerConfigTab.tsx`)** — redesigned mount rows as rounded Pal island cards (`rounded-2xl`) with segmented pill toggles (`Volume` / `Bind mount`), status pills, and rounded inputs.
+- **Number/port input arrows & rounded corners (`globals.css`, `ProviderBadge.tsx`, `ServerSettingsModalLayout.tsx`)** — hid jagged native OS number spinners (keyboard arrow stepping remains intact), converted `External` provider badges to pill shape, and rounded the windowed `ServerSettingsModal` to `rounded-3xl`.
+
+### 🧪 Tests
+
+- Added `frontend/utils/__tests__/providerBranding.test.ts` (3 tests).
+
 ## v1.13.0 — 2026-12-29
 
 Switched new game server mounts to real **Docker/Podman named volumes** (`gp-s<serverId>-<key>`) while preserving **host bind mounts** (legacy auto-path and optional custom `hostPath`) as an explicit selectable option with full backwards compatibility for existing servers.

@@ -12,6 +12,7 @@ import { GameVersionModal } from './GameVersionModal';
 import { ProviderChoiceModal } from './ProviderChoiceModal';
 import { AppButton, AppSelect, AppToggle, InfoTip } from '../src/ui/components';
 import { ProviderLogo } from './gameServersTable/ProviderBadge';
+import { resolveDisplayProvider } from '../utils/providerBranding';
 import { MinecraftVersionPicker, type JavaImageOption } from './MinecraftVersionPicker';
 import { getMcServerType, getPickerManagedKeys, type McServerType } from '../utils/minecraftCatalog';
 import { fetchProjectZomboidBranches, type ProjectZomboidBranch } from '../utils/projectZomboidBranches';
@@ -175,69 +176,108 @@ function MountSection({ rows, setRows }: { rows: MountRow[]; setRows: (r: MountR
   const update = (i: number, field: keyof MountRow, value: string) =>
     setRows(rows.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)));
   const fieldCls =
-    'rounded-lg bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-2 py-1.5 font-mono focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)]';
+    'rounded-xl bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-3 py-2 font-mono focus:outline-none focus:border-[var(--pal-primary)] focus:ring-2 focus:ring-[var(--pal-primary)]/20 transition-colors';
   return (
     <div>
-      <div className="flex items-center justify-end mb-2">
+      <div className="flex items-center justify-end mb-2.5">
         <AppButton
           type="button"
           tone="ghost"
           onClick={() => setRows([...rows, { key: '', containerPath: '', mode: 'volume', hostPath: '' }])}
-          className="flex items-center gap-1 text-xs text-[var(--gp-ods-accent-primary)] dark:text-gray-400 hover:text-[var(--gp-ods-accent-secondary)] dark:hover:text-gray-200 px-2 py-1 rounded"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[var(--pal-border-strong)] bg-[var(--pal-elevated)]/60 px-3 py-1.5 text-xs font-medium text-[var(--pal-accent-text)] transition-colors hover:border-[var(--pal-accent)] hover:bg-[var(--pal-accent-soft)]"
         >
-          <Plus className="w-3 h-3" /> Add
+          <Plus className="w-3.5 h-3.5" /> Add volume
         </AppButton>
       </div>
-      {rows.length === 0 && <p className="text-xs text-gray-500 italic">No volumes configured.</p>}
-      {rows.length > 0 && (
-        <div className="flex gap-2 mb-1 items-center">
-          <span className="w-24 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Name</span>
-          <span className="text-xs invisible" aria-hidden>→</span>
-          <span className="flex-1 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Container path</span>
-          <span className="w-28 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Type</span>
-          <span className="p-1 invisible" aria-hidden><Trash2 className="w-3 h-3" /></span>
-        </div>
+      {rows.length === 0 && (
+        <p className="rounded-2xl border border-dashed border-[var(--pal-border)] bg-[var(--pal-input)]/60 px-4 py-3 text-center text-xs text-[var(--pal-text-muted)]">
+          No volumes configured.
+        </p>
       )}
-      {rows.map((row, i) => (
-        <div key={i} className="mb-2.5 space-y-1.5">
-          <div className="flex gap-2 items-center">
-            <input type="text" placeholder="volume-key" value={row.key}
-              onChange={(e) => update(i, 'key', e.target.value)}
-              className={`w-24 ${fieldCls}`} />
-            <span className="text-gray-400 text-xs">→</span>
-            <input type="text" placeholder="/container/path" value={row.containerPath}
-              onChange={(e) => update(i, 'containerPath', e.target.value)}
-              className={`flex-1 ${fieldCls}`} />
-            <select
-              value={row.mode}
-              onChange={(e) => update(i, 'mode', e.target.value as 'volume' | 'bind')}
-              aria-label="Mount type"
-              className="w-28 rounded-lg bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)]"
-            >
-              <option value="volume">Volume</option>
-              <option value="bind">Bind mount</option>
-            </select>
-            <AppButton type="button" tone="ghost" onClick={() => setRows(rows.filter((_, idx) => idx !== i))}
-              className="p-1 text-gray-400 hover:text-red-400 rounded">
-              <Trash2 className="w-3 h-3" />
-            </AppButton>
-          </div>
-          {row.mode === 'volume' ? (
-            <p className="text-[11px] text-[var(--pal-text-muted)] pl-1">Managed volume</p>
-          ) : (
-            <div className="flex items-center gap-2 pl-1 pr-7">
-              <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide flex-shrink-0">Host path</span>
+      <div className="space-y-2.5">
+        {rows.map((row, i) => (
+          <div
+            key={i}
+            className="rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-elevated)]/45 p-3 space-y-2.5 transition-colors hover:border-[var(--pal-border-strong)]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="group"
+                aria-label="Mount type"
+                className="inline-flex rounded-xl border border-[var(--pal-border)] bg-[var(--pal-input)] p-0.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => update(i, 'mode', 'volume')}
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    row.mode === 'volume'
+                      ? 'bg-[var(--pal-primary)] text-[var(--pal-primary-foreground)] shadow-sm'
+                      : 'text-[var(--pal-text-muted)] hover:text-[var(--pal-text)]'
+                  }`}
+                >
+                  Volume
+                </button>
+                <button
+                  type="button"
+                  onClick={() => update(i, 'mode', 'bind')}
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    row.mode === 'bind'
+                      ? 'bg-[var(--pal-primary)] text-[var(--pal-primary-foreground)] shadow-sm'
+                      : 'text-[var(--pal-text-muted)] hover:text-[var(--pal-text)]'
+                  }`}
+                >
+                  Bind mount
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full border border-[var(--pal-border)] bg-[var(--pal-card)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--pal-text-muted)]">
+                  {row.mode === 'volume' ? 'Managed volume' : 'Host directory'}
+                </span>
+                <AppButton
+                  type="button"
+                  tone="ghost"
+                  onClick={() => setRows(rows.filter((_, idx) => idx !== i))}
+                  aria-label="Remove volume"
+                  className="rounded-xl p-1.5 text-[var(--pal-text-muted)] transition-colors hover:bg-red-500/10 hover:text-[#dc2626] dark:hover:text-[#f87171]"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </AppButton>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[120px_auto_1fr] sm:items-center">
               <input
                 type="text"
-                placeholder="auto (servers/<id>/<key>)"
-                value={row.hostPath ?? ''}
-                onChange={(e) => update(i, 'hostPath', e.target.value)}
-                className={`flex-1 ${fieldCls}`}
+                placeholder="volume-key"
+                value={row.key}
+                onChange={(e) => update(i, 'key', e.target.value)}
+                className={fieldCls}
+              />
+              <span className="hidden text-center text-xs text-[var(--pal-text-muted)] sm:inline">→</span>
+              <input
+                type="text"
+                placeholder="/container/path"
+                value={row.containerPath}
+                onChange={(e) => update(i, 'containerPath', e.target.value)}
+                className={fieldCls}
               />
             </div>
-          )}
-        </div>
-      ))}
+            {row.mode === 'bind' && (
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+                <span className="text-[11px] font-medium text-[var(--pal-text-muted)] flex-shrink-0">
+                  Host path
+                </span>
+                <input
+                  type="text"
+                  placeholder="auto (servers/<id>/<key>)"
+                  value={row.hostPath ?? ''}
+                  onChange={(e) => update(i, 'hostPath', e.target.value)}
+                  className={`flex-1 ${fieldCls}`}
+                />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -371,7 +411,7 @@ function makeUniqueServerName(base: string, used?: string[]): string {
 interface ConfigModalProps {
   title: string;
   subtitle?: string;
-  provider?: 'ovhcloud' | 'linuxgsm';
+  provider?: 'ovhcloud' | 'linuxgsm' | 'pal' | 'external';
   imageRef?: string;
   serverName: string;
   setServerName: (v: string) => void;
@@ -1783,7 +1823,10 @@ export function InstallGameServer({
         <ConfigModal
           title={configTitle}
           subtitle={configSubtitle}
-          provider={configProvider}
+          provider={resolveDisplayProvider({
+            provider: configProvider,
+            dockerImage: pendingPayloadBase?.dockerImage,
+          })}
           imageRef={pendingPayloadBase?.dockerImage}
           serverName={serverName}
           setServerName={setServerName}
