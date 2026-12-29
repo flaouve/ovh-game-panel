@@ -1,5 +1,16 @@
 # 📋 Changelog
 
+## v1.8.0 — 2026-12-29
+
+Adds an optional **Full Snapshot (Image + Data)** backup method alongside existing game-specific backups.
+
+### ✨ Added
+
+- **Full snapshot backups (`full-image`)** — commit and export the container image (`image.tar`), archive all non-backup mounted data directories (`mounts/<key>.tar.gz`), and save container metadata (`manifest.json` with `envKeys` only, never secret env values).
+- **Backup method choice modal** — servers with native backup support (OVHcloud, LinuxGSM) keep their default backup flow and ask whether to run a standard game backup or a full snapshot when clicking **Create backup now**.
+- **Direct full snapshots for custom images** — `external` custom container images (and servers without native backup creation) trigger a `full-image` snapshot directly without prompting.
+- **Podman & SELinux support** — runtime-compatible commit/export with automatic temporary image tag cleanup and symlink/path-traversal protection.
+
 ## v1.6.0 — 2026-09-22
 
 Adds **Garry's Mod** and shows the **players connected** to each of your game servers, live.
