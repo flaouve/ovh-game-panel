@@ -18,7 +18,7 @@ import { fetchProjectZomboidBranches, type ProjectZomboidBranch } from '../utils
 
 interface PortRow { host: string; container: string; label: string }
 interface EnvRow { key: string; value: string }
-interface MountRow { key: string; containerPath: string }
+interface MountRow { key: string; containerPath: string; mode: 'volume' | 'bind'; hostPath?: string }
 
 interface InstallGameServerProps {
   isOpen: boolean;
@@ -174,13 +174,15 @@ function PortSection({ label, rows, setRows }: { label: string; rows: PortRow[];
 function MountSection({ rows, setRows }: { rows: MountRow[]; setRows: (r: MountRow[]) => void }) {
   const update = (i: number, field: keyof MountRow, value: string) =>
     setRows(rows.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)));
+  const fieldCls =
+    'rounded-lg bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-2 py-1.5 font-mono focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)]';
   return (
     <div>
       <div className="flex items-center justify-end mb-2">
         <AppButton
           type="button"
           tone="ghost"
-          onClick={() => setRows([...rows, { key: '', containerPath: '' }])}
+          onClick={() => setRows([...rows, { key: '', containerPath: '', mode: 'volume', hostPath: '' }])}
           className="flex items-center gap-1 text-xs text-[var(--gp-ods-accent-primary)] dark:text-gray-400 hover:text-[var(--gp-ods-accent-secondary)] dark:hover:text-gray-200 px-2 py-1 rounded"
         >
           <Plus className="w-3 h-3" /> Add
@@ -189,25 +191,51 @@ function MountSection({ rows, setRows }: { rows: MountRow[]; setRows: (r: MountR
       {rows.length === 0 && <p className="text-xs text-gray-500 italic">No volumes configured.</p>}
       {rows.length > 0 && (
         <div className="flex gap-2 mb-1 items-center">
-          <span className="w-28 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Name</span>
+          <span className="w-24 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Name</span>
           <span className="text-xs invisible" aria-hidden>→</span>
           <span className="flex-1 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Container path</span>
+          <span className="w-28 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Type</span>
           <span className="p-1 invisible" aria-hidden><Trash2 className="w-3 h-3" /></span>
         </div>
       )}
       {rows.map((row, i) => (
-        <div key={i} className="flex gap-2 mb-2 items-center">
-          <input type="text" placeholder="volume-key" value={row.key}
-            onChange={(e) => update(i, 'key', e.target.value)}
-            className="w-28 rounded-lg bg-gray-50 dark:bg-[#0f1723]/60 border border-gray-300 dark:border-gray-700/50 text-gray-900 dark:text-white text-xs px-2 py-1.5 font-mono focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)] dark:focus:ring-white/20" />
-          <span className="text-gray-400 text-xs">→</span>
-          <input type="text" placeholder="/container/path" value={row.containerPath}
-            onChange={(e) => update(i, 'containerPath', e.target.value)}
-            className="flex-1 rounded-lg bg-gray-50 dark:bg-[#0f1723]/60 border border-gray-300 dark:border-gray-700/50 text-gray-900 dark:text-white text-xs px-2 py-1.5 font-mono focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)] dark:focus:ring-white/20" />
-          <AppButton type="button" tone="ghost" onClick={() => setRows(rows.filter((_, idx) => idx !== i))}
-            className="p-1 text-gray-400 hover:text-red-400 rounded">
-            <Trash2 className="w-3 h-3" />
-          </AppButton>
+        <div key={i} className="mb-2.5 space-y-1.5">
+          <div className="flex gap-2 items-center">
+            <input type="text" placeholder="volume-key" value={row.key}
+              onChange={(e) => update(i, 'key', e.target.value)}
+              className={`w-24 ${fieldCls}`} />
+            <span className="text-gray-400 text-xs">→</span>
+            <input type="text" placeholder="/container/path" value={row.containerPath}
+              onChange={(e) => update(i, 'containerPath', e.target.value)}
+              className={`flex-1 ${fieldCls}`} />
+            <select
+              value={row.mode}
+              onChange={(e) => update(i, 'mode', e.target.value as 'volume' | 'bind')}
+              aria-label="Mount type"
+              className="w-28 rounded-lg bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)]"
+            >
+              <option value="volume">Volume</option>
+              <option value="bind">Bind mount</option>
+            </select>
+            <AppButton type="button" tone="ghost" onClick={() => setRows(rows.filter((_, idx) => idx !== i))}
+              className="p-1 text-gray-400 hover:text-red-400 rounded">
+              <Trash2 className="w-3 h-3" />
+            </AppButton>
+          </div>
+          {row.mode === 'volume' ? (
+            <p className="text-[11px] text-[var(--pal-text-muted)] pl-1">Managed volume</p>
+          ) : (
+            <div className="flex items-center gap-2 pl-1 pr-7">
+              <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide flex-shrink-0">Host path</span>
+              <input
+                type="text"
+                placeholder="auto (servers/<id>/<key>)"
+                value={row.hostPath ?? ''}
+                onChange={(e) => update(i, 'hostPath', e.target.value)}
+                className={`flex-1 ${fieldCls}`}
+              />
+            </div>
+          )}
         </div>
       ))}
     </div>
@@ -1031,7 +1059,7 @@ export function InstallGameServer({
   const [extTcpPorts, setExtTcpPorts] = useState<PortRow[]>([]);
   const [extUdpPorts, setExtUdpPorts] = useState<PortRow[]>([]);
   const [extEnvRows, setExtEnvRows] = useState<EnvRow[]>([]);
-  const [extMountRows, setExtMountRows] = useState<MountRow[]>([{ key: 'data', containerPath: '/data' }]);
+  const [extMountRows, setExtMountRows] = useState<MountRow[]>([{ key: 'data', containerPath: '/data', mode: 'volume', hostPath: '' }]);
   const [extRuntimeUser, setExtRuntimeUser] = useState('');
   const [extRuntimeUid, setExtRuntimeUid] = useState('');
   const [extRuntimeGid, setExtRuntimeGid] = useState('');
@@ -1155,10 +1183,10 @@ export function InstallGameServer({
     setMountRows(
       needsBackupMount
         ? [
-            { key: 'data', containerPath: '/data' },
-            { key: 'backup', containerPath: '/backups' },
+            { key: 'data', containerPath: '/data', mode: 'volume', hostPath: '' },
+            { key: 'backup', containerPath: '/backups', mode: 'volume', hostPath: '' },
           ]
-        : [{ key: 'data', containerPath: '/data' }]
+        : [{ key: 'data', containerPath: '/data', mode: 'volume', hostPath: '' }]
     );
     setHealthcheckFromCatalog(null);
     setHealthcheckEdit(null);
@@ -1183,8 +1211,8 @@ export function InstallGameServer({
     setShowHytale(false);
     setConfigError(null);
     setMountRows([
-      { key: 'data', containerPath: '/data' },
-      { key: 'backup', containerPath: '/app/lgsm/backup' },
+      { key: 'data', containerPath: '/data', mode: 'volume', hostPath: '' },
+      { key: 'backup', containerPath: '/app/lgsm/backup', mode: 'volume', hostPath: '' },
     ]);
     setHealthcheckFromCatalog(null);
     setHealthcheckEdit(null);
@@ -1240,7 +1268,14 @@ export function InstallGameServer({
       name: uniqueName,
       ports: { tcp: parsePortRows(tcpPorts), udp: parsePortRows(udpPorts) },
       healthcheck: healthcheckEdit as any ?? null,
-      mounts: mountRows.filter((m) => m.key.trim() && m.containerPath.trim()),
+      mounts: mountRows
+        .filter((m) => m.key.trim() && m.containerPath.trim())
+        .map((m) => ({
+          key: m.key.trim(),
+          containerPath: m.containerPath.trim(),
+          mode: m.mode,
+          ...(m.mode === 'bind' && m.hostPath?.trim() ? { hostPath: m.hostPath.trim() } : {}),
+        })),
       env: configShowEnv ? { ...pickerEnv, ...envRowsToRecord(envRows) } : undefined,
       ...(showHytale ? { imageOptions: { patchline: hytaleOptions.patchline || undefined, profileUuid: hytaleOptions.profileUuid || null } } : {}),
       ...(isLgsm && requireSteamCredentials ? { requireSteamCredentials: true, steamUsername: steamUsername.trim(), steamPassword: steamPassword } : {}),
@@ -1282,7 +1317,14 @@ export function InstallGameServer({
       ports: { tcp: parsePortRows(extTcpPorts), udp: parsePortRows(extUdpPorts) },
       healthcheck: extHealthcheck as any ?? null,
       env: envRowsToRecord(extEnvRows),
-      mounts: extMountRows.filter((m) => m.key.trim() && m.containerPath.trim()),
+      mounts: extMountRows
+        .filter((m) => m.key.trim() && m.containerPath.trim())
+        .map((m) => ({
+          key: m.key.trim(),
+          containerPath: m.containerPath.trim(),
+          mode: m.mode,
+          ...(m.mode === 'bind' && m.hostPath?.trim() ? { hostPath: m.hostPath.trim() } : {}),
+        })),
       runtimeIdentity: { user: extRuntimeUser.trim(), uid: runtimeUid, gid: runtimeGid },
       resourceLimits: (extCpuVal > 0 || extMemVal > 0) ? { cpu: extCpuVal > 0 ? extCpuVal : 0, memoryMb: extMemVal > 0 ? extMemVal : 0 } : null,
     };
@@ -1534,7 +1576,7 @@ export function InstallGameServer({
                         <div className="flex items-center justify-between mb-4">
                           <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Volumes</span>
                           <AppButton type="button" tone="ghost"
-                            onClick={() => setExtMountRows([...extMountRows, { key: '', containerPath: '' }])}
+                            onClick={() => setExtMountRows([...extMountRows, { key: '', containerPath: '', mode: 'volume', hostPath: '' }])}
                             className="flex items-center gap-1 text-xs text-[var(--gp-ods-accent-primary)] dark:text-gray-400 hover:text-[var(--gp-ods-accent-secondary)] dark:hover:text-gray-200 px-2 py-1 rounded">
                             <Plus className="w-3 h-3" /> Add
                           </AppButton>
@@ -1542,29 +1584,55 @@ export function InstallGameServer({
                         {extMountRows.length === 0 && <p className="text-xs text-gray-400 italic">No volumes configured.</p>}
                         {extMountRows.length > 0 && (
                           <div className="flex gap-2 mb-1 items-center">
-                            <span className="w-36 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Name</span>
+                            <span className="w-28 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Name</span>
                             <span className="text-xs invisible" aria-hidden>→</span>
                             <span className="flex-1 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Container path</span>
+                            <span className="w-28 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Type</span>
                             <span className="p-1 invisible" aria-hidden><Trash2 className="w-3 h-3" /></span>
                           </div>
                         )}
                         {extMountRows.map((row, i) => (
-                          <div key={i} className="flex gap-2 mb-2 items-center">
-                            <input type="text" placeholder="volume-key" value={row.key}
-                              onChange={(e) => setExtMountRows(extMountRows.map((r, idx) => idx === i ? { ...r, key: e.target.value } : r))}
-                              className="w-36 rounded-lg bg-white dark:bg-[#0f1723]/60 border border-gray-300 dark:border-gray-700/50 text-gray-900 dark:text-white text-xs px-2 py-2 font-mono focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)] dark:focus:ring-white/20" />
-                            <span className="text-gray-400 text-xs">→</span>
-                            <input type="text" placeholder="/container/path" value={row.containerPath}
-                              onChange={(e) => setExtMountRows(extMountRows.map((r, idx) => idx === i ? { ...r, containerPath: e.target.value } : r))}
-                              className="flex-1 rounded-lg bg-white dark:bg-[#0f1723]/60 border border-gray-300 dark:border-gray-700/50 text-gray-900 dark:text-white text-xs px-2 py-2 font-mono focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)] dark:focus:ring-white/20" />
-                            <AppButton type="button" tone="ghost"
-                              onClick={() => setExtMountRows(extMountRows.filter((_, idx) => idx !== i))}
-                              className="p-1 text-gray-400 hover:text-red-400 rounded">
-                              <Trash2 className="w-3 h-3" />
-                            </AppButton>
+                          <div key={i} className="mb-2.5 space-y-1.5">
+                            <div className="flex gap-2 items-center">
+                              <input type="text" placeholder="volume-key" value={row.key}
+                                onChange={(e) => setExtMountRows(extMountRows.map((r, idx) => idx === i ? { ...r, key: e.target.value } : r))}
+                                className="w-28 rounded-lg bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-2 py-2 font-mono focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)]" />
+                              <span className="text-gray-400 text-xs">→</span>
+                              <input type="text" placeholder="/container/path" value={row.containerPath}
+                                onChange={(e) => setExtMountRows(extMountRows.map((r, idx) => idx === i ? { ...r, containerPath: e.target.value } : r))}
+                                className="flex-1 rounded-lg bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-2 py-2 font-mono focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)]" />
+                              <select
+                                value={row.mode}
+                                onChange={(e) => setExtMountRows(extMountRows.map((r, idx) => idx === i ? { ...r, mode: e.target.value as 'volume' | 'bind' } : r))}
+                                aria-label="Mount type"
+                                className="w-28 rounded-lg bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-2 py-2 focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)]"
+                              >
+                                <option value="volume">Volume</option>
+                                <option value="bind">Bind mount</option>
+                              </select>
+                              <AppButton type="button" tone="ghost"
+                                onClick={() => setExtMountRows(extMountRows.filter((_, idx) => idx !== i))}
+                                className="p-1 text-gray-400 hover:text-red-400 rounded">
+                                <Trash2 className="w-3 h-3" />
+                              </AppButton>
+                            </div>
+                            {row.mode === 'volume' ? (
+                              <p className="text-[11px] text-[var(--pal-text-muted)] pl-1">Managed volume</p>
+                            ) : (
+                              <div className="flex items-center gap-2 pl-1 pr-7">
+                                <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide flex-shrink-0">Host path</span>
+                                <input
+                                  type="text"
+                                  placeholder="auto (servers/<id>/<key>)"
+                                  value={row.hostPath ?? ''}
+                                  onChange={(e) => setExtMountRows(extMountRows.map((r, idx) => idx === i ? { ...r, hostPath: e.target.value } : r))}
+                                  className="flex-1 rounded-lg bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-2 py-1.5 font-mono focus:outline-none focus:ring-1 focus:ring-[var(--gp-ods-accent-primary)]"
+                                />
+                              </div>
+                            )}
                           </div>
                         ))}
-                        <p className="text-xs text-gray-400 mt-3">Host path is computed automatically per server and mount key.</p>
+                        <p className="text-xs text-gray-400 mt-3">Managed volumes are created automatically. For bind mounts, leave Host path empty to compute it automatically per server and mount key.</p>
                       </div>
 
                       <div className="rounded-xl border border-gray-200 dark:border-gray-700/40 bg-gp-surface-elevated shadow-sm dark:shadow-none p-5 space-y-4">

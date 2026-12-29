@@ -28,7 +28,7 @@ export interface InstallGameHandlerPayload {
     udp: { host: number; container: number; label: string }[];
   };
   healthcheck: null | { mode: 'disabled' } | { mode: 'override'; type: string; port?: number; interval?: number; timeout?: number; retries?: number; startPeriod?: number };
-  mounts?: { key: string; containerPath: string }[];
+  mounts?: { key: string; containerPath: string; mode?: 'volume' | 'bind'; hostPath?: string }[];
   env?: Record<string, string>;
   requireSteamCredentials?: boolean;
   steamUsername?: string;

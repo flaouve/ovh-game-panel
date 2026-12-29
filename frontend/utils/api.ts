@@ -342,7 +342,7 @@ class ApiClient {
       udp: { host: number; container: number; label: string }[];
     };
     healthcheck: null | { mode: 'disabled' } | { mode: 'override'; type: string; port?: number; interval?: number; timeout?: number; retries?: number; startPeriod?: number };
-    mounts?: { key: string; containerPath: string }[];
+    mounts?: { key: string; containerPath: string; mode?: 'volume' | 'bind'; hostPath?: string }[];
     env?: Record<string, string>;
     requireSteamCredentials?: boolean;
     steamUsername?: string;
@@ -426,7 +426,7 @@ class ApiClient {
       tcp: Array<{ host: number; container: number; label: string }>;
       udp: Array<{ host: number; container: number; label: string }>;
     };
-    mounts?: Array<{ key: string; containerPath: string }>;
+    mounts?: Array<{ key: string; containerPath: string; mode?: 'volume' | 'bind'; hostPath?: string }>;
     env?: Record<string, string>;
     healthcheck?: null | { mode: string; [key: string]: unknown };
     deleteHostData?: boolean;
@@ -455,6 +455,7 @@ class ApiClient {
       game: string;
       port?: number;
       status: string;
+      mounts?: Array<{ key: string; containerPath: string; mode?: 'volume' | 'bind'; hostPath?: string }>;
       configFiles?: ReleaseConfigFileDefinition[] | string[] | string | null;
       config_files?: ReleaseConfigFileDefinition[] | string[] | string | null;
       config_files_json?: string | null;

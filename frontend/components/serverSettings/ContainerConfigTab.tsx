@@ -5,7 +5,7 @@ import { apiClient } from '../../utils/api';
 
 type PortEntry = { host: string; container: string; label: string };
 type EnvEntry = { key: string; value: string };
-type MountEntry = { key: string; containerPath: string };
+type MountEntry = { key: string; containerPath: string; mode: 'volume' | 'bind'; hostPath?: string };
 type HealthcheckMode = 'image_default' | 'disabled' | 'override';
 type HealthcheckOverrideType = 'tcp_connect' | 'process' | 'command';
 
@@ -139,6 +139,8 @@ function mountsFromRaw(raw: unknown): MountEntry[] {
   return (Array.isArray(parsed) ? parsed : []).map((m: any) => ({
     key: m.key ?? '',
     containerPath: m.containerPath ?? '',
+    mode: m.mode ?? 'bind',
+    hostPath: m.hostPath ?? '',
   }));
 }
 
@@ -240,7 +242,14 @@ export function ContainerConfigTab({
           .filter(p => p.host && p.container)
           .map(p => ({ host: Number(p.host), container: Number(p.container), label: p.label })),
       },
-      mounts: mounts.filter(m => m.key && m.containerPath),
+      mounts: mounts
+        .filter(m => m.key && m.containerPath)
+        .map(m => ({
+          key: m.key,
+          containerPath: m.containerPath,
+          mode: m.mode,
+          ...(m.mode === 'bind' && m.hostPath?.trim() ? { hostPath: m.hostPath.trim() } : {}),
+        })),
       healthcheck: buildHealthcheckPayload(healthcheck),
       resourceLimits: (cpuVal > 0 || memVal > 0) ? { cpu: cpuVal > 0 ? cpuVal : 0, memoryMb: memVal > 0 ? memVal : 0 } : null,
     };
@@ -289,7 +298,7 @@ export function ContainerConfigTab({
     setEnvEntries(prev => prev.map((e, i) => (i === idx ? { ...e, [field]: val } : e)));
   const removeEnv = (idx: number) => setEnvEntries(prev => prev.filter((_, i) => i !== idx));
 
-  const addMount = () => setMounts(m => [...m, { key: '', containerPath: '' }]);
+  const addMount = () => setMounts(m => [...m, { key: '', containerPath: '', mode: 'volume', hostPath: '' }]);
   const updateMount = (idx: number, field: keyof MountEntry, val: string) =>
     setMounts(prev => prev.map((m, i) => (i === idx ? { ...m, [field]: val } : m)));
   const removeMount = (idx: number) => setMounts(prev => prev.filter((_, i) => i !== idx));
@@ -364,39 +373,76 @@ export function ContainerConfigTab({
                 <span className={`flex-1 text-xs font-medium ${textSecondary}`}>Name</span>
                 <span className="text-sm flex-shrink-0 invisible">→</span>
                 <span className={`flex-[2] text-xs font-medium ${textSecondary}`}>Container path</span>
+                <span className={`w-32 text-xs font-medium ${textSecondary}`}>Type</span>
                 {canEdit && (
                   <span className="p-1.5 flex-shrink-0 invisible" aria-hidden><Trash2 className="w-4 h-4" /></span>
                 )}
               </div>
             )}
-            {mounts.map((mount, idx) => (
-              <div key={idx} className="flex gap-2 items-center">
-                <input
-                  className={`${inputClass} flex-1`}
-                  placeholder="key (e.g. data)"
-                  value={mount.key}
-                  onChange={e => updateMount(idx, 'key', e.target.value)}
-                  disabled={!canEdit}
-                />
-                <span className={`text-sm ${textSecondary} flex-shrink-0`}>→</span>
-                <input
-                  className={`${inputClass} flex-[2]`}
-                  placeholder="containerPath (e.g. /data)"
-                  value={mount.containerPath}
-                  onChange={e => updateMount(idx, 'containerPath', e.target.value)}
-                  disabled={!canEdit}
-                />
-                {canEdit && (
-                  <AppButton
-                    tone="ghost"
-                    onClick={() => removeMount(idx)}
-                    className="p-1.5 rounded text-gray-400 hover:text-red-400 hover:bg-gray-700 flex-shrink-0"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </AppButton>
-                )}
-              </div>
-            ))}
+            {mounts.map((mount, idx) => {
+              const savedMount = mount.key ? savedMounts.find(s => s.key === mount.key) : undefined;
+              const modeChanged = Boolean(savedMount && savedMount.mode !== mount.mode);
+              return (
+                <div key={idx} className="space-y-1.5">
+                  <div className="flex gap-2 items-center">
+                    <input
+                      className={`${inputClass} flex-1`}
+                      placeholder="key (e.g. data)"
+                      value={mount.key}
+                      onChange={e => updateMount(idx, 'key', e.target.value)}
+                      disabled={!canEdit}
+                    />
+                    <span className={`text-sm ${textSecondary} flex-shrink-0`}>→</span>
+                    <input
+                      className={`${inputClass} flex-[2]`}
+                      placeholder="containerPath (e.g. /data)"
+                      value={mount.containerPath}
+                      onChange={e => updateMount(idx, 'containerPath', e.target.value)}
+                      disabled={!canEdit}
+                    />
+                    <select
+                      className={`${inputClass} w-32 flex-shrink-0`}
+                      value={mount.mode}
+                      onChange={e => updateMount(idx, 'mode', e.target.value as 'volume' | 'bind')}
+                      disabled={!canEdit}
+                      aria-label="Mount type"
+                    >
+                      <option value="volume">Volume</option>
+                      <option value="bind">Bind mount</option>
+                    </select>
+                    {canEdit && (
+                      <AppButton
+                        tone="ghost"
+                        onClick={() => removeMount(idx)}
+                        className="p-1.5 rounded text-gray-400 hover:text-red-400 hover:bg-gray-700 flex-shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </AppButton>
+                    )}
+                  </div>
+                  {mount.mode === 'volume' ? (
+                    <p className={`text-xs ${textSecondary} pl-1`}>Managed volume</p>
+                  ) : (
+                    <div className={`flex items-center gap-2 pl-1 ${canEdit ? 'pr-9' : ''}`}>
+                      <span className={`text-xs font-medium ${textSecondary} flex-shrink-0`}>Host path</span>
+                      <input
+                        className={`${inputClass} flex-1 font-mono text-xs`}
+                        placeholder="auto (servers/<id>/<key>)"
+                        value={mount.hostPath ?? ''}
+                        onChange={e => updateMount(idx, 'hostPath', e.target.value)}
+                        disabled={!canEdit}
+                      />
+                    </div>
+                  )}
+                  {modeChanged && (
+                    <div className="flex items-center gap-1.5 pl-1 text-xs text-amber-600 dark:text-amber-300">
+                      <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>Container will switch from <strong>{savedMount!.mode === 'volume' ? 'managed volume' : 'bind mount'}</strong> to <strong>{mount.mode === 'volume' ? 'managed volume' : 'bind mount'}</strong> on save.</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
             {canEdit && (
               <AppButton
                 tone="ghost"
