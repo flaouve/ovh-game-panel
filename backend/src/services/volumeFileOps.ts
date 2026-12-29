@@ -1,6 +1,7 @@
-import { promises as fs } from 'node:fs';
-import os from 'node:os';
+import { createReadStream, createWriteStream, promises as fs } from 'node:fs';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import tar from 'tar-stream';
 import type { OneShotContainerSpec } from '../utils/docker/containers.js';
 import { buildManagedVolumeName } from '../utils/docker/volumes.js';
 import { logError } from '../utils/logger.js';
@@ -38,7 +39,7 @@ const WRITE_VOLUME_FILE_SCRIPT = [
     '[ -L "$p" ] && exit 21',
     '[ -e "$p" ] || exit 22',
     '[ -f "$p" ] || exit 23',
-    'cat /in/content > "$p"',
+    'cat /tmp/gp-in/content > "$p"',
 ].join('\n');
 
 const MKDIR_VOLUME_DIR_SCRIPT = [
@@ -60,7 +61,7 @@ const TOUCH_VOLUME_FILE_SCRIPT = [
     '[ -d "$parent" ] || exit 23',
     'target="$parent/$name"',
     '[ -e "$target" ] || [ -L "$target" ] && exit 25',
-    'cp /in/content "$target"',
+    'cp /tmp/gp-in/content "$target"',
 ].join('\n');
 
 const RENAME_VOLUME_PATH_SCRIPT = [
@@ -103,7 +104,7 @@ const COPY_HOST_FILE_INTO_VOLUME_SCRIPT = [
     '[ -L "$target" ] && exit 21',
     '[ -d "$target" ] && exit 23',
     'if [ "$overwrite" != "1" ] && [ -e "$target" ]; then exit 25; fi',
-    'cp -- "/in/$base" "$target"',
+    'cp -- "/tmp/gp-in/$base" "$target"',
     'if [ -n "$uid" ] && [ -n "$gid" ]; then',
     '  chown "${uid}:${gid}" -- "$target"',
     '  if [ "$created_parent" = "1" ]; then',
@@ -132,7 +133,7 @@ const COPY_VOLUME_FILE_TO_HOST_SCRIPT = [
     '[ -L "$p" ] && exit 21',
     '[ -e "$p" ] || exit 22',
     '[ -f "$p" ] || exit 23',
-    'cp -- "$p" "/out/$name"',
+    'mkdir -p /tmp/gp-out && cp -- "$p" "/tmp/gp-out/$name"',
 ].join('\n');
 
 const ARCHIVE_VOLUME_DIR_TO_HOST_SCRIPT = [
@@ -141,7 +142,7 @@ const ARCHIVE_VOLUME_DIR_TO_HOST_SCRIPT = [
     '[ -L "$p" ] && exit 21',
     '[ -e "$p" ] || exit 22',
     '[ -d "$p" ] || exit 23',
-    'tar -czf "/out/$name.tar.gz" -C "$p" .',
+    'mkdir -p /tmp/gp-out && tar -czf "/tmp/gp-out/$name" -C "$p" .',
 ].join('\n');
 
 const COPY_HOST_DIR_INTO_VOLUME_SCRIPT = [
@@ -151,13 +152,15 @@ const COPY_HOST_DIR_INTO_VOLUME_SCRIPT = [
     '[ -L "$dest" ] && exit 21',
     '[ -e "$dest" ] || exit 22',
     '[ -d "$dest" ] || exit 23',
-    'cp -a /in/. "$dest"',
-    'if [ -n "$uid" ] && [ -n "$gid" ]; then',
-    '  for entry in /in/* /in/.[!.]* /in/..?*; do',
-    '    [ -e "$entry" ] || [ -L "$entry" ] || continue',
-    '    base="$(basename "$entry")"',
-    '    chown -R "${uid}:${gid}" -- "$dest/$base"',
-    '  done',
+    'if [ -d /tmp/gp-in ]; then',
+    '  cp -a /tmp/gp-in/. "$dest"',
+    '  if [ -n "$uid" ] && [ -n "$gid" ]; then',
+    '    for entry in /tmp/gp-in/* /tmp/gp-in/.[!.]* /tmp/gp-in/..?*; do',
+    '      [ -e "$entry" ] || [ -L "$entry" ] || continue',
+    '      base="$(basename "$entry")"',
+    '      chown -R "${uid}:${gid}" -- "$dest/$base"',
+    '    done',
+    '  fi',
     'fi',
 ].join('\n');
 
@@ -245,17 +248,147 @@ function mapVolumeExitError(
     throw Object.assign(new Error(options.fallbackMessage), { statusCode: 500 });
 }
 
-async function withTempContentDir<T>(
-    content: string,
-    fn: (tempDir: string) => Promise<T>
-): Promise<T> {
-    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'gp-vol-write-'));
-    try {
-        const contentPath = path.join(tempDir, 'content');
-        await fs.writeFile(contentPath, content, { encoding: 'utf8', mode: 0o600 });
-        return await fn(tempDir);
-    } finally {
-        await fs.rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
+function createSingleBufferTarStream(entryName: string, content: Buffer): NodeJS.ReadableStream {
+    const pack = tar.pack();
+    pack.entry({ name: `gp-in/${entryName}`, size: content.length, mode: 0o600 }, content);
+    pack.finalize();
+    return pack;
+}
+
+async function createSingleFileTarStream(
+    entryName: string,
+    hostFilePath: string
+): Promise<NodeJS.ReadableStream> {
+    const stat = await fs.stat(hostFilePath);
+    const pack = tar.pack();
+    const entry = pack.entry({
+        name: `gp-in/${entryName}`,
+        size: stat.size,
+        mode: stat.mode & 0o777,
+    });
+    const source = createReadStream(hostFilePath);
+    source.on('error', (err) => {
+        entry.destroy(err);
+        pack.destroy(err);
+    });
+    entry.on('error', (err) => {
+        source.destroy(err);
+        pack.destroy(err);
+    });
+    entry.on('finish', () => {
+        pack.finalize();
+    });
+    source.pipe(entry);
+    return pack;
+}
+
+interface CollectedEntry {
+    relPath: string;
+    fullPath: string;
+    type: 'dir' | 'file';
+    size: number;
+    mode: number;
+}
+
+async function collectDirEntries(
+    rootDir: string,
+    currentDir: string,
+    out: CollectedEntry[]
+): Promise<void> {
+    const entries = await fs.readdir(currentDir, { withFileTypes: true });
+    for (const dirent of entries) {
+        if (dirent.isSymbolicLink()) continue;
+        const fullPath = path.join(currentDir, dirent.name);
+        const relPath = path.relative(rootDir, fullPath).split(path.sep).join('/');
+        if (dirent.isDirectory()) {
+            const stat = await fs.lstat(fullPath);
+            if (stat.isSymbolicLink()) continue;
+            out.push({ relPath, fullPath, type: 'dir', size: 0, mode: stat.mode & 0o777 });
+            await collectDirEntries(rootDir, fullPath, out);
+        } else if (dirent.isFile()) {
+            const stat = await fs.lstat(fullPath);
+            if (stat.isSymbolicLink()) continue;
+            out.push({ relPath, fullPath, type: 'file', size: stat.size, mode: stat.mode & 0o777 });
+        }
+    }
+}
+
+async function createDirectoryTarStream(hostDir: string): Promise<NodeJS.ReadableStream> {
+    const collected: CollectedEntry[] = [];
+    await collectDirEntries(hostDir, hostDir, collected);
+
+    const pack = tar.pack();
+    void (async () => {
+        try {
+            pack.entry({ name: 'gp-in', type: 'directory', mode: 0o755 });
+            for (const item of collected) {
+                if (item.type === 'dir') {
+                    pack.entry({
+                        name: `gp-in/${item.relPath}`,
+                        type: 'directory',
+                        mode: item.mode,
+                    });
+                } else {
+                    await new Promise<void>((resolve, reject) => {
+                        const entry = pack.entry(
+                            {
+                                name: `gp-in/${item.relPath}`,
+                                size: item.size,
+                                mode: item.mode,
+                            },
+                            (err) => {
+                                if (err) reject(err);
+                                else resolve();
+                            }
+                        );
+                        const source = createReadStream(item.fullPath);
+                        source.on('error', (err) => {
+                            entry.destroy(err);
+                            reject(err);
+                        });
+                        source.pipe(entry);
+                    });
+                }
+            }
+            pack.finalize();
+        } catch (err) {
+            pack.destroy(err as Error);
+        }
+    })();
+
+    return pack;
+}
+
+async function extractSingleFileFromTarStream(
+    archiveStream: NodeJS.ReadableStream,
+    destFilePath: string
+): Promise<void> {
+    const extract = tar.extract();
+    let extracted = false;
+    let extractError: Error | null = null;
+
+    extract.on('entry', (header, stream, next) => {
+        if (!extracted && header.type === 'file') {
+            extracted = true;
+            pipeline(stream, createWriteStream(destFilePath))
+                .then(() => next())
+                .catch((err) => {
+                    extractError = err as Error;
+                    stream.resume();
+                    next(err);
+                });
+            return;
+        }
+        stream.on('end', next);
+        stream.resume();
+    });
+
+    await pipeline(archiveStream, extract);
+    if (extractError) {
+        throw extractError;
+    }
+    if (!extracted) {
+        throw new Error('Archive stream did not contain a regular file entry');
     }
 }
 
@@ -326,43 +459,40 @@ export async function writeNamedVolumeFile(params: {
     const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
     const runOneShot = resolveRunOneShot(params.runOneShot);
 
-    await withTempContentDir(params.content, async (tempDir) => {
-        const result = await runOneShot({
-            image: params.image,
-            namePrefix: `write-vol-${params.serverId}`,
-            entrypoint: [],
-            user: '0:0',
-            networkMode: 'none',
-            cmd: ['sh', '-c', WRITE_VOLUME_FILE_SCRIPT, '--', targetPath],
-            mounts: [
-                {
-                    key: params.mountKey,
-                    type: 'volume',
-                    volumeName,
-                    hostPath: '',
-                    containerPath: '/src',
-                    readOnly: false,
-                },
-                {
-                    key: 'in',
-                    type: 'bind',
-                    hostPath: tempDir,
-                    containerPath: '/in',
-                    readOnly: true,
-                },
-            ],
-        });
-
-        if (result.exitCode !== 0) {
-            mapVolumeExitError(result, {
-                logTag: 'SERVICE:FILE_EXPLORER:VOLUME_WRITE',
-                fallbackMessage: `Failed to write file inside named volume "${params.mountKey}"`,
-                notFoundMessage: 'File not found',
-                notExpectedTypeMessage: 'Path is not a file',
-                context: { serverId: params.serverId, mountKey: params.mountKey, apiPath },
-            });
-        }
+    const result = await runOneShot({
+        image: params.image,
+        namePrefix: `write-vol-${params.serverId}`,
+        entrypoint: [],
+        user: '0:0',
+        networkMode: 'none',
+        cmd: ['sh', '-c', WRITE_VOLUME_FILE_SCRIPT, '--', targetPath],
+        mounts: [
+            {
+                key: params.mountKey,
+                type: 'volume',
+                volumeName,
+                hostPath: '',
+                containerPath: '/src',
+                readOnly: false,
+            },
+        ],
+        inputArchives: [
+            {
+                path: '/tmp',
+                stream: createSingleBufferTarStream('content', Buffer.from(params.content, 'utf8')),
+            },
+        ],
     });
+
+    if (result.exitCode !== 0) {
+        mapVolumeExitError(result, {
+            logTag: 'SERVICE:FILE_EXPLORER:VOLUME_WRITE',
+            fallbackMessage: `Failed to write file inside named volume "${params.mountKey}"`,
+            notFoundMessage: 'File not found',
+            notExpectedTypeMessage: 'Path is not a file',
+            context: { serverId: params.serverId, mountKey: params.mountKey, apiPath },
+        });
+    }
 }
 
 export async function mkdirNamedVolumeDir(params: {
@@ -425,44 +555,41 @@ export async function touchNamedVolumeFile(params: {
     const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
     const runOneShot = resolveRunOneShot(params.runOneShot);
 
-    await withTempContentDir(params.content, async (tempDir) => {
-        const result = await runOneShot({
-            image: params.image,
-            namePrefix: `touch-vol-${params.serverId}`,
-            entrypoint: [],
-            user: '0:0',
-            networkMode: 'none',
-            cmd: ['sh', '-c', TOUCH_VOLUME_FILE_SCRIPT, '--', parentPath, name],
-            mounts: [
-                {
-                    key: params.mountKey,
-                    type: 'volume',
-                    volumeName,
-                    hostPath: '',
-                    containerPath: '/src',
-                    readOnly: false,
-                },
-                {
-                    key: 'in',
-                    type: 'bind',
-                    hostPath: tempDir,
-                    containerPath: '/in',
-                    readOnly: true,
-                },
-            ],
-        });
-
-        if (result.exitCode !== 0) {
-            mapVolumeExitError(result, {
-                logTag: 'SERVICE:FILE_EXPLORER:VOLUME_TOUCH',
-                fallbackMessage: `Failed to create file inside named volume "${params.mountKey}"`,
-                notFoundMessage: 'Path not found',
-                notExpectedTypeMessage: 'Path is not a directory',
-                existsMessage: 'File already exists',
-                context: { serverId: params.serverId, mountKey: params.mountKey, apiPath, name },
-            });
-        }
+    const result = await runOneShot({
+        image: params.image,
+        namePrefix: `touch-vol-${params.serverId}`,
+        entrypoint: [],
+        user: '0:0',
+        networkMode: 'none',
+        cmd: ['sh', '-c', TOUCH_VOLUME_FILE_SCRIPT, '--', parentPath, name],
+        mounts: [
+            {
+                key: params.mountKey,
+                type: 'volume',
+                volumeName,
+                hostPath: '',
+                containerPath: '/src',
+                readOnly: false,
+            },
+        ],
+        inputArchives: [
+            {
+                path: '/tmp',
+                stream: createSingleBufferTarStream('content', Buffer.from(params.content, 'utf8')),
+            },
+        ],
     });
+
+    if (result.exitCode !== 0) {
+        mapVolumeExitError(result, {
+            logTag: 'SERVICE:FILE_EXPLORER:VOLUME_TOUCH',
+            fallbackMessage: `Failed to create file inside named volume "${params.mountKey}"`,
+            notFoundMessage: 'Path not found',
+            notExpectedTypeMessage: 'Path is not a directory',
+            existsMessage: 'File already exists',
+            context: { serverId: params.serverId, mountKey: params.mountKey, apiPath, name },
+        });
+    }
 }
 
 export async function renameNamedVolumePath(params: {
@@ -604,11 +731,11 @@ export async function copyHostFileIntoNamedVolume(params: {
         throw Object.assign(new Error('Cannot upload over mount root'), { statusCode: 400 });
     }
     const targetPath = toContainerPath(apiPath);
-    const hostDir = path.dirname(params.hostFilePath);
     const hostBase = validateEntryName(path.basename(params.hostFilePath), 'file name');
     const [uid, gid] = normalizeOwnershipArgs(params.ownership);
     const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
     const runOneShot = resolveRunOneShot(params.runOneShot);
+    const inputStream = await createSingleFileTarStream(hostBase, params.hostFilePath);
 
     const result = await runOneShot({
         image: params.image,
@@ -636,12 +763,11 @@ export async function copyHostFileIntoNamedVolume(params: {
                 containerPath: '/src',
                 readOnly: false,
             },
+        ],
+        inputArchives: [
             {
-                key: 'in',
-                type: 'bind',
-                hostPath: hostDir,
-                containerPath: '/in',
-                readOnly: true,
+                path: '/tmp',
+                stream: inputStream,
             },
         ],
     });
@@ -754,14 +880,12 @@ export async function copyNamedVolumeFileToHost(params: {
                 containerPath: '/src',
                 readOnly: true,
             },
-            {
-                key: 'out',
-                type: 'bind',
-                hostPath: params.destHostDir,
-                containerPath: '/out',
-                readOnly: false,
-            },
         ],
+        outputArchive: {
+            path: `/tmp/gp-out/${destFileName}`,
+            consume: (s) =>
+                extractSingleFileFromTarStream(s, path.join(params.destHostDir, destFileName)),
+        },
     });
 
     if (result.exitCode !== 0) {
@@ -786,6 +910,7 @@ export async function archiveNamedVolumeDirToHost(params: {
 }): Promise<{ format: 'zip' | 'targz' }> {
     const apiPath = normalizeVolumeApiPath(params.apiPath);
     const destFileName = validateEntryName(params.destFileName, 'archive name');
+    const outName = `${destFileName}.tar.gz`;
     const targetPath = toContainerPath(apiPath);
     const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
     const runOneShot = resolveRunOneShot(params.runOneShot);
@@ -796,7 +921,7 @@ export async function archiveNamedVolumeDirToHost(params: {
         entrypoint: [],
         user: '0:0',
         networkMode: 'none',
-        cmd: ['sh', '-c', ARCHIVE_VOLUME_DIR_TO_HOST_SCRIPT, '--', targetPath, destFileName],
+        cmd: ['sh', '-c', ARCHIVE_VOLUME_DIR_TO_HOST_SCRIPT, '--', targetPath, outName],
         mounts: [
             {
                 key: params.mountKey,
@@ -806,14 +931,12 @@ export async function archiveNamedVolumeDirToHost(params: {
                 containerPath: '/src',
                 readOnly: true,
             },
-            {
-                key: 'out',
-                type: 'bind',
-                hostPath: params.destHostDir,
-                containerPath: '/out',
-                readOnly: false,
-            },
         ],
+        outputArchive: {
+            path: `/tmp/gp-out/${outName}`,
+            consume: (s) =>
+                extractSingleFileFromTarStream(s, path.join(params.destHostDir, outName)),
+        },
     });
 
     if (result.exitCode !== 0) {
@@ -843,6 +966,7 @@ export async function copyHostDirIntoNamedVolume(params: {
     const [uid, gid] = normalizeOwnershipArgs(params.ownership);
     const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
     const runOneShot = resolveRunOneShot(params.runOneShot);
+    const inputStream = await createDirectoryTarStream(params.hostDir);
 
     const result = await runOneShot({
         image: params.image,
@@ -860,12 +984,11 @@ export async function copyHostDirIntoNamedVolume(params: {
                 containerPath: '/src',
                 readOnly: false,
             },
+        ],
+        inputArchives: [
             {
-                key: 'in',
-                type: 'bind',
-                hostPath: params.hostDir,
-                containerPath: '/in',
-                readOnly: true,
+                path: '/tmp',
+                stream: inputStream,
             },
         ],
     });

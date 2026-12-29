@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import tar from 'tar-stream';
 import {
     readNamedVolumeFile,
     writeNamedVolumeFile,
@@ -14,6 +18,62 @@ import {
     archiveNamedVolumeDirToHost,
     copyHostDirIntoNamedVolume,
 } from '../volumeFileOps.js';
+
+interface ExtractedTarEntry {
+    name: string;
+    type: string;
+    mode: number;
+    content: Buffer;
+}
+
+async function unpackTarStream(stream: NodeJS.ReadableStream): Promise<ExtractedTarEntry[]> {
+    const extract = tar.extract();
+    const entries: ExtractedTarEntry[] = [];
+
+    extract.on('entry', (header, entryStream, next) => {
+        const chunks: Buffer[] = [];
+        entryStream.on('data', (chunk: Buffer) => chunks.push(chunk));
+        entryStream.on('end', () => {
+            entries.push({
+                name: header.name,
+                type: header.type ?? 'file',
+                mode: header.mode ?? 0,
+                content: Buffer.concat(chunks),
+            });
+            next();
+        });
+        entryStream.resume();
+    });
+
+    await pipeline(stream, extract);
+    return entries;
+}
+
+function makeSingleFileTarStream(entryName: string, content: Buffer): NodeJS.ReadableStream {
+    const pack = tar.pack();
+    pack.entry({ name: entryName, size: content.length, mode: 0o644 }, content);
+    pack.finalize();
+    return pack;
+}
+
+function assertOnlyVolumeMount(spec: any, expectedReadOnly: boolean, expectedVolumeName?: string) {
+    assert.equal(spec.mounts.length, 1, 'expected exactly one mount (no bind mounts)');
+    assert.equal(spec.mounts[0].type, 'volume', 'expected only a named volume mount');
+    assert.equal(spec.mounts[0].containerPath, '/src');
+    assert.equal(spec.mounts[0].readOnly, expectedReadOnly);
+    if (expectedVolumeName) {
+        assert.equal(spec.mounts[0].volumeName, expectedVolumeName);
+    }
+}
+
+async function withTempDir<T>(prefix: string, fn: (dir: string) => Promise<T>): Promise<T> {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
+    try {
+        return await fn(dir);
+    } finally {
+        await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    }
+}
 
 describe('readNamedVolumeFile', () => {
     it('decodes base64 UTF-8 with newlines/special chars and uses readOnly: true', async () => {
@@ -38,16 +98,7 @@ describe('readNamedVolumeFile', () => {
         assert.deepEqual(capturedSpec.entrypoint, []);
         assert.equal(capturedSpec.user, '0:0');
         assert.equal(capturedSpec.networkMode, 'none');
-        assert.deepEqual(capturedSpec.mounts, [
-            {
-                key: 'data',
-                type: 'volume',
-                volumeName: 'gp-s7-data',
-                hostPath: '',
-                containerPath: '/src',
-                readOnly: true,
-            },
-        ]);
+        assertOnlyVolumeMount(capturedSpec, true, 'gp-s7-data');
         assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 2], '/src/configs/server.cfg');
         assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 1], '1024');
     });
@@ -126,10 +177,9 @@ describe('readNamedVolumeFile', () => {
 });
 
 describe('writeNamedVolumeFile', () => {
-    it('passes readOnly: false, mounts /in readOnly, writes temp content, cleans up temp dir, preserves in-place overwrite', async () => {
+    it('streams content via inputArchives tar with only a volume mount and preserves in-place overwrite', async () => {
         let capturedSpec: any = null;
-        let tempDirSeen = '';
-        let tempContentSeen = '';
+        let entries: ExtractedTarEntry[] = [];
 
         await writeNamedVolumeFile({
             serverId: 9,
@@ -139,37 +189,29 @@ describe('writeNamedVolumeFile', () => {
             content: 'motd=Hello World\n',
             runOneShot: async (spec) => {
                 capturedSpec = spec;
-                const inMount = spec.mounts.find((m) => m.containerPath === '/in');
-                assert.ok(inMount, 'expected /in mount');
-                assert.equal(inMount.readOnly, true);
-                tempDirSeen = inMount.hostPath;
-                tempContentSeen = await fs.readFile(`${tempDirSeen}/content`, 'utf8');
-                const stat = await fs.stat(`${tempDirSeen}/content`);
-                assert.equal(stat.mode & 0o777, 0o600);
+                assert.equal(spec.inputArchives?.length, 1);
+                assert.equal(spec.inputArchives![0].path, '/tmp');
+                entries = await unpackTarStream(spec.inputArchives![0].stream);
                 return { exitCode: 0, stdout: '', stderr: '' };
             },
         });
 
-        assert.equal(tempContentSeen, 'motd=Hello World\n');
         assert.deepEqual(capturedSpec.entrypoint, []);
         assert.equal(capturedSpec.user, '0:0');
         assert.equal(capturedSpec.networkMode, 'none');
+        assertOnlyVolumeMount(capturedSpec, false, 'gp-s9-data');
 
-        const volMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/src');
-        assert.equal(volMount.readOnly, false);
-        assert.equal(volMount.volumeName, 'gp-s9-data');
+        assert.equal(entries.length, 1);
+        assert.equal(entries[0].name, 'gp-in/content');
+        assert.equal(entries[0].mode & 0o777, 0o600);
+        assert.equal(entries[0].content.toString('utf8'), 'motd=Hello World\n');
 
-        // Shell script overwrites in place to preserve ownership/permissions
-        assert.match(capturedSpec.cmd[2], /cat \/in\/content > "\$p"/);
+        // Shell script overwrites in place from /tmp/gp-in/content to preserve ownership/permissions
+        assert.match(capturedSpec.cmd[2], /cat \/tmp\/gp-in\/content > "\$p"/);
         assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 1], '/src/server.properties');
-
-        // Temp directory must be removed after completion
-        const exists = await fs.stat(tempDirSeen).then(() => true).catch(() => false);
-        assert.equal(exists, false);
     });
 
-    it('cleans up temp dir even when runOneShot fails', async () => {
-        let tempDirSeen = '';
+    it('maps exit code 22 to 404', async () => {
         await assert.rejects(
             () =>
                 writeNamedVolumeFile({
@@ -179,19 +221,17 @@ describe('writeNamedVolumeFile', () => {
                     apiPath: '/missing.txt',
                     content: 'x',
                     runOneShot: async (spec) => {
-                        tempDirSeen = spec.mounts.find((m) => m.containerPath === '/in')!.hostPath;
+                        await unpackTarStream(spec.inputArchives![0].stream);
                         return { exitCode: 22, stdout: '', stderr: '' };
                     },
                 }),
             (err: any) => err.statusCode === 404
         );
-        const exists = await fs.stat(tempDirSeen).then(() => true).catch(() => false);
-        assert.equal(exists, false);
     });
 });
 
 describe('mkdirNamedVolumeDir', () => {
-    it('creates directory with argv-passed parent and name', async () => {
+    it('creates directory with argv-passed parent and name and only a volume mount', async () => {
         let capturedSpec: any = null;
         await mkdirNamedVolumeDir({
             serverId: 3,
@@ -205,7 +245,7 @@ describe('mkdirNamedVolumeDir', () => {
             },
         });
 
-        assert.equal(capturedSpec.mounts[0].readOnly, false);
+        assertOnlyVolumeMount(capturedSpec, false, 'gp-s3-data');
         assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 2], '/src/worlds');
         assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 1], 'nether');
     });
@@ -229,8 +269,10 @@ describe('mkdirNamedVolumeDir', () => {
 });
 
 describe('touchNamedVolumeFile', () => {
-    it('mounts /in readOnly, copies content, cleans up temp dir, and maps exit 25 to 409', async () => {
-        let tempDirSeen = '';
+    it('streams content via inputArchives tar, uses only a volume mount, and maps exit 25 to 409', async () => {
+        let capturedSpec: any = null;
+        let entries: ExtractedTarEntry[] = [];
+
         await assert.rejects(
             () =>
                 touchNamedVolumeFile({
@@ -241,10 +283,10 @@ describe('touchNamedVolumeFile', () => {
                     name: 'exists.cfg',
                     content: 'abc',
                     runOneShot: async (spec) => {
-                        const inMount = spec.mounts.find((m) => m.containerPath === '/in');
-                        assert.ok(inMount);
-                        assert.equal(inMount.readOnly, true);
-                        tempDirSeen = inMount.hostPath;
+                        capturedSpec = spec;
+                        assert.equal(spec.inputArchives?.length, 1);
+                        assert.equal(spec.inputArchives![0].path, '/tmp');
+                        entries = await unpackTarStream(spec.inputArchives![0].stream);
                         assert.equal(spec.cmd[spec.cmd.length - 2], '/src/configs');
                         assert.equal(spec.cmd[spec.cmd.length - 1], 'exists.cfg');
                         return { exitCode: 25, stdout: '', stderr: '' };
@@ -252,8 +294,13 @@ describe('touchNamedVolumeFile', () => {
                 }),
             (err: any) => err.statusCode === 409 && /already exists/i.test(err.message)
         );
-        const exists = await fs.stat(tempDirSeen).then(() => true).catch(() => false);
-        assert.equal(exists, false);
+
+        assertOnlyVolumeMount(capturedSpec, false, 'gp-s4-data');
+        assert.equal(entries.length, 1);
+        assert.equal(entries[0].name, 'gp-in/content');
+        assert.equal(entries[0].mode & 0o777, 0o600);
+        assert.equal(entries[0].content.toString('utf8'), 'abc');
+        assert.match(capturedSpec.cmd[2], /cp \/tmp\/gp-in\/content "\$target"/);
     });
 });
 
@@ -285,7 +332,7 @@ describe('renameNamedVolumePath', () => {
         );
     });
 
-    it('passes from and to via argv with readOnly: false', async () => {
+    it('passes from and to via argv with only a readOnly: false volume mount', async () => {
         let capturedSpec: any = null;
         await renameNamedVolumePath({
             serverId: 4,
@@ -298,7 +345,7 @@ describe('renameNamedVolumePath', () => {
                 return { exitCode: 0, stdout: '', stderr: '' };
             },
         });
-        assert.equal(capturedSpec.mounts[0].readOnly, false);
+        assertOnlyVolumeMount(capturedSpec, false, 'gp-s4-data');
         assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 2], '/src/old name.txt');
         assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 1], '/src/sub/new name.txt');
     });
@@ -319,7 +366,7 @@ describe('deleteNamedVolumePaths', () => {
         );
     });
 
-    it('passes all paths via argv with readOnly: false', async () => {
+    it('passes all paths via argv with only a readOnly: false volume mount', async () => {
         let capturedSpec: any = null;
         await deleteNamedVolumePaths({
             serverId: 4,
@@ -331,7 +378,7 @@ describe('deleteNamedVolumePaths', () => {
                 return { exitCode: 0, stdout: '', stderr: '' };
             },
         });
-        assert.equal(capturedSpec.mounts[0].readOnly, false);
+        assertOnlyVolumeMount(capturedSpec, false, 'gp-s4-data');
         assert.deepEqual(capturedSpec.cmd.slice(-2), ['/src/a.txt', '/src/dir/b.txt']);
     });
 });
@@ -353,105 +400,135 @@ describe('copyHostFileIntoNamedVolume', () => {
         );
     });
 
-    it('mounts host dirname :ro at /in, volume :rw at /src, passes overwrite and ownership via argv', async () => {
-        let capturedSpec: any = null;
-        await copyHostFileIntoNamedVolume({
-            serverId: 5,
-            image: 'alpine',
-            mountKey: 'data',
-            apiPath: '/mods/cool mod.jar',
-            hostFilePath: '/tmp/uploads/chunked-123.bin',
-            overwrite: false,
-            ownership: { uid: 1000, gid: 1001 },
-            runOneShot: async (spec) => {
-                capturedSpec = spec;
-                return { exitCode: 0, stdout: '', stderr: '' };
-            },
+    it('streams host file via inputArchives tar with only a volume mount and passes overwrite/ownership via argv', async () => {
+        await withTempDir('gp-vol-test-up-', async (tempDir) => {
+            const hostFilePath = path.join(tempDir, 'chunked-123.bin');
+            const payload = Buffer.from('binary-ish upload data\x00\xff\n', 'latin1');
+            await fs.writeFile(hostFilePath, payload);
+
+            let capturedSpec: any = null;
+            let entries: ExtractedTarEntry[] = [];
+
+            await copyHostFileIntoNamedVolume({
+                serverId: 5,
+                image: 'alpine',
+                mountKey: 'data',
+                apiPath: '/mods/cool mod.jar',
+                hostFilePath,
+                overwrite: false,
+                ownership: { uid: 1000, gid: 1001 },
+                runOneShot: async (spec) => {
+                    capturedSpec = spec;
+                    assert.equal(spec.inputArchives?.length, 1);
+                    assert.equal(spec.inputArchives![0].path, '/tmp');
+                    entries = await unpackTarStream(spec.inputArchives![0].stream);
+                    return { exitCode: 0, stdout: '', stderr: '' };
+                },
+            });
+
+            assert.deepEqual(capturedSpec.entrypoint, []);
+            assert.equal(capturedSpec.user, '0:0');
+            assert.equal(capturedSpec.networkMode, 'none');
+            assertOnlyVolumeMount(capturedSpec, false, 'gp-s5-data');
+
+            assert.equal(entries.length, 1);
+            assert.equal(entries[0].name, 'gp-in/chunked-123.bin');
+            assert.deepEqual(entries[0].content, payload);
+
+            assert.match(capturedSpec.cmd[2], /cp -- "\/tmp\/gp-in\/\$base" "\$target"/);
+            assert.deepEqual(capturedSpec.cmd.slice(-5), [
+                '/src/mods/cool mod.jar',
+                'chunked-123.bin',
+                '0',
+                '1000',
+                '1001',
+            ]);
         });
-
-        assert.deepEqual(capturedSpec.entrypoint, []);
-        assert.equal(capturedSpec.user, '0:0');
-        assert.equal(capturedSpec.networkMode, 'none');
-
-        const volMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/src');
-        assert.equal(volMount.readOnly, false);
-        assert.equal(volMount.volumeName, 'gp-s5-data');
-
-        const inMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/in');
-        assert.equal(inMount.readOnly, true);
-        assert.equal(inMount.hostPath, '/tmp/uploads');
-
-        assert.deepEqual(capturedSpec.cmd.slice(-5), [
-            '/src/mods/cool mod.jar',
-            'chunked-123.bin',
-            '0',
-            '1000',
-            '1001',
-        ]);
     });
 
     it('passes overwrite=1 and empty uid/gid when ownership omitted', async () => {
-        let capturedSpec: any = null;
-        await copyHostFileIntoNamedVolume({
-            serverId: 5,
-            image: 'alpine',
-            mountKey: 'data',
-            apiPath: '/a.txt',
-            hostFilePath: '/tmp/x/a.txt',
-            overwrite: true,
-            runOneShot: async (spec) => {
-                capturedSpec = spec;
-                return { exitCode: 0, stdout: '', stderr: '' };
-            },
+        await withTempDir('gp-vol-test-up2-', async (tempDir) => {
+            const hostFilePath = path.join(tempDir, 'a.txt');
+            await fs.writeFile(hostFilePath, 'hello');
+
+            let capturedSpec: any = null;
+            await copyHostFileIntoNamedVolume({
+                serverId: 5,
+                image: 'alpine',
+                mountKey: 'data',
+                apiPath: '/a.txt',
+                hostFilePath,
+                overwrite: true,
+                runOneShot: async (spec) => {
+                    capturedSpec = spec;
+                    await unpackTarStream(spec.inputArchives![0].stream);
+                    return { exitCode: 0, stdout: '', stderr: '' };
+                },
+            });
+            assertOnlyVolumeMount(capturedSpec, false, 'gp-s5-data');
+            assert.deepEqual(capturedSpec.cmd.slice(-5), ['/src/a.txt', 'a.txt', '1', '', '']);
         });
-        assert.deepEqual(capturedSpec.cmd.slice(-5), ['/src/a.txt', 'a.txt', '1', '', '']);
     });
 
     it('maps exit codes 21, 23, 25 to 400, 400, 409', async () => {
-        await assert.rejects(
-            () =>
-                copyHostFileIntoNamedVolume({
-                    serverId: 5,
-                    image: 'alpine',
-                    mountKey: 'data',
-                    apiPath: '/link',
-                    hostFilePath: '/tmp/a',
-                    overwrite: true,
-                    runOneShot: async () => ({ exitCode: 21, stdout: '', stderr: '' }),
-                }),
-            (err: any) => err.statusCode === 400 && /Symbolic links/.test(err.message)
-        );
-        await assert.rejects(
-            () =>
-                copyHostFileIntoNamedVolume({
-                    serverId: 5,
-                    image: 'alpine',
-                    mountKey: 'data',
-                    apiPath: '/dir',
-                    hostFilePath: '/tmp/a',
-                    overwrite: true,
-                    runOneShot: async () => ({ exitCode: 23, stdout: '', stderr: '' }),
-                }),
-            (err: any) => err.statusCode === 400 && /Cannot overwrite directory/.test(err.message)
-        );
-        await assert.rejects(
-            () =>
-                copyHostFileIntoNamedVolume({
-                    serverId: 5,
-                    image: 'alpine',
-                    mountKey: 'data',
-                    apiPath: '/exists.txt',
-                    hostFilePath: '/tmp/a',
-                    overwrite: false,
-                    runOneShot: async () => ({ exitCode: 25, stdout: '', stderr: '' }),
-                }),
-            (err: any) => err.statusCode === 409 && /File already exists/.test(err.message)
-        );
+        await withTempDir('gp-vol-test-err-', async (tempDir) => {
+            const hostFilePath = path.join(tempDir, 'a');
+            await fs.writeFile(hostFilePath, 'data');
+
+            await assert.rejects(
+                () =>
+                    copyHostFileIntoNamedVolume({
+                        serverId: 5,
+                        image: 'alpine',
+                        mountKey: 'data',
+                        apiPath: '/link',
+                        hostFilePath,
+                        overwrite: true,
+                        runOneShot: async (spec) => {
+                            await unpackTarStream(spec.inputArchives![0].stream);
+                            return { exitCode: 21, stdout: '', stderr: '' };
+                        },
+                    }),
+                (err: any) => err.statusCode === 400 && /Symbolic links/.test(err.message)
+            );
+            await assert.rejects(
+                () =>
+                    copyHostFileIntoNamedVolume({
+                        serverId: 5,
+                        image: 'alpine',
+                        mountKey: 'data',
+                        apiPath: '/dir',
+                        hostFilePath,
+                        overwrite: true,
+                        runOneShot: async (spec) => {
+                            await unpackTarStream(spec.inputArchives![0].stream);
+                            return { exitCode: 23, stdout: '', stderr: '' };
+                        },
+                    }),
+                (err: any) => err.statusCode === 400 && /Cannot overwrite directory/.test(err.message)
+            );
+            await assert.rejects(
+                () =>
+                    copyHostFileIntoNamedVolume({
+                        serverId: 5,
+                        image: 'alpine',
+                        mountKey: 'data',
+                        apiPath: '/exists.txt',
+                        hostFilePath,
+                        overwrite: false,
+                        runOneShot: async (spec) => {
+                            await unpackTarStream(spec.inputArchives![0].stream);
+                            return { exitCode: 25, stdout: '', stderr: '' };
+                        },
+                    }),
+                (err: any) => err.statusCode === 409 && /File already exists/.test(err.message)
+            );
+        });
     });
 });
 
 describe('statNamedVolumePath', () => {
-    it('parses file and dir output with readOnly volume mount', async () => {
+    it('parses file and dir output with only a readOnly volume mount', async () => {
         let capturedSpec: any = null;
         const fileRes = await statNamedVolumePath({
             serverId: 6,
@@ -464,7 +541,7 @@ describe('statNamedVolumePath', () => {
             },
         });
         assert.deepEqual(fileRes, { apiPath: '/world/level.dat', type: 'file', size: 4096 });
-        assert.equal(capturedSpec.mounts[0].readOnly, true);
+        assertOnlyVolumeMount(capturedSpec, true, 'gp-s6-data');
         assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 1], '/src/world/level.dat');
 
         const dirRes = await statNamedVolumePath({
@@ -495,26 +572,36 @@ describe('statNamedVolumePath', () => {
 });
 
 describe('copyNamedVolumeFileToHost', () => {
-    it('mounts volume :ro and destHostDir :rw at /out, passes path and destFileName via argv', async () => {
-        let capturedSpec: any = null;
-        await copyNamedVolumeFileToHost({
-            serverId: 8,
-            image: 'alpine',
-            mountKey: 'data',
-            apiPath: '/backups/world.zip',
-            destHostDir: '/tmp/out-dir',
-            destFileName: 'world.zip',
-            runOneShot: async (spec) => {
-                capturedSpec = spec;
-                return { exitCode: 0, stdout: '', stderr: '' };
-            },
+    it('uses only a readOnly volume mount and extracts outputArchive tar into destination host file', async () => {
+        await withTempDir('gp-vol-test-out-', async (destHostDir) => {
+            const expectedBytes = Buffer.from('PK\x03\x04fake-zip-content', 'latin1');
+            let capturedSpec: any = null;
+
+            await copyNamedVolumeFileToHost({
+                serverId: 8,
+                image: 'alpine',
+                mountKey: 'data',
+                apiPath: '/backups/world.zip',
+                destHostDir,
+                destFileName: 'world.zip',
+                runOneShot: async (spec) => {
+                    capturedSpec = spec;
+                    assert.ok(spec.outputArchive, 'expected outputArchive');
+                    assert.equal(spec.outputArchive.path, '/tmp/gp-out/world.zip');
+                    await spec.outputArchive.consume(
+                        makeSingleFileTarStream('world.zip', expectedBytes)
+                    );
+                    return { exitCode: 0, stdout: '', stderr: '' };
+                },
+            });
+
+            assertOnlyVolumeMount(capturedSpec, true, 'gp-s8-data');
+            assert.match(capturedSpec.cmd[2], /mkdir -p \/tmp\/gp-out && cp -- "\$p" "\/tmp\/gp-out\/\$name"/);
+            assert.deepEqual(capturedSpec.cmd.slice(-2), ['/src/backups/world.zip', 'world.zip']);
+
+            const actual = await fs.readFile(path.join(destHostDir, 'world.zip'));
+            assert.deepEqual(actual, expectedBytes);
         });
-        const volMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/src');
-        const outMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/out');
-        assert.equal(volMount.readOnly, true);
-        assert.equal(outMount.readOnly, false);
-        assert.equal(outMount.hostPath, '/tmp/out-dir');
-        assert.deepEqual(capturedSpec.cmd.slice(-2), ['/src/backups/world.zip', 'world.zip']);
     });
 
     it('rejects mount root and invalid destFileName', async () => {
@@ -548,28 +635,40 @@ describe('copyNamedVolumeFileToHost', () => {
 });
 
 describe('archiveNamedVolumeDirToHost', () => {
-    it('archives dir using tar -czf and returns format targz', async () => {
-        let capturedSpec: any = null;
-        const result = await archiveNamedVolumeDirToHost({
-            serverId: 10,
-            image: 'alpine',
-            mountKey: 'data',
-            apiPath: '/world',
-            destHostDir: '/tmp/archive-out',
-            destFileName: 'world',
-            runOneShot: async (spec) => {
-                capturedSpec = spec;
-                return { exitCode: 0, stdout: '', stderr: '' };
-            },
+    it('archives dir using tar -czf into /tmp/gp-out, extracts outputArchive, and returns format targz', async () => {
+        await withTempDir('gp-vol-test-arch-', async (destHostDir) => {
+            const expectedArchive = Buffer.from('\x1f\x8b\x08\x00fake-targz', 'latin1');
+            let capturedSpec: any = null;
+
+            const result = await archiveNamedVolumeDirToHost({
+                serverId: 10,
+                image: 'alpine',
+                mountKey: 'data',
+                apiPath: '/world',
+                destHostDir,
+                destFileName: 'world',
+                runOneShot: async (spec) => {
+                    capturedSpec = spec;
+                    assert.ok(spec.outputArchive, 'expected outputArchive');
+                    assert.equal(spec.outputArchive.path, '/tmp/gp-out/world.tar.gz');
+                    await spec.outputArchive.consume(
+                        makeSingleFileTarStream('world.tar.gz', expectedArchive)
+                    );
+                    return { exitCode: 0, stdout: '', stderr: '' };
+                },
+            });
+
+            assert.deepEqual(result, { format: 'targz' });
+            assertOnlyVolumeMount(capturedSpec, true, 'gp-s10-data');
+            assert.match(
+                capturedSpec.cmd[2],
+                /mkdir -p \/tmp\/gp-out && tar -czf "\/tmp\/gp-out\/\$name" -C "\$p" \./
+            );
+            assert.deepEqual(capturedSpec.cmd.slice(-2), ['/src/world', 'world.tar.gz']);
+
+            const actual = await fs.readFile(path.join(destHostDir, 'world.tar.gz'));
+            assert.deepEqual(actual, expectedArchive);
         });
-        assert.deepEqual(result, { format: 'targz' });
-        const volMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/src');
-        const outMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/out');
-        assert.equal(volMount.readOnly, true);
-        assert.equal(outMount.readOnly, false);
-        assert.equal(outMount.hostPath, '/tmp/archive-out');
-        assert.match(capturedSpec.cmd[2], /tar -czf "\/out\/\$name\.tar\.gz" -C "\$p" \./);
-        assert.deepEqual(capturedSpec.cmd.slice(-2), ['/src/world', 'world']);
     });
 
     it('maps exit codes 21, 22, 23 to 400/404/400', async () => {
@@ -592,43 +691,90 @@ describe('archiveNamedVolumeDirToHost', () => {
 });
 
 describe('copyHostDirIntoNamedVolume', () => {
-    it('mounts hostDir :ro at /in and volume :rw at /src, passes dest and ownership via argv', async () => {
-        let capturedSpec: any = null;
-        await copyHostDirIntoNamedVolume({
-            serverId: 11,
-            image: 'alpine',
-            mountKey: 'data',
-            destApiPath: '/extracted',
-            hostDir: '/tmp/extract-123',
-            ownership: { uid: 1000, gid: 1000 },
-            runOneShot: async (spec) => {
-                capturedSpec = spec;
-                return { exitCode: 0, stdout: '', stderr: '' };
-            },
+    it('packs directory tree via inputArchives tar (skipping symlinks) with only a volume mount', async () => {
+        await withTempDir('gp-vol-test-dir-', async (hostDir) => {
+            await fs.writeFile(path.join(hostDir, 'root.txt'), 'root content');
+            await fs.mkdir(path.join(hostDir, 'sub', 'nested'), { recursive: true });
+            await fs.writeFile(path.join(hostDir, 'sub', 'nested', 'deep.cfg'), 'k=v\n');
+            await fs.symlink('/etc/passwd', path.join(hostDir, 'evil-link'));
+
+            let capturedSpec: any = null;
+            let entries: ExtractedTarEntry[] = [];
+
+            await copyHostDirIntoNamedVolume({
+                serverId: 11,
+                image: 'alpine',
+                mountKey: 'data',
+                destApiPath: '/extracted',
+                hostDir,
+                ownership: { uid: 1000, gid: 1000 },
+                runOneShot: async (spec) => {
+                    capturedSpec = spec;
+                    assert.equal(spec.inputArchives?.length, 1);
+                    assert.equal(spec.inputArchives![0].path, '/tmp');
+                    entries = await unpackTarStream(spec.inputArchives![0].stream);
+                    return { exitCode: 0, stdout: '', stderr: '' };
+                },
+            });
+
+            assertOnlyVolumeMount(capturedSpec, false, 'gp-s11-data');
+            assert.deepEqual(capturedSpec.cmd.slice(-3), ['/src/extracted', '1000', '1000']);
+            assert.match(capturedSpec.cmd[2], /cp -a \/tmp\/gp-in\/\. "\$dest"/);
+
+            const byName = new Map(entries.map((e) => [e.name, e]));
+            assert.equal(byName.get('gp-in')?.type, 'directory');
+            assert.equal(byName.get('gp-in/root.txt')?.content.toString('utf8'), 'root content');
+            assert.equal(byName.get('gp-in/sub')?.type, 'directory');
+            assert.equal(byName.get('gp-in/sub/nested')?.type, 'directory');
+            assert.equal(byName.get('gp-in/sub/nested/deep.cfg')?.content.toString('utf8'), 'k=v\n');
+            assert.equal(byName.has('gp-in/evil-link'), false, 'symlinks must be skipped');
         });
-        const volMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/src');
-        const inMount = capturedSpec.mounts.find((m: any) => m.containerPath === '/in');
-        assert.equal(volMount.readOnly, false);
-        assert.equal(inMount.readOnly, true);
-        assert.equal(inMount.hostPath, '/tmp/extract-123');
-        assert.deepEqual(capturedSpec.cmd.slice(-3), ['/src/extracted', '1000', '1000']);
-        assert.match(capturedSpec.cmd[2], /cp -a \/in\/\. "\$dest"/);
+    });
+
+    it('handles an empty host directory gracefully', async () => {
+        await withTempDir('gp-vol-test-empty-', async (hostDir) => {
+            let capturedSpec: any = null;
+            let entries: ExtractedTarEntry[] = [];
+
+            await copyHostDirIntoNamedVolume({
+                serverId: 11,
+                image: 'alpine',
+                mountKey: 'data',
+                destApiPath: '/extracted',
+                hostDir,
+                runOneShot: async (spec) => {
+                    capturedSpec = spec;
+                    entries = await unpackTarStream(spec.inputArchives![0].stream);
+                    return { exitCode: 0, stdout: '', stderr: '' };
+                },
+            });
+
+            assertOnlyVolumeMount(capturedSpec, false, 'gp-s11-data');
+            assert.equal(entries.length, 1);
+            assert.equal(entries[0].name, 'gp-in');
+            assert.equal(entries[0].type, 'directory');
+        });
     });
 
     it('maps exit codes 21, 22, 23 to 400/404/400', async () => {
-        for (const [exitCode, statusCode] of [[21, 400], [22, 404], [23, 400]] as const) {
-            await assert.rejects(
-                () =>
-                    copyHostDirIntoNamedVolume({
-                        serverId: 11,
-                        image: 'alpine',
-                        mountKey: 'data',
-                        destApiPath: '/extracted',
-                        hostDir: '/tmp/extract-123',
-                        runOneShot: async () => ({ exitCode, stdout: '', stderr: '' }),
-                    }),
-                (err: any) => err.statusCode === statusCode
-            );
-        }
+        await withTempDir('gp-vol-test-dir-err-', async (hostDir) => {
+            for (const [exitCode, statusCode] of [[21, 400], [22, 404], [23, 400]] as const) {
+                await assert.rejects(
+                    () =>
+                        copyHostDirIntoNamedVolume({
+                            serverId: 11,
+                            image: 'alpine',
+                            mountKey: 'data',
+                            destApiPath: '/extracted',
+                            hostDir,
+                            runOneShot: async (spec) => {
+                                await unpackTarStream(spec.inputArchives![0].stream);
+                                return { exitCode, stdout: '', stderr: '' };
+                            },
+                        }),
+                    (err: any) => err.statusCode === statusCode
+                );
+            }
+        });
     });
 });

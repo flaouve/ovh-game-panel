@@ -57,6 +57,11 @@ export type OneShotContainerSpec = {
     workdir?: string;
     networkMode?: string;
     labels?: Record<string, string>;
+    inputArchives?: Array<{ path: string; stream: NodeJS.ReadableStream }>;
+    outputArchive?: {
+        path: string;
+        consume: (stream: NodeJS.ReadableStream) => Promise<void>;
+    };
 };
 
 export type PublishedHostPort = {
@@ -345,12 +350,26 @@ export async function runOneShotContainer(
             stream.on('error', reject);
         });
 
+        if (spec.inputArchives) {
+            for (const archive of spec.inputArchives) {
+                await container.putArchive(archive.stream, { path: archive.path });
+            }
+        }
+
         await container.start();
         const result = await container.wait();
         await streamEnded.catch(() => undefined);
 
+        const exitCode = Number(result.StatusCode ?? -1);
+        if (exitCode === 0 && spec.outputArchive) {
+            const archiveStream = (await container.getArchive({
+                path: spec.outputArchive.path,
+            })) as unknown as NodeJS.ReadableStream;
+            await spec.outputArchive.consume(archiveStream);
+        }
+
         return {
-            exitCode: Number(result.StatusCode ?? -1),
+            exitCode,
             stdout: Buffer.concat(stdoutChunks).toString('utf-8'),
             stderr: Buffer.concat(stderrChunks).toString('utf-8'),
         };
