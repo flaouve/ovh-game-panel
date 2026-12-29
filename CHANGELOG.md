@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## v1.14.9 — 2026-12-29
+
+Fixed **named volume** File Manager `write`, `touch`, `upload`, `download`, and `extract` failing inside a containerized backend by replacing `/tmp` bind mounts with Docker/Podman native `putArchive` / `getArchive` streaming over the socket.
+
+### 🐛 Fixed
+
+- **Socket-native archive streaming (`backend/src/utils/docker/containers.ts`, `backend/src/services/volumeFileOps.ts`)** — added `inputArchives` (`putArchive` before `start`) and `outputArchive` (`getArchive` before `remove`) to `runOneShotContainer`, removed all `os.tmpdir()` bind mounts from `volumeFileOps.ts`, and streamed payloads directly using `tar-stream` (`/tmp/gp-in`, `/tmp/gp-out`). Now works identically on host, Docker, rootful Podman, and rootless Podman.
+- **Tests** — updated `backend/src/services/__tests__/volumeFileOps.test.ts` to assert volume-only mounts and real `tar-stream` round-trip pack/extract (`235/235` backend tests passing).
+
 ## v1.14.8 — 2026-12-29
 
 Completed full **named volume** compatibility for all remaining File Manager operations (**upload, chunked upload sessions, download, and archive extraction**) when the panel backend runs inside a container without direct host access to Docker/Podman volume mountpoints.
