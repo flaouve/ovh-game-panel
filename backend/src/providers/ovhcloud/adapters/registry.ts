@@ -7,6 +7,7 @@ import { minecraftAdapter } from './minecraft.js';
 import { palworldAdapter } from './palworld.js';
 import { projectZomboidAdapter } from './projectZomboid.js';
 import { rustAdapter } from './rust.js';
+import { scpSlAdapter } from './scpSl.js';
 import { valheimAdapter } from './valheim.js';
 import type { OvhcloudImageAdapter } from './types.js';
 
@@ -18,6 +19,7 @@ const KNOWN_OVHCLOUD_ADAPTERS: OvhcloudImageAdapter[] = [
     palworldAdapter,
     projectZomboidAdapter,
     rustAdapter,
+    scpSlAdapter,
     valheimAdapter,
 ];
 

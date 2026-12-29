@@ -1,5 +1,20 @@
 # 📋 Changelog
 
+## v1.11.0 — 2026-12-29
+
+Added vanilla **SCP: Secret Laboratory (SCP:SL)** support via the `ovhcloud` adapter architecture, backed by the external `pal-game-images` GHCR image (`ghcr.io/flaouve/pal-game-images-scp-sl:sha-892030a`).
+
+### ✨ Added
+
+- **Backend SCP:SL adapter & backups** (`backend/src/providers/ovhcloud/images/scpSl.ts`, `images/scpSl/backups.ts`, `adapters/scpSl.ts`, `serverMetadata.ts`, `adapters/registry.ts`) — console command (`/app/send-command.sh`), hot/cold backup (`/app/backup.sh`), restore (`/app/restore.sh`), and hard wipe support with `gameserver` (`10001:10001`).
+- **Frontend SCP:SL catalog** (`ovhcloudCatalog.ts`, `unifiedGameCatalog.ts`, `wipeModes.ts`) — pinned to immutable image tag `sha-892030a`, `7777/udp`, explicit `ACCEPT_SCPSL_EULA` opt-in (`FALSE` default), and `scpsl` LinuxGSM mapping.
+- **Tests** — added backend unit tests (`images/__tests__/scpSl.test.ts`) and updated `unifiedGameCatalog.test.ts`.
+
+### 🔒 Security
+
+- Blocked dangerous loader/shell environment variables (`LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `BASH_ENV`, `ENV`, `PATH`, `HOME`, `SHELL`, `IFS`), control characters, out-of-range `SERVER_PORT`, and `SERVER_CONFIG_DIR` paths escaping `/data`.
+- Canonicalized restore archive paths via `input.resolvedApiPath` + `path.posix.resolve('/backups', ...)` with strict `/backups/` containment check, and used `OVHCLOUD_DOCKER_STOP_TIMEOUT_SECONDS` (70s) when stopping running containers before restore.
+
 ## v1.10.3 — 2026-12-29
 
 Full frontend theme sweep removing all remaining legacy dark-navy modal/component surfaces in favor of Pal floating-island tokens.

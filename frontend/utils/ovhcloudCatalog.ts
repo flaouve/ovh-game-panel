@@ -8,7 +8,7 @@ export interface OvhcloudPort {
 export interface OvhcloudImage {
   imageId: string;
   name: string;
-  family: 'minecraft' | 'counter-strike' | 'hytale' | 'palworld' | 'project-zomboid' | 'rust' | 'valheim' | 'garrys-mod';
+  family: 'minecraft' | 'counter-strike' | 'hytale' | 'palworld' | 'project-zomboid' | 'rust' | 'valheim' | 'garrys-mod' | 'scp-sl';
   dockerImage: string;
   defaultTcpPorts: OvhcloudPort[];
   defaultUdpPorts: OvhcloudPort[];
@@ -230,6 +230,25 @@ export const OVHCLOUD_IMAGES: OvhcloudImage[] = [
     // here than later; everything else is configured post-install via the settings screen.
     defaultEnv: { GMOD_MOUNT_CSS: 'false', GMOD_UPDATE_ON_START: 'true' },
     requiredEnvKeys: [],
+    supportsHytaleOptions: false,
+  },
+
+  {
+    imageId: 'scp-sl',
+    name: 'SCP: Secret Laboratory',
+    family: 'scp-sl',
+    dockerImage: 'ghcr.io/flaouve/pal-game-images-scp-sl:sha-892030a',
+    defaultTcpPorts: [],
+    defaultUdpPorts: [{ port: 7777, label: 'Game' }],
+    defaultEnv: {
+      SERVER_PORT: '7777',
+      AUTO_UPDATE: 'true',
+      VALIDATE_ON_UPDATE: 'false',
+      SERVER_CONFIG_DIR: '/data/config',
+      SCP_SL_EXTRA_ARGS: '',
+      ACCEPT_SCPSL_EULA: 'FALSE',
+    },
+    requiredEnvKeys: ['ACCEPT_SCPSL_EULA'],
     supportsHytaleOptions: false,
   },
 ];

@@ -46,6 +46,11 @@ export type OvhcloudValheimMetadata = OvhcloudProviderMetadata & {
     serverType: 'valheim';
 };
 
+export type OvhcloudScpSlMetadata = OvhcloudProviderMetadata & {
+    family: 'scp-sl';
+    serverType: 'scp-sl';
+};
+
 export function getLinuxGsmMetadata(server: GameServerRow): LinuxGsmProviderMetadata {
     if (server.provider !== 'linuxgsm') {
         throw Object.assign(new Error('Feature is only available for LinuxGSM servers'), { statusCode: 501 });
@@ -198,4 +203,14 @@ export function getOvhcloudValheimMetadata(server: GameServerRow): OvhcloudValhe
     }
 
     return metadata as OvhcloudValheimMetadata;
+}
+
+export function getOvhcloudScpSlMetadata(server: GameServerRow): OvhcloudScpSlMetadata {
+    const metadata = getOvhcloudMetadata(server);
+
+    if (metadata.family !== 'scp-sl' || metadata.serverType !== 'scp-sl') {
+        throw Object.assign(new Error('Feature is only available for OVHcloud SCP:SL servers'), { statusCode: 501 });
+    }
+
+    return metadata as OvhcloudScpSlMetadata;
 }

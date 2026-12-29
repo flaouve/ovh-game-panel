@@ -66,6 +66,13 @@ export const OVH_UNIFIED: OvhUnifiedEntry[] = [
     images: OVHCLOUD_IMAGES.filter(img => img.family === 'garrys-mod'),
     linuxGsmShortnames: ['gmod'],
   },
+  {
+    id: 'scp-sl',
+    displayName: 'SCP: Secret Laboratory',
+    hasVersionSelection: false,
+    images: OVHCLOUD_IMAGES.filter(img => img.family === 'scp-sl'),
+    linuxGsmShortnames: ['scpsl'],
+  },
 ];
 
 const LGSM_SUPPRESS_SHORTNAMES = new Set(OVH_UNIFIED.flatMap(entry => entry.linuxGsmShortnames));

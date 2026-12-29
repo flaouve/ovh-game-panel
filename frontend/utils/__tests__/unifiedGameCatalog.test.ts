@@ -32,6 +32,7 @@ describe('OVH_UNIFIED linuxGsmShortnames', () => {
     assert.deepEqual(getEntry('palworld').linuxGsmShortnames, ['pw']);
     assert.deepEqual(getEntry('project-zomboid').linuxGsmShortnames, ['pz']);
     assert.deepEqual(getEntry('rust').linuxGsmShortnames, ['rust']);
+    assert.deepEqual(getEntry('scp-sl').linuxGsmShortnames, ['scpsl']);
     assert.deepEqual(getEntry('valheim').linuxGsmShortnames, ['vh']);
     assert.deepEqual(getEntry('hytale').linuxGsmShortnames, []);
   });
@@ -48,6 +49,7 @@ describe('filterLgsmForUnified', () => {
       makeLgsm('pw', 'Palworld'),
       makeLgsm('pz', 'Project Zomboid'),
       makeLgsm('rust', 'Rust'),
+      makeLgsm('scpsl', 'SCP: Secret Laboratory'),
       makeLgsm('vh', 'Valheim'),
       makeLgsm('tf2', 'Team Fortress 2'),
       makeLgsm('ark', 'ARK: Survival Evolved'),

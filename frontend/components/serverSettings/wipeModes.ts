@@ -20,6 +20,7 @@ const MODES_BY_FAMILY: Record<string, WipeMode[]> = {
   palworld: ['soft', 'hard'],
   'project-zomboid': ['soft', 'hard'],
   rust: ['soft', 'hard'],
+  'scp-sl': ['hard'],
   valheim: ['soft', 'hard'],
 };
 
