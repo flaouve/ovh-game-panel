@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Camera, Check, KeyRound, Moon, MoreVertical, Power, Sun, X } from 'lucide-react';
 import { Icon, type IconName } from '@ovhcloud/ods-react';
 import { getAppVersion } from '../utils/appInfo';
@@ -95,17 +96,52 @@ function UserMenuRow({
   onLogout,
 }: UserMenuRowProps) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [menuPos, setMenuPos] = useState<{ left: number; bottom: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const updateMenuPos = () => {
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const menuWidth = 208; // w-52
+    const left = Math.max(12, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12));
+    const bottom = Math.max(12, window.innerHeight - rect.top + 10);
+    setMenuPos({ left, bottom });
+  };
 
   useEffect(() => {
     if (!open) return;
+    updateMenuPos();
+
     function handleClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(target) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(target)
+      ) {
         setOpen(false);
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    }
+    function handleViewportChange() {
+      updateMenuPos();
+    }
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleViewportChange);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleViewportChange);
+    };
   }, [open]);
 
   return (
@@ -139,14 +175,9 @@ function UserMenuRow({
       >
         {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </button>
-      <div
-        ref={ref}
-        className="relative shrink-0"
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') setOpen(false);
-        }}
-      >
+      <div className="relative shrink-0">
         <button
+          ref={buttonRef}
           type="button"
           onClick={() => setOpen((v) => !v)}
           className="cursor-pointer rounded-lg p-1.5 transition-colors text-[var(--pal-sidebar-muted)] hover:bg-[var(--pal-sidebar-hover)] hover:text-[var(--pal-sidebar-text)]"
@@ -157,67 +188,80 @@ function UserMenuRow({
         >
           <MoreVertical className="h-4 w-4" />
         </button>
-        {open && (
-          <div className="pal-modal-pop absolute bottom-full right-0 mb-3 w-52 overflow-hidden rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-card)] shadow-lg">
-            <button
-              type="button"
-              onClick={() => { setOpen(false); onOpenProfile(); }}
-              className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[var(--pal-text)] transition-colors hover:bg-[var(--pal-elevated)]"
+        {open &&
+          menuPos &&
+          createPortal(
+            <div
+              ref={menuRef}
+              role="menu"
+              style={{ left: menuPos.left, bottom: menuPos.bottom }}
+              className="pal-modal-pop fixed z-[140] w-52 overflow-hidden rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-card)] shadow-[var(--pal-shadow-modal)]"
             >
-              <Camera className="h-4 w-4 text-[var(--pal-primary)]" />
-              Profile avatar
-            </button>
-            <button
-              type="button"
-              onClick={() => { setOpen(false); onChangePassword?.(); }}
-              className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[var(--pal-text)] transition-colors hover:bg-[var(--pal-elevated)]"
-            >
-              <KeyRound className="h-4 w-4 text-[var(--pal-primary)]" />
-              Change password
-            </button>
-            <div className="mx-2 border-t border-[var(--pal-border)]" />
-            <div className="px-3 pb-2 pt-2">
-              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--pal-text-muted)]">
-                Theme
-              </p>
-              <div className="space-y-1">
-                {THEME_FAMILIES.map((family) => {
-                  const selected = themeFamily === family.id;
-                  return (
-                    <button
-                      key={family.id}
-                      type="button"
-                      onClick={() => setThemeFamily(family.id)}
-                      className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                        selected
-                          ? 'bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)]'
-                          : 'text-[var(--pal-text)] hover:bg-[var(--pal-elevated)]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full ring-1 ring-black/15"
-                          style={{ backgroundColor: family.swatch }}
-                        />
-                        <span>{family.label}</span>
-                      </span>
-                      {selected && <Check className="h-3.5 w-3.5" />}
-                    </button>
-                  );
-                })}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { setOpen(false); onOpenProfile(); }}
+                className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium text-[var(--pal-text)] transition-colors hover:bg-[var(--pal-elevated)]"
+              >
+                <Camera className="h-4 w-4 shrink-0 text-[var(--pal-primary)]" />
+                Profile avatar
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { setOpen(false); onChangePassword?.(); }}
+                className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium text-[var(--pal-text)] transition-colors hover:bg-[var(--pal-elevated)]"
+              >
+                <KeyRound className="h-4 w-4 shrink-0 text-[var(--pal-primary)]" />
+                Change password
+              </button>
+              <div className="mx-2.5 border-t border-[var(--pal-border)]" />
+              <div className="px-3.5 pb-2.5 pt-2">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--pal-text-muted)]">
+                  Theme
+                </p>
+                <div className="space-y-1">
+                  {THEME_FAMILIES.map((family) => {
+                    const selected = themeFamily === family.id;
+                    return (
+                      <button
+                        key={family.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={selected}
+                        onClick={() => setThemeFamily(family.id)}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                          selected
+                            ? 'bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)]'
+                            : 'text-[var(--pal-text)] hover:bg-[var(--pal-elevated)]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/15"
+                            style={{ backgroundColor: family.swatch }}
+                          />
+                          <span>{family.label}</span>
+                        </span>
+                        {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-            <div className="mx-2 border-t border-[var(--pal-border)]" />
-            <button
-              type="button"
-              onClick={() => { setOpen(false); onLogout?.(); }}
-              className={`flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[#e03131] dark:text-[#f87171] transition-colors ${isDark ? 'hover:bg-[#291126]' : 'hover:bg-red-50'}`}
-            >
-              <Power className="h-4 w-4" />
-              Log out
-            </button>
-          </div>
-        )}
+              <div className="mx-2.5 border-t border-[var(--pal-border)]" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { setOpen(false); onLogout?.(); }}
+                className={`flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium text-[#e03131] dark:text-[#f87171] transition-colors ${isDark ? 'hover:bg-[#291126]' : 'hover:bg-red-50'}`}
+              >
+                <Power className="h-4 w-4 shrink-0" />
+                Log out
+              </button>
+            </div>,
+            document.body
+          )}
       </div>
     </div>
   );
@@ -278,7 +322,7 @@ export function Sidebar({
 
   return (
     <aside
-      className={`${widthClasses} flex flex-col ${layoutClasses} overflow-y-auto`}
+      className={`${widthClasses} flex flex-col ${layoutClasses} overflow-y-auto overflow-x-hidden`}
     >
       <div className="border-b border-[var(--pal-sidebar-border)] px-4 py-3.5">
         <div
@@ -377,8 +421,8 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="border-t px-3 py-3 border-[var(--pal-sidebar-border)]">
-        <div className="mt-1 flex flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap text-[10px] text-[var(--pal-sidebar-muted)]">
+      <div className="border-t px-2 py-3 border-[var(--pal-sidebar-border)]">
+        <div className="mt-1 flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap text-[10px] text-[var(--pal-sidebar-muted)]">
           {currentUser?.isRoot ? (
             <button
               type="button"

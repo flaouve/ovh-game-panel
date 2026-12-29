@@ -1,5 +1,13 @@
 # 📋 Changelog
 
+## v1.14.2 — 2026-12-29
+
+Fixed sidebar user menu popup clipping on desktop and mobile.
+
+### 🐛 Fixed
+
+- **User menu popup clipping (`Sidebar.tsx`)** — rendered the 3-dot user menu via `createPortal(..., document.body)` with dynamic viewport-clamped `fixed` positioning, `Escape` focus return, and `overflow-x-hidden` on `<aside>` so icons, `THEME` heading, and menu items are never clipped by the sidebar scroll container.
+
 ## v1.14.1 — 2026-12-29
 
 Updated **SCP:SL** and **SCP:SL (EXILED)** image tags from `:1.0.0` to **`:1.1.0`** (`pal-game-images` commit `bed22f3`, full ANSI color output + `LocalAdmin` PTY ANSI support).
