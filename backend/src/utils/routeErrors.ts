@@ -10,6 +10,9 @@ export function getErrorStatusCode(error: unknown, fallback = 500): number {
 
 export function getPublicErrorMessage(error: unknown, fallbackMessage: string): string {
     const statusCode = getErrorStatusCode(error);
+    if (statusCode === 501 && error instanceof Error && (error as { publicMessage?: boolean }).publicMessage) {
+        return error.message;
+    }
     if (statusCode >= 500) return fallbackMessage;
     return error instanceof Error ? error.message : fallbackMessage;
 }

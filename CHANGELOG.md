@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## v1.14.4 — 2026-12-29
+
+Fixed File Manager listing (`"Failed to list files"`) for **named volumes** when the panel backend runs inside a container without direct host access to Docker/Podman volume mountpoints.
+
+### 🐛 Fixed
+
+- **Named volume file listing fallback (`backend/src/services/volumeFileListing.ts`, `fileExplorer.ts`)** — when `resolveServerMountHostDir` returns `null` for a `mode: 'volume'` mount, `listServerFiles` now lists the directory via a short-lived, read-only, network-isolated (`networkMode: 'none'`, `entrypoint: []`, `user: '0:0'`) one-shot container using argv-passed paths (no shell interpolation), NUL-delimited parsing, and proper `400`/`404` status mapping for symlinks, missing paths, and non-directories.
+- **Explicit `501` error messages (`backend/src/utils/routeErrors.ts`, `fileExplorer.ts`)** — allowed intentionally flagged `501` (`publicMessage: true`) errors through `getPublicErrorMessage` so unsupported host-path-only operations on inaccessible named volumes return a clear explanation instead of a generic error.
+
 ## v1.14.3 — 2026-12-29
 
 Bound dark-mode accent/text tokens dynamically to active theme family (fixing green accents inside Catppuccin Mocha), improved `Log/Console` button contrast, and widened the install modal to eliminate right-edge button clipping.
