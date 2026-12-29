@@ -1,6 +1,14 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { getConfig } from '../config.js';
+import {
+  buildManagedVolumeName,
+  ensureVolume,
+  inspectVolumeMountpoint,
+  removeVolume,
+} from './docker/volumes.js';
+import { logInfo } from './logger.js';
+import type { MountMode, NormalizedMount } from './mounts.js';
 
 const { gamepanelServersDir } = getConfig();
 
@@ -12,8 +20,11 @@ type ServerStoragePaths = {
 
 export type ServerMountPath = {
   key: string;
+  type?: 'volume' | 'bind';
+  volumeName?: string;
   hostPath: string;
   containerPath: string;
+  readOnly?: boolean;
 };
 
 export type ServerMountOwnership = {
@@ -81,23 +92,54 @@ async function chownRecursive(target: string, ownership: ServerMountOwnership): 
 
 export async function ensureServerMountDirs(
   storageKey: string | number,
-  mounts: Array<{ key: string; containerPath: string }>,
+  mounts: Array<{ key: string; containerPath: string; mode?: MountMode; hostPath?: string }>,
   ownership?: ServerMountOwnership
 ): Promise<ServerMountPath[]> {
   const id = assertValidServerId(storageKey, 'for mount creation');
-  const paths = getServerStoragePaths(id);
-  const rootResolved = path.resolve(paths.serverRoot);
-
-  await fs.mkdir(paths.serverRoot, { recursive: true });
-
   const resolved: ServerMountPath[] = [];
 
   for (const mount of mounts) {
-    const hostPath = getServerMountDir(id, mount.key);
-    const hostResolved = path.resolve(hostPath);
+    if (mount.mode === 'volume') {
+      const volumeName = buildManagedVolumeName(id, mount.key);
+      const vol = await ensureVolume({
+        name: volumeName,
+        labels: {
+          'gamepanel.managed': 'true',
+          'gamepanel.serverId': String(id),
+          'gamepanel.mountKey': mount.key,
+        },
+      });
 
-    if (!hostResolved.startsWith(rootResolved + path.sep)) {
-      throw new Error(`Refusing to create mount outside server root: ${hostResolved}`);
+      if (ownership && vol.created && vol.mountpoint) {
+        try {
+          await fs.access(vol.mountpoint);
+          await chownRecursive(vol.mountpoint, ownership);
+        } catch {
+          // Best-effort only: volume mountpoint may not be visible inside a containerized backend.
+        }
+      }
+
+      resolved.push({
+        key: mount.key,
+        type: 'volume',
+        volumeName,
+        hostPath: vol.mountpoint,
+        containerPath: mount.containerPath,
+      });
+      continue;
+    }
+
+    let hostResolved: string;
+    if (mount.hostPath) {
+      hostResolved = path.resolve(mount.hostPath);
+    } else {
+      const paths = getServerStoragePaths(id);
+      const rootResolved = path.resolve(paths.serverRoot);
+      hostResolved = path.resolve(getServerMountDir(id, mount.key));
+
+      if (!hostResolved.startsWith(rootResolved + path.sep)) {
+        throw new Error(`Refusing to create mount outside server root: ${hostResolved}`);
+      }
     }
 
     await fs.mkdir(hostResolved, { recursive: true });
@@ -107,12 +149,61 @@ export async function ensureServerMountDirs(
 
     resolved.push({
       key: mount.key,
+      type: 'bind',
       hostPath: hostResolved,
       containerPath: mount.containerPath,
     });
   }
 
   return resolved;
+}
+
+/** Resolves the host-accessible directory for a server mount, or null if a volume mountpoint is inaccessible. */
+export async function resolveServerMountHostDir(
+  serverId: number,
+  mount: Pick<NormalizedMount, 'key' | 'mode' | 'hostPath'>
+): Promise<string | null> {
+  const id = assertValidServerId(serverId, 'for mount resolution');
+
+  if (mount.mode === 'volume') {
+    const mountpoint = await inspectVolumeMountpoint(buildManagedVolumeName(id, mount.key));
+    if (!mountpoint) return null;
+
+    try {
+      await fs.access(mountpoint);
+      return mountpoint;
+    } catch {
+      return null;
+    }
+  }
+
+  return mount.hostPath
+    ? path.resolve(mount.hostPath)
+    : path.resolve(getServerMountDir(id, mount.key));
+}
+
+/** Removes managed storage (named volume or panel-managed bind directory) for a server mount, skipping custom host paths. */
+export async function removeServerMountStorage(
+  serverId: number,
+  mount: Pick<NormalizedMount, 'key' | 'mode' | 'hostPath'>
+): Promise<void> {
+  const id = assertValidServerId(serverId, 'for mount deletion');
+
+  if (mount.mode === 'volume') {
+    await removeVolume(buildManagedVolumeName(id, mount.key), { force: true });
+    return;
+  }
+
+  if (mount.hostPath) {
+    logInfo(
+      'STORAGE:MOUNT_DELETE',
+      'Skipping automatic deletion of custom hostPath bind mount',
+      { serverId: id, key: mount.key, hostPath: mount.hostPath }
+    );
+    return;
+  }
+
+  await removeServerMountDir(id, mount.key);
 }
 
 export async function removeServerDataDir(storageKey: string | number): Promise<void> {

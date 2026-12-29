@@ -114,6 +114,94 @@ describe('docker SELinux bind & socket security helpers', () => {
                 ['/var/run/docker.sock:/var/run/docker.sock', '/opt/s/1/data:/data:Z'],
             );
         });
+
+        it('builds named volume binds without SELinux relabeling', () => {
+            assert.deepEqual(
+                buildBinds(
+                    [
+                        {
+                            key: 'data',
+                            type: 'volume',
+                            volumeName: 'gp-s1-data',
+                            hostPath: '/var/lib/docker/volumes/gp-s1-data/_data',
+                            containerPath: '/data',
+                        },
+                    ],
+                    { selinuxEnabled: true, selinuxRelabel: 'private' },
+                ),
+                ['gp-s1-data:/data'],
+            );
+        });
+
+        it('builds read-only named volume binds without SELinux relabeling', () => {
+            assert.deepEqual(
+                buildBinds(
+                    [
+                        {
+                            key: 'data',
+                            type: 'volume',
+                            volumeName: 'gp-s1-data',
+                            hostPath: '/var/lib/docker/volumes/gp-s1-data/_data',
+                            containerPath: '/data',
+                            readOnly: true,
+                        },
+                    ],
+                    { selinuxEnabled: true, selinuxRelabel: 'shared' },
+                ),
+                ['gp-s1-data:/data:ro'],
+            );
+        });
+
+        it('builds explicit bind mounts with SELinux relabeling', () => {
+            assert.deepEqual(
+                buildBinds(
+                    [
+                        {
+                            key: 'data',
+                            type: 'bind',
+                            hostPath: '/srv/game/data',
+                            containerPath: '/data',
+                        },
+                    ],
+                    { selinuxEnabled: true, selinuxRelabel: 'shared' },
+                ),
+                ['/srv/game/data:/data:z'],
+            );
+        });
+
+        it('builds read-only explicit bind mounts with SELinux relabeling', () => {
+            assert.deepEqual(
+                buildBinds(
+                    [
+                        {
+                            key: 'data',
+                            type: 'bind',
+                            hostPath: '/srv/game/data',
+                            containerPath: '/data',
+                            readOnly: true,
+                        },
+                    ],
+                    { selinuxEnabled: true, selinuxRelabel: 'shared' },
+                ),
+                ['/srv/game/data:/data:ro,z'],
+            );
+        });
+
+        it('builds legacy mounts without type using SELinux relabeling', () => {
+            assert.deepEqual(
+                buildBinds(
+                    [
+                        {
+                            key: 'data',
+                            hostPath: '/srv/game/data',
+                            containerPath: '/data',
+                        },
+                    ],
+                    { selinuxEnabled: true, selinuxRelabel: 'private' },
+                ),
+                ['/srv/game/data:/data:Z'],
+            );
+        });
     });
 
     describe('buildSocketSecurityOpts', () => {

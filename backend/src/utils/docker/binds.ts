@@ -57,7 +57,15 @@ export function buildBinds(mounts: ServerMountPath[], options?: BindOptions): st
     const selinuxRelabel = options?.selinuxRelabel ?? 'shared';
 
     return mounts.map((mount) => {
-        const base = `${mount.hostPath}:${mount.containerPath}`;
+        if (mount.type === 'volume' && mount.volumeName) {
+            return mount.readOnly
+                ? `${mount.volumeName}:${mount.containerPath}:ro`
+                : `${mount.volumeName}:${mount.containerPath}`;
+        }
+
+        const base = mount.readOnly
+            ? `${mount.hostPath}:${mount.containerPath}:ro`
+            : `${mount.hostPath}:${mount.containerPath}`;
         return selinuxEnabled ? appendSelinuxLabel(base, selinuxRelabel) : base;
     });
 }
