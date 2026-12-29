@@ -698,11 +698,11 @@ export function GameServersDesktopTable({
                     <AppButton
                       disabled={!canReadLogs}
                       onClick={() => onAction(server.id, server.name, 'console')}
-                      className={`gp-btn-logs px-3 py-1 rounded text-sm transition-colors flex items-center gap-1 whitespace-nowrap ${
+                      className={`gp-btn-logs px-3 py-1 rounded-xl text-sm font-medium transition-colors flex items-center gap-1 whitespace-nowrap ${
                         canReadLogs
                           ? isDark
-                            ? 'bg-[var(--gp-ods-accent-primary)] text-white hover:bg-[var(--gp-ods-accent-secondary)]'
-                            : '!bg-[var(--gp-primary-700)] !text-white hover:!bg-[var(--gp-primary-600)]'
+                            ? 'bg-[var(--pal-primary)] !text-[var(--pal-primary-foreground)] hover:bg-[var(--pal-primary-hover)]'
+                            : '!bg-[var(--pal-primary)] !text-white hover:!bg-[var(--pal-primary-hover)]'
                           : 'bg-gray-800 text-gray-500 cursor-not-allowed'
                       }`}
                     >

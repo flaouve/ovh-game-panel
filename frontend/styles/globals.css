@@ -87,23 +87,23 @@
 .dark {
   --gp-global-gradient: var(--pal-gradient-bg);
   --background: var(--pal-bg);
-  --color-cyan-200: #a5f26d;
-  --color-cyan-300: #7ee04b;
-  --color-cyan-400: #63cf2f;
-  --color-cyan-500: #4da820;
-  --color-cyan-700: #2b6e19;
-  --color-cyan-950: #1f361b;
+  --color-cyan-200: var(--pal-accent-text);
+  --color-cyan-300: var(--pal-accent);
+  --color-cyan-400: var(--pal-primary);
+  --color-cyan-500: var(--pal-primary);
+  --color-cyan-700: var(--pal-primary-hover);
+  --color-cyan-950: var(--pal-accent-soft);
 
-  /* Dark-mode text tokens (crisp mint-white on forest charcoal) */
-  --gp-text-white: #eaf3e8;
-  --gp-text-gray-100: #eaf3e8;
-  --gp-text-gray-200: #d8e6d5;
-  --gp-text-gray-300: #bdd0ba;
-  --gp-text-gray-400: #98ad96;
-  --gp-text-gray-500: #748b72;
-  --gp-text-slate-200: #d8e6d5;
-  --gp-text-slate-300: #bdd0ba;
-  --gp-text-slate-400: #98ad96;
+  /* Dark-mode text tokens (adapt dynamically to active theme family) */
+  --gp-text-white: var(--pal-text);
+  --gp-text-gray-100: var(--pal-text);
+  --gp-text-gray-200: var(--pal-text);
+  --gp-text-gray-300: color-mix(in srgb, var(--pal-text) 82%, var(--pal-text-muted));
+  --gp-text-gray-400: var(--pal-text-muted);
+  --gp-text-gray-500: color-mix(in srgb, var(--pal-text-muted) 80%, transparent);
+  --gp-text-slate-200: var(--pal-text);
+  --gp-text-slate-300: color-mix(in srgb, var(--pal-text) 82%, var(--pal-text-muted));
+  --gp-text-slate-400: var(--pal-text-muted);
   --foreground: var(--pal-text);
   --card: var(--pal-card);
   --card-foreground: var(--pal-text);

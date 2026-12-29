@@ -176,7 +176,7 @@ function MountSection({ rows, setRows }: { rows: MountRow[]; setRows: (r: MountR
   const update = (i: number, field: keyof MountRow, value: string) =>
     setRows(rows.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)));
   const fieldCls =
-    'rounded-xl bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-3 py-2 font-mono focus:outline-none focus:border-[var(--pal-primary)] focus:ring-2 focus:ring-[var(--pal-primary)]/20 transition-colors';
+    'min-w-0 w-full rounded-xl bg-[var(--pal-input)] border border-[var(--pal-border)] text-[var(--pal-text)] text-xs px-3 py-2 font-mono focus:outline-none focus:border-[var(--pal-primary)] focus:ring-2 focus:ring-[var(--pal-primary)]/20 transition-colors';
   return (
     <div>
       <div className="flex items-center justify-end mb-2.5">
@@ -597,7 +597,7 @@ function ConfigModal({
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="pal-island pal-modal-pop w-full max-w-lg overflow-hidden rounded-3xl">
+      <div className="pal-island pal-modal-pop w-full max-w-xl overflow-hidden rounded-3xl">
        <div className="max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between px-6 py-5 border-b border-gray-200 dark:border-gray-700/50">
           <div>

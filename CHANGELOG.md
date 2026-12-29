@@ -1,5 +1,15 @@
 # 📋 Changelog
 
+## v1.14.3 — 2026-12-29
+
+Bound dark-mode accent/text tokens dynamically to active theme family (fixing green accents inside Catppuccin Mocha), improved `Log/Console` button contrast, and widened the install modal to eliminate right-edge button clipping.
+
+### 🐛 Fixed
+
+- **Dynamic dark-mode accent tokens (`globals.css`, `charts/theme.ts`)** — replaced hardcoded Pal green values in `.dark` (`--color-cyan-*`, `--gp-text-*`) and `ODS_CHART_THEME.cpu` / `progressCpu` with `var(--pal-*)` so console active tab, connection links, CPU bars, and badges accurately follow Catppuccin Mocha Mauve (`#cba6f7`) and any future theme family.
+- **`Log/Console` button contrast (`GameServersDesktopTable.tsx`)** — applied `!text-[var(--pal-primary-foreground)]` on `bg-[var(--pal-primary)]` so dark ink renders sharply on Catppuccin Mocha Mauve and Pal Dark lime.
+- **Install modal right-edge clipping (`InstallGameServer.tsx`)** — widened `ConfigModal` from `max-w-lg` to `max-w-xl` and added `min-w-0 w-full` on `MountSection` inputs so `Add volume` and `Add` controls never clip on the right edge.
+
 ## v1.14.2 — 2026-12-29
 
 Fixed sidebar user menu popup clipping on desktop and mobile.
