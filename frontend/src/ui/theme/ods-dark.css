@@ -72,7 +72,7 @@
     background: transparent;
     --ods-table-border-color: var(--pal-border);
     --ods-table-head-background-color: transparent;
-    --ods-table-striped-background-color: rgba(99, 207, 47, 0.03);
+    --ods-table-striped-background-color: color-mix(in srgb, var(--pal-primary) 3%, transparent);
   }
 
   .gp-app-table[data-ods='table'] th {
@@ -96,8 +96,33 @@
     color: var(--pal-text);
   }
 
-  .gp-app-table[data-ods='table'] tr:hover {
-    background: rgba(99, 207, 47, 0.07);
+  .gp-app-table[data-ods='table'] tbody tr {
+    transition: background-color 140ms ease;
+  }
+
+  .gp-app-table[data-ods='table'] tbody tr:hover {
+    background: transparent;
+  }
+
+  .gp-app-table[data-ods='table'] tbody tr:hover > td,
+  .gp-app-table[data-ods='table'] tbody tr:hover > th {
+    background: color-mix(in srgb, var(--pal-primary) 9%, transparent);
+  }
+
+  .gp-app-table[data-ods='table'] tbody tr:hover > td:first-child,
+  .gp-app-table[data-ods='table'] tbody tr:hover > th:first-child {
+    border-top-left-radius: 1rem;
+    border-bottom-left-radius: 1rem;
+  }
+
+  .gp-app-table[data-ods='table'] tbody tr:hover > td:last-child,
+  .gp-app-table[data-ods='table'] tbody tr:hover > th:last-child {
+    border-top-right-radius: 1rem;
+    border-bottom-right-radius: 1rem;
+  }
+
+  .gp-app-table[data-ods='table'] tbody tr.gp-add-server-row:hover > td {
+    background: transparent;
   }
 
   .gp-game-servers-table[data-ods='table'] tr.gp-add-server-row:hover {

@@ -81,8 +81,25 @@
     color: var(--pal-text);
   }
 
-  html:not(.dark) .gp-app-table[data-ods='table'] tr:hover {
-    background: rgba(77, 168, 32, 0.06);
+  html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover {
+    background: transparent;
+  }
+
+  html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > td,
+  html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > th {
+    background: color-mix(in srgb, var(--pal-primary) 7%, transparent);
+  }
+
+  html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > td:first-child,
+  html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > th:first-child {
+    border-top-left-radius: 1rem;
+    border-bottom-left-radius: 1rem;
+  }
+
+  html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > td:last-child,
+  html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > th:last-child {
+    border-top-right-radius: 1rem;
+    border-bottom-right-radius: 1rem;
   }
 
   /* ── Buttons ── */

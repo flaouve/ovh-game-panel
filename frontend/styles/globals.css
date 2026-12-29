@@ -653,11 +653,28 @@ html:not(.dark) .gp-app-table[data-ods='table'] tbody tr th {
 }
 html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:nth-child(even) td,
 html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:nth-child(even) th {
-  background: rgba(77, 168, 32, 0.025) !important;
+  background: color-mix(in srgb, var(--pal-primary) 3%, transparent) !important;
 }
-html:not(.dark) .gp-app-table[data-ods='table'] tr:hover {
-  background: rgba(77, 168, 32, 0.06) !important;
-  box-shadow: inset 3px 0 0 var(--pal-primary) !important;
+html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > td,
+html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > th {
+  background: color-mix(in srgb, var(--pal-primary) 7%, transparent) !important;
+}
+html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > td:first-child,
+html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > th:first-child {
+  border-top-left-radius: 1rem;
+  border-bottom-left-radius: 1rem;
+}
+html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > td:last-child,
+html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:hover > th:last-child {
+  border-top-right-radius: 1rem;
+  border-bottom-right-radius: 1rem;
+}
+html:not(.dark) .gp-app-table[data-ods='table'] tbody tr.gp-add-server-row:hover > td {
+  background: transparent !important;
 }
 html:not(.dark) .gp-app-table[data-ods='table'] tr.gp-add-server-row:hover {
   background: transparent !important;
@@ -1340,7 +1357,7 @@ html:not(.dark) :is(.gp-game-servers-table, .gp-game-servers-mobile, .gp-game-se
 }
 html:not(.dark) :is(.gp-game-servers-table, .gp-game-servers-mobile, .gp-game-servers-grid) .gp-status-badge[data-ods='button'].text-cyan-300 {
   background: var(--pal-accent-soft) !important;
-  border-color: rgba(77, 168, 32, 0.35) !important;
+  border-color: color-mix(in srgb, var(--pal-primary) 35%, transparent) !important;
   color: var(--pal-accent-text) !important;
 }
 html:not(.dark) :is(.gp-game-servers-table, .gp-game-servers-mobile, .gp-game-servers-grid) .gp-status-badge[data-ods='button'].text-orange-300 {

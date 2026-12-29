@@ -1,5 +1,13 @@
 # 📋 Changelog
 
+## v1.14.12 — 2026-12-29
+
+Fixed table row hover highlight to follow the active theme family color with rounded edges.
+
+### 🐛 Fixed
+
+- **Theme-aware rounded table hover (`ods-dark.css`, `ods-light.css`, `globals.css`)** — replaced hardcoded Pal green table hover tints (`rgba(99, 207, 47, 0.07)` / `rgba(77, 168, 32, 0.06)`) and badge border tint with dynamic `color-mix(in srgb, var(--pal-primary) ..., transparent)`, and added rounded (`1rem`) first/last cell corners on hover.
+
 ## v1.14.11 — 2026-12-29
 
 Fixed SELinux MCS label lockout (`Permission denied` even as `root`) caused by one-shot maintenance/file containers accessing shared named volumes without `label=disable`.
