@@ -136,18 +136,18 @@ export function UserEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dismissible={false} className="w-[94vw] sm:w-[86vw] lg:w-[68vw] xl:w-[62vw] max-h-[90vh] sm:max-w-[920px] xl:max-w-[980px] overflow-hidden border border-gray-700/80 bg-[#0f172a] p-0 text-white">
-        <div className="flex justify-end border-b border-gray-800 px-4 py-2">
+      <DialogContent dismissible={false} className="pal-island pal-modal-pop w-[94vw] sm:w-[86vw] lg:w-[68vw] xl:w-[62vw] max-h-[90vh] sm:max-w-[920px] xl:max-w-[980px] overflow-hidden rounded-3xl p-0 text-[var(--pal-text)]">
+        <div className="flex justify-end border-b border-[var(--pal-border)] px-4 py-2.5">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded p-1.5 text-gray-400 hover:bg-gray-700 hover:text-white transition-colors"
+            className="cursor-pointer rounded-xl p-1.5 text-[var(--pal-text-muted)] hover:bg-[var(--pal-elevated)] hover:text-[var(--pal-text)] transition-colors"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="max-h-[calc(90vh-44px)] overflow-y-auto hide-scrollbar modal-scrollbar-dark p-4 md:p-5">
+        <div className="max-h-[calc(90vh-48px)] overflow-y-auto hide-scrollbar p-4 md:p-6">
 
           {!selectedUser && <p className="pt-0 text-sm text-gray-400">No user selected.</p>}
           {selectedUser &&
@@ -160,10 +160,10 @@ export function UserEditDialog({
             ) : (
               <div className="space-y-5 pt-0">
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
-                  <section className="rounded-lg border border-gray-700 bg-[#1f2937] p-4">
+                  <section className="rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-elevated)]/55 p-4">
                     <h3 className="text-lg font-semibold text-white">User configuration</h3>
                     <div className="mt-3 space-y-4">
-                      <div className="inline-flex items-center gap-3 rounded-lg border border-gray-700 bg-[#111827] px-3 py-2 text-sm text-gray-200">
+                      <div className="inline-flex items-center gap-3 rounded-lg border border-[var(--pal-border)] bg-[var(--pal-card)] px-3 py-2 text-sm text-gray-200">
                         <AppToggle
                           ariaLabel="Account enabled"
                           checked={enabled}
@@ -181,7 +181,7 @@ export function UserEditDialog({
                           value={username}
                           onChange={(event) => setUsername(event.target.value)}
                           placeholder="Username"
-                          className="prevent-autofill w-full rounded border border-gray-700 bg-[#0f172a] px-3 py-2 text-sm text-white"
+                          className="prevent-autofill w-full rounded border border-[var(--pal-border)] bg-[var(--pal-card)] px-3 py-2 text-sm text-white"
                         />
                       </label>
 
@@ -200,7 +200,7 @@ export function UserEditDialog({
                               value={newPassword}
                               onChange={(event) => setNewPassword(event.target.value)}
                               placeholder="New password"
-                              className="prevent-autofill w-full rounded border border-gray-700 bg-[#0f172a] px-3 py-2 pr-10 text-sm text-white"
+                              className="prevent-autofill w-full rounded border border-[var(--pal-border)] bg-[var(--pal-card)] px-3 py-2 pr-10 text-sm text-white"
                             />
                             <button type="button" tabIndex={-1} onClick={() => setShowPassword(s => !s)}
                               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 transition-colors">
@@ -222,7 +222,7 @@ export function UserEditDialog({
                               value={newPasswordConfirm}
                               onChange={(event) => setNewPasswordConfirm(event.target.value)}
                               placeholder="Retype password"
-                              className="prevent-autofill w-full rounded border border-gray-700 bg-[#0f172a] px-3 py-2 pr-10 text-sm text-white"
+                              className="prevent-autofill w-full rounded border border-[var(--pal-border)] bg-[var(--pal-card)] px-3 py-2 pr-10 text-sm text-white"
                             />
                             <button type="button" tabIndex={-1} onClick={() => setShowPasswordConfirm(s => !s)}
                               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 transition-colors">
@@ -234,7 +234,7 @@ export function UserEditDialog({
                     </div>
                   </section>
 
-                  <section className="rounded-lg border border-gray-700 bg-[#1f2937] p-4">
+                  <section className="rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-elevated)]/55 p-4">
                     <h3 className="text-lg font-semibold text-white">Global Permissions</h3>
                     <div className="mt-3 space-y-2">
                       {GLOBAL_OPTIONS.filter((opt) => opt.value !== '*').map((opt) => {
@@ -253,7 +253,7 @@ export function UserEditDialog({
                             className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                               checked
                                 ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                : 'border-gray-700 bg-[#111827]'
+                                : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                             }`}
                           />
                         );
@@ -262,7 +262,7 @@ export function UserEditDialog({
                   </section>
                 </div>
 
-                <section className="rounded-lg border border-gray-700 bg-[#1f2937] p-4">
+                <section className="rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-elevated)]/55 p-4">
                   <h3 className="text-lg font-semibold text-white">Server access for this user</h3>
                   <p className="mt-1 text-sm text-gray-400">
                     Configure one server at a time with clear access status and actions
@@ -286,11 +286,11 @@ export function UserEditDialog({
                           label: server.name,
                           value: server.id,
                         }))}
-                        className="w-full rounded-lg border border-gray-700 bg-[#0b1220] px-3 py-2 text-sm text-white"
+                        className="w-full rounded-lg border border-[var(--pal-border)] bg-[var(--pal-input)] px-3 py-2 text-sm text-white"
                       />
                     </div>
 
-                    <div className="rounded-lg border border-gray-700/70 bg-[#111827] px-3 py-2">
+                    <div className="rounded-lg border border-[var(--pal-border)] bg-[var(--pal-elevated)]/45 px-3 py-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs text-gray-400">Current access</span>
                         <span
@@ -343,7 +343,7 @@ export function UserEditDialog({
                         const activeChip =
                           'gp-preset-active border-[var(--pal-primary)] bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)] ring-2 ring-[var(--pal-primary)]';
                         const idleChip =
-                          'border-gray-600 bg-[#111827] text-gray-300 hover:border-[var(--color-cyan-400)] hover:text-[var(--color-cyan-400)]';
+                          'border-[var(--pal-border)] bg-[var(--pal-card)] text-[var(--pal-text-muted)] hover:border-[var(--pal-accent)] hover:text-[var(--pal-accent-text)]';
                         return (
                           <div className="mt-2 flex flex-wrap gap-2">
                             <AppButton
@@ -406,7 +406,7 @@ export function UserEditDialog({
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
                                     ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                    : 'border-gray-700 bg-[#111827]'
+                                    : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                                 }`}
                               />
                             );
@@ -436,7 +436,7 @@ export function UserEditDialog({
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
                                     ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                    : 'border-gray-700 bg-[#111827]'
+                                    : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                                 }`}
                               />
                             );
@@ -466,7 +466,7 @@ export function UserEditDialog({
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
                                     ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                    : 'border-gray-700 bg-[#111827]'
+                                    : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                                 }`}
                               />
                             );
@@ -498,7 +498,7 @@ export function UserEditDialog({
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
                                     ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                    : 'border-gray-700 bg-[#111827]'
+                                    : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                                 }`}
                               />
                             );
@@ -528,7 +528,7 @@ export function UserEditDialog({
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
                                     ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                    : 'border-gray-700 bg-[#111827]'
+                                    : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                                 }`}
                               />
                             );
@@ -558,7 +558,7 @@ export function UserEditDialog({
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
                                     ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                    : 'border-gray-700 bg-[#111827]'
+                                    : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                                 }`}
                               />
                             );
@@ -588,7 +588,7 @@ export function UserEditDialog({
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
                                     ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                    : 'border-gray-700 bg-[#111827]'
+                                    : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                                 }`}
                               />
                             );
@@ -618,7 +618,7 @@ export function UserEditDialog({
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
                                     ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                    : 'border-gray-700 bg-[#111827]'
+                                    : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                                 }`}
                               />
                             );
@@ -648,7 +648,7 @@ export function UserEditDialog({
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
                                     ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                    : 'border-gray-700 bg-[#111827]'
+                                    : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                                 }`}
                               />
                             );
@@ -678,7 +678,7 @@ export function UserEditDialog({
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
                                     ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
-                                    : 'border-gray-700 bg-[#111827]'
+                                    : 'border-[var(--pal-border)] bg-[var(--pal-card)]'
                                 }`}
                               />
                             );

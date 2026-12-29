@@ -67,13 +67,13 @@ function metricBarColor(metric: 'cpu' | 'memory' | 'disk'): string {
 // Card surfaces are self-themed (light/dark). The action buttons keep the mobile's
 // exact classes + `gp-btn-*` markers and stay AppButton so the shared light-mode
 // colour overrides in globals.css (scoped to gp-game-servers-{table,mobile,grid}) apply.
-const CARD = 'border-gray-200 bg-white dark:border-gray-800 dark:bg-[#1f2937]';
-const TEXT_PRIMARY = 'text-gray-900 dark:text-white';
-const TEXT_SECONDARY = 'text-gray-600 dark:text-gray-300';
-const TEXT_TERTIARY = 'text-gray-500 dark:text-gray-400';
-const METRIC_BOX = 'border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800';
-const METRIC_DIVIDER = 'bg-gray-200 dark:bg-gray-700';
-const METRIC_VALUE = `${TEXT_PRIMARY} hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-[var(--color-cyan-400)]`;
+const CARD = 'border-[var(--pal-border)] bg-[var(--pal-card)] shadow-[var(--pal-shadow-card)]';
+const TEXT_PRIMARY = 'text-[var(--pal-text)]';
+const TEXT_SECONDARY = 'text-[var(--pal-text-muted)]';
+const TEXT_TERTIARY = 'text-[var(--pal-text-muted)]';
+const METRIC_BOX = 'border-[var(--pal-border)] bg-[var(--pal-elevated)]/70';
+const METRIC_DIVIDER = 'bg-[var(--pal-border)]';
+const METRIC_VALUE = `${TEXT_PRIMARY} hover:bg-[var(--pal-accent-soft)] hover:text-[var(--pal-accent-text)]`;
 const POWER_BASE = 'gp-btn-power flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-all border shadow-sm';
 const POWER_DISABLED = 'bg-gray-700 text-gray-500 border-gray-600 cursor-not-allowed';
 
@@ -124,15 +124,15 @@ export function GameServerCard({
 
   return (
     <div
-      className={`relative rounded-lg p-4 border ${CARD} ${
+      className={`relative flex h-full flex-col rounded-2xl border p-4 ${CARD} ${
         isGrid
-          ? 'transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--pal-accent)] hover:shadow-[0_12px_30px_-14px_rgba(2,6,23,0.85)] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
+          ? 'pal-card-lift'
           : ''
       }`}
       role="listitem"
     >
-      <div className="flex items-start justify-between mb-3">
-        <div className={`min-w-0 flex-1 ${editingId === server.id ? '' : 'pr-32'}`}>
+      <div className="mb-3 flex items-start justify-between gap-2.5">
+        <div className="min-w-0 flex-1">
           {editingId === server.id ? (
             <div className="flex items-center gap-2">
               <input
@@ -204,7 +204,7 @@ export function GameServerCard({
                 <button
                   type="button"
                   onClick={() => openConnectionModal(server)}
-                  className="rounded px-2 py-1 text-xs font-mono text-cyan-600 dark:text-cyan-400 transition-colors hover:bg-gray-100 dark:hover:bg-white/5 hover:text-[var(--color-cyan-400)]"
+                  className="rounded px-2 py-1 text-xs font-mono text-[var(--pal-accent-text)] transition-colors hover:bg-[var(--pal-accent-soft)]"
                   title="Open ports list"
                 >
                   {PUBLIC_CONNECTION_HOST}:{server.port}
@@ -236,7 +236,7 @@ export function GameServerCard({
                   ? 'Open history logs'
                   : 'Missing permission: container.logs.read'
             }
-            className={`gp-status-badge absolute right-4 top-4 inline-flex w-28 items-center justify-center rounded-full border px-2 py-1 text-center text-sm font-semibold leading-none tracking-[0.04em] [text-indent:0.04em] whitespace-nowrap transition-colors ${statusClassName} ${
+            className={`gp-status-badge inline-flex shrink-0 items-center justify-center rounded-full border px-2.5 py-1 text-center text-xs font-semibold leading-none tracking-[0.03em] whitespace-nowrap transition-colors ${statusClassName} ${
               canReadLogs ? 'hover:brightness-110' : 'opacity-60 cursor-not-allowed'
             }`}
           >
@@ -364,7 +364,8 @@ export function GameServerCard({
         </>
       ))}
 
-      <div className="flex gap-2 mb-3">
+      <div className="mt-auto pt-1">
+      <div className="flex gap-2 mb-2">
         {isUpLike ? (
           <AppButton
             disabled={!canTriggerPowerAction}
@@ -464,12 +465,14 @@ export function GameServerCard({
           disabled={!canDeleteServer}
           onClick={() => onConfirmAction(server.id, server.name, 'delete')}
           aria-label="Delete server"
-          className={`gp-btn-delete px-4 py-2 rounded text-sm transition-colors ${
+          className={`gp-btn-delete w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-sm transition-colors ${
             canDeleteServer ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-gray-700 text-gray-500 cursor-not-allowed'
           }`}
         >
           <Trash2 className="w-4 h-4" />
+          <span className="text-xs font-medium">Delete</span>
         </AppButton>
+      </div>
       </div>
     </div>
   );

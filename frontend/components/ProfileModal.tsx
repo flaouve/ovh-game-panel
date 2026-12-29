@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Camera, Globe, Trash2, Upload, X, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { apiClient } from '../utils/api';
 import {
@@ -104,9 +105,9 @@ export function ProfileModal({
 
   const hasAvatar = Boolean(currentUser?.avatarUrl);
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[3px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -117,7 +118,7 @@ export function ProfileModal({
         aria-modal="true"
         aria-labelledby="pal-profile-modal-title"
         tabIndex={-1}
-        className="pal-modal-pop w-full max-w-md overflow-hidden rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-card)] shadow-[var(--pal-shadow-modal)] focus:outline-none"
+        className="pal-island pal-modal-pop w-full max-w-md overflow-hidden rounded-3xl focus:outline-none"
       >
         <div className="flex items-center justify-between border-b border-[var(--pal-border)] px-6 py-4">
           <div className="flex items-center gap-2.5">
@@ -252,6 +253,7 @@ export function ProfileModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

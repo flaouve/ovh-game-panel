@@ -529,7 +529,7 @@ function ConfigModal({
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="bg-white dark:bg-gradient-to-br dark:from-[#1f2937] dark:to-[#111827] border border-gray-200 dark:border-gray-700/50 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div className="pal-island pal-modal-pop w-full max-w-lg overflow-hidden rounded-3xl">
        <div className="max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between px-6 py-5 border-b border-gray-200 dark:border-gray-700/50">
           <div>

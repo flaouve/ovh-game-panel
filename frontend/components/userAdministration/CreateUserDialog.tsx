@@ -38,18 +38,18 @@ export function CreateUserDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[94vw] sm:w-full max-h-[90vh] sm:max-w-[420px] overflow-hidden border border-gray-700/80 bg-[#0f172a] p-0 text-white">
-        <div className="max-h-[90vh] overflow-y-auto hide-scrollbar modal-scrollbar-dark p-6 md:p-7">
-          <DialogHeader className="border-b border-gray-800 pb-5 pr-8">
-            <DialogTitle className="text-xl text-white">Create user</DialogTitle>
-            <DialogDescription className="leading-relaxed text-gray-400">
+      <DialogContent className="pal-island pal-modal-pop w-[94vw] sm:w-full max-h-[90vh] sm:max-w-[440px] overflow-hidden rounded-3xl p-0 text-[var(--pal-text)]">
+        <div className="max-h-[90vh] overflow-y-auto hide-scrollbar p-6 md:p-7">
+          <DialogHeader className="border-b border-[var(--pal-border)] pb-5 pr-8">
+            <DialogTitle className="text-xl font-bold text-[var(--pal-text)]">Create user</DialogTitle>
+            <DialogDescription className="leading-relaxed text-[var(--pal-text-muted)]">
               Create the account directly from the panel. The user is enabled immediately.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-5 pt-6">
             {userLimitReached && (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+              <div className="rounded-xl border border-[var(--pal-carrot)]/40 bg-[var(--pal-carrot-soft)] px-3.5 py-2.5 text-xs text-[var(--pal-carrot)]">
                 Limit reached: maximum {MAX_USERS} users.
               </div>
             )}
@@ -61,7 +61,7 @@ export function CreateUserDialog({
                 placeholder="Username"
                 name="new-user-username"
                 autoComplete="off"
-                className="prevent-autofill w-full rounded border border-gray-700 bg-[#1f2937] px-3 py-2 text-sm text-white focus:border-[var(--color-cyan-400)] focus:outline-none"
+                className="prevent-autofill w-full rounded-xl border border-[var(--pal-border)] bg-[var(--pal-input)] px-3.5 py-2.5 text-sm text-[var(--pal-text)] focus:border-[var(--pal-primary)] focus:outline-none"
               />
               <div className="relative">
                 <AppInput
@@ -73,11 +73,15 @@ export function CreateUserDialog({
                   autoComplete="new-password"
                   data-lpignore="true"
                   data-1p-ignore="true"
-                  className="prevent-autofill w-full rounded border border-gray-700 bg-[#1f2937] px-3 py-2 pr-10 text-sm text-white focus:border-[var(--color-cyan-400)] focus:outline-none"
+                  className="prevent-autofill w-full rounded-xl border border-[var(--pal-border)] bg-[var(--pal-input)] px-3.5 py-2.5 pr-10 text-sm text-[var(--pal-text)] focus:border-[var(--pal-primary)] focus:outline-none"
                 />
-                <button type="button" tabIndex={-1} onClick={() => setShowPassword(s => !s)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 transition-colors">
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--pal-text-muted)] transition-colors hover:text-[var(--pal-text)]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               <div className="relative">
@@ -90,28 +94,33 @@ export function CreateUserDialog({
                   autoComplete="new-password"
                   data-lpignore="true"
                   data-1p-ignore="true"
-                  className="prevent-autofill w-full rounded border border-gray-700 bg-[#1f2937] px-3 py-2 pr-10 text-sm text-white focus:border-[var(--color-cyan-400)] focus:outline-none"
+                  className="prevent-autofill w-full rounded-xl border border-[var(--pal-border)] bg-[var(--pal-input)] px-3.5 py-2.5 pr-10 text-sm text-[var(--pal-text)] focus:border-[var(--pal-primary)] focus:outline-none"
                 />
-                <button type="button" tabIndex={-1} onClick={() => setShowPasswordConfirm(s => !s)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-200 transition-colors">
-                  {showPasswordConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowPasswordConfirm((s) => !s)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--pal-text-muted)] transition-colors hover:text-[var(--pal-text)]"
+                >
+                  {showPasswordConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+              <div className="flex items-start gap-2 rounded-xl border border-red-400/40 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300">
                 <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
-            <div className="flex flex-col-reverse gap-2 border-t border-gray-800 pt-4 sm:flex-row">
+            <div className="flex flex-col-reverse gap-2.5 border-t border-[var(--pal-border)] pt-4 sm:flex-row">
               <AppButton
                 type="button"
+                tone="neutral"
                 onClick={() => onOpenChange(false)}
                 disabled={createLoading}
-                className="flex-1 rounded bg-gray-700 px-4 py-2 text-sm text-white hover:bg-gray-600 disabled:opacity-60"
+                className="flex-1 rounded-xl px-4 py-2.5 text-sm disabled:opacity-60"
               >
                 Cancel
               </AppButton>
@@ -120,7 +129,7 @@ export function CreateUserDialog({
                 tone="primary"
                 onClick={onCreateUser}
                 disabled={createLoading || userLimitReached}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded px-4 py-2 text-sm font-medium disabled:opacity-60"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
               >
                 <Plus className="h-4 w-4" />
                 {createLoading ? 'Creating...' : 'Create user'}

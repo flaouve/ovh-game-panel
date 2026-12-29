@@ -1,5 +1,16 @@
 # 📋 Changelog
 
+## v1.10.2 — 2026-12-29
+
+Fixed modal portaling inside the floating sidebar, aligned game server grid cards, and themed provider choice, install, and user dialogs to the Pal floating-island palette.
+
+### 🐛 Fixed
+
+- **`ProfileModal` positioning (`Sidebar` backdrop-filter containing block)** — rendered `ProfileModal` (and `ProviderChoiceModal`) via `createPortal(..., document.body)` so they always center cleanly in the viewport instead of being trapped inside the floating sidebar dock.
+- **`ProviderChoiceModal` & `InstallGameServer` styling** — migrated provider selection and LinuxGSM/OVHcloud install config dialogs to Pal floating-island light/dark surfaces with crisp hover states.
+- **`GameServerCard` & `GameServersGrid` alignment** — replaced absolute status badge overlap with a flex header row, made cards equal-height (`flex h-full flex-col`) with `mt-auto` aligned action buttons, and updated colors to Pal tokens.
+- **`CreateUserDialog` & `UserEditDialog` theming** — replaced legacy hardcoded dark-navy colors (`#0f172a`, `#1f2937`, `#111827`, `#0b1220`) with cohesive Pal light/dark island styling.
+
 ## v1.10.1 — 2026-12-29
 
 Floating islands ("uçan adacıklar") UI layout refinement preserving the Pal botanical light & dark color system.
