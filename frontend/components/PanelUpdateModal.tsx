@@ -42,7 +42,7 @@ function ReleaseNotesBlock({ release, isDark, heading }: { release: ReleaseNotes
               href={safeReleaseUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-auto text-[11px] text-[#157EEA] hover:underline"
+              className="ml-auto text-[11px] text-[var(--pal-accent-text)] hover:underline"
             >
               View on GitHub
             </a>
@@ -106,8 +106,8 @@ export function PanelUpdateModal({ isOpen, onClose, updateInfo }: PanelUpdateMod
           }`}
         >
           <div className="flex items-center gap-3">
-            <div className={`rounded-full p-2 ${isDark ? 'bg-[#0050D7]/20' : 'bg-blue-50'}`}>
-              <ArrowUpCircle className="h-5 w-5 text-[#157EEA]" />
+            <div className="rounded-full p-2 bg-[var(--pal-accent-soft)]">
+              <ArrowUpCircle className="h-5 w-5 text-[var(--pal-accent-text)]" />
             </div>
             <div>
               <AppModalTitle className={`text-base font-semibold ${isDark ? 'text-white' : 'text-[#0f172a]'}`}>
@@ -227,12 +227,12 @@ export function PanelUpdateModal({ isOpen, onClose, updateInfo }: PanelUpdateMod
                       v{updateInfo.currentVersion}
                     </p>
                   </div>
-                  <ArrowUpCircle className="h-5 w-5 text-[#157EEA]" />
+                  <ArrowUpCircle className="h-5 w-5 text-[var(--pal-accent-text)]" />
                   <div className="space-y-0.5 text-right">
                     <p className={`text-xs font-medium uppercase tracking-wide ${isDark ? 'text-slate-500' : 'text-[#94a3b8]'}`}>
                       Latest version
                     </p>
-                    <p className="text-sm font-semibold text-[#157EEA]">
+                    <p className="text-sm font-semibold text-[var(--pal-accent-text)]">
                       v{updateInfo.latestVersion}
                     </p>
                   </div>

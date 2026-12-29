@@ -126,7 +126,7 @@ export function GameServerCard({
     <div
       className={`relative rounded-lg p-4 border ${CARD} ${
         isGrid
-          ? 'transition-all duration-150 hover:-translate-y-0.5 hover:border-[#157EEA]/60 hover:shadow-[0_12px_30px_-14px_rgba(2,6,23,0.85)] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
+          ? 'transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--pal-accent)] hover:shadow-[0_12px_30px_-14px_rgba(2,6,23,0.85)] motion-reduce:transition-none motion-reduce:hover:translate-y-0'
           : ''
       }`}
       role="listitem"
@@ -144,7 +144,7 @@ export function GameServerCard({
                   if (event.key === 'Escape') handleCancelEdit();
                 }}
                 spellCheck={false}
-                className="flex-1 rounded px-2 py-1 text-sm border bg-white text-gray-900 border-gray-300 dark:bg-gray-900 dark:text-white dark:border-gray-700 focus:outline-none focus:border-[#0050D5]"
+                className="flex-1 rounded px-2 py-1 text-sm border bg-white text-gray-900 border-gray-300 dark:bg-gray-900 dark:text-white dark:border-gray-700 focus:outline-none focus:border-[var(--pal-accent)]"
                 autoFocus
               />
               <button
@@ -451,7 +451,7 @@ export function GameServerCard({
           disabled={!canReadLogs}
           onClick={() => onAction(server.id, server.name, 'console')}
           className={`gp-btn-console-mobile flex items-center justify-center gap-1 py-2 rounded text-sm transition-colors whitespace-nowrap ${
-            canReadLogs ? 'bg-[#0050D7] hover:bg-[#157EEA] hover:text-white text-white' : 'bg-gray-800 text-gray-500 cursor-not-allowed'
+            canReadLogs ? 'bg-[var(--pal-primary)] hover:bg-[var(--pal-primary-hover)] text-[var(--pal-primary-foreground)]' : 'bg-gray-800 text-gray-500 cursor-not-allowed'
           }`}
         >
           <Terminal className="w-4 h-4" />

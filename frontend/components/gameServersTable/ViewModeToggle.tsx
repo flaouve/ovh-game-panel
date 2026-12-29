@@ -27,7 +27,7 @@ export function ViewModeToggle({ value, onChange }: ViewModeToggleProps) {
             title={label}
             className={`inline-flex h-8 w-9 items-center justify-center rounded-md transition-colors ${
               active
-                ? 'bg-[#0050D7]/15 text-[var(--color-cyan-400)]'
+                ? 'bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)]'
                 : 'text-gray-400 hover:text-gray-200'
             }`}
           >

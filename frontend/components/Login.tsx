@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Lock, User, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, Lock, User, AlertCircle, Moon, Sun } from 'lucide-react';
 import { apiClient } from '../utils/api';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface LoginProps {
   onLogin: () => void;
 }
 
 export function Login({ onLogin }: LoginProps) {
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -57,58 +60,101 @@ export function Login({ onLogin }: LoginProps) {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: 'linear-gradient(135deg, #000e9c 0%, #002dbe 100%)' }}
+      className="relative flex min-h-screen items-center justify-center px-4 py-10 transition-colors"
+      style={{ background: 'var(--pal-gradient-bg)' }}
     >
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        className="absolute right-5 top-5 inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors"
+        style={{
+          background: 'var(--pal-card)',
+          borderColor: 'var(--pal-border)',
+          color: 'var(--pal-text-muted)',
+        }}
+      >
+        {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </button>
+
       <div className="w-full max-w-md">
-        <div className="mb-8 flex flex-col items-center gap-3">
-          <div className="flex items-center gap-3">
+        <div className="mb-7 flex flex-col items-center gap-3 text-center">
+          <div className="flex flex-col items-center gap-2.5">
             <img
               src="/pal-mascot.png"
               alt="Pal Game Panel"
-              className="h-16 w-auto object-contain drop-shadow-lg select-none"
+              className="h-24 w-auto select-none object-contain drop-shadow-md"
               draggable={false}
             />
-            <div className="flex flex-col leading-tight">
-              <span className="text-2xl font-bold tracking-tight text-white">
+            <div className="flex flex-col items-center leading-tight">
+              <span
+                className="text-2xl font-bold tracking-tight"
+                style={{ color: 'var(--pal-text)' }}
+              >
                 Pal Game Panel
               </span>
-              <span className="text-xs font-medium uppercase tracking-widest text-white/60">
-                by Pal Labs
+              <span
+                className="mt-0.5 text-xs font-medium"
+                style={{ color: 'var(--pal-text-muted)' }}
+              >
+                Sign in to manage your game servers
               </span>
             </div>
           </div>
-          <p className="text-sm" style={{ color: 'rgba(255,255,255,0.65)' }}>
-            Sign in to manage your game servers
-          </p>
         </div>
 
         <div
-          className="overflow-hidden rounded-2xl shadow-2xl"
-          style={{ border: '1px solid rgba(255,255,255,0.08)' }}
+          className="overflow-hidden rounded-2xl border"
+          style={{
+            background: 'var(--pal-card)',
+            borderColor: 'var(--pal-border)',
+            boxShadow: 'var(--pal-shadow-card)',
+          }}
         >
-          <div className="bg-white px-8 py-8">
+          <div className="px-7 py-7 sm:px-8 sm:py-8">
             <form onSubmit={handleCredentialsSubmit} className="space-y-5">
               {showError && (
                 <div
-                  className="flex items-start gap-3 rounded-lg p-3"
-                  style={{ background: '#fff5f5', border: '1px solid #fecaca' }}
+                  role="alert"
+                  className="flex items-start gap-3 rounded-xl border p-3"
+                  style={{
+                    background: isDark ? 'rgba(201, 42, 42, 0.14)' : '#fef2f2',
+                    borderColor: isDark ? 'rgba(248, 113, 113, 0.35)' : '#fecaca',
+                  }}
                 >
-                  <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0" style={{ color: '#ef4444' }} />
+                  <AlertCircle
+                    className="mt-0.5 h-5 w-5 flex-shrink-0"
+                    style={{ color: isDark ? '#f87171' : '#dc2626' }}
+                  />
                   <div>
-                    <p className="text-sm font-semibold" style={{ color: '#991b1b' }}>{errorTitle}</p>
-                    <p className="mt-0.5 text-sm" style={{ color: '#b91c1c' }}>{errorMessage}</p>
+                    <p
+                      className="text-sm font-semibold"
+                      style={{ color: isDark ? '#fecaca' : '#991b1b' }}
+                    >
+                      {errorTitle}
+                    </p>
+                    <p
+                      className="mt-0.5 text-sm"
+                      style={{ color: isDark ? '#fca5a5' : '#b91c1c' }}
+                    >
+                      {errorMessage}
+                    </p>
                   </div>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <label htmlFor="username" className="block text-sm font-medium" style={{ color: '#1e293b' }}>
+                <label
+                  htmlFor="username"
+                  className="block text-sm font-medium"
+                  style={{ color: 'var(--pal-text)' }}
+                >
                   Username
                 </label>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                    <User className="h-4 w-4" style={{ color: '#94a3b8' }} />
+                    <User className="h-4 w-4" style={{ color: 'var(--pal-text-muted)' }} />
                   </div>
                   <input
                     id="username"
@@ -117,33 +163,27 @@ export function Login({ onLogin }: LoginProps) {
                     onChange={handleUsernameChange}
                     placeholder="Enter your username"
                     autoComplete="username"
-                    className="w-full rounded-lg py-2.5 pl-9 pr-4 text-sm transition-all focus:outline-none"
+                    className="w-full rounded-xl border py-2.5 pl-9 pr-4 text-sm transition-colors focus:outline-none focus:ring-2"
                     style={{
-                      background: showError ? '#fff5f5' : '#f8fafc',
-                      border: `1px solid ${showError ? '#fca5a5' : '#cbd5e1'}`,
-                      color: '#0f172a',
-                    }}
-                    onFocus={(e) => {
-                      e.currentTarget.style.borderColor = showError ? '#f87171' : '#0050d7';
-                      e.currentTarget.style.boxShadow = showError
-                        ? '0 0 0 3px rgba(239,68,68,0.12)'
-                        : '0 0 0 3px rgba(0,80,215,0.12)';
-                    }}
-                    onBlur={(e) => {
-                      e.currentTarget.style.borderColor = showError ? '#fca5a5' : '#cbd5e1';
-                      e.currentTarget.style.boxShadow = 'none';
+                      background: 'var(--pal-input)',
+                      borderColor: showError ? 'var(--pal-danger)' : 'var(--pal-border)',
+                      color: 'var(--pal-text)',
                     }}
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="password" className="block text-sm font-medium" style={{ color: '#1e293b' }}>
+                <label
+                  htmlFor="password"
+                  className="block text-sm font-medium"
+                  style={{ color: 'var(--pal-text)' }}
+                >
                   Password
                 </label>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                    <Lock className="h-4 w-4" style={{ color: '#94a3b8' }} />
+                    <Lock className="h-4 w-4" style={{ color: 'var(--pal-text-muted)' }} />
                   </div>
                   <input
                     id="password"
@@ -152,21 +192,11 @@ export function Login({ onLogin }: LoginProps) {
                     onChange={handlePasswordChange}
                     placeholder="Enter your password"
                     autoComplete="current-password"
-                    className="w-full rounded-lg py-2.5 pl-9 pr-10 text-sm transition-all focus:outline-none"
+                    className="w-full rounded-xl border py-2.5 pl-9 pr-10 text-sm transition-colors focus:outline-none focus:ring-2"
                     style={{
-                      background: showError ? '#fff5f5' : '#f8fafc',
-                      border: `1px solid ${showError ? '#fca5a5' : '#cbd5e1'}`,
-                      color: '#0f172a',
-                    }}
-                    onFocus={(e) => {
-                      e.currentTarget.style.borderColor = showError ? '#f87171' : '#0050d7';
-                      e.currentTarget.style.boxShadow = showError
-                        ? '0 0 0 3px rgba(239,68,68,0.12)'
-                        : '0 0 0 3px rgba(0,80,215,0.12)';
-                    }}
-                    onBlur={(e) => {
-                      e.currentTarget.style.borderColor = showError ? '#fca5a5' : '#cbd5e1';
-                      e.currentTarget.style.boxShadow = 'none';
+                      background: 'var(--pal-input)',
+                      borderColor: showError ? 'var(--pal-danger)' : 'var(--pal-border)',
+                      color: 'var(--pal-text)',
                     }}
                   />
                   <button
@@ -174,9 +204,7 @@ export function Login({ onLogin }: LoginProps) {
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     className="absolute inset-y-0 right-0 flex items-center pr-3 transition-colors"
-                    style={{ color: '#94a3b8', background: 'transparent', border: 'none' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = '#0050d7')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
+                    style={{ color: 'var(--pal-text-muted)', background: 'transparent', border: 'none' }}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -186,28 +214,21 @@ export function Login({ onLogin }: LoginProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-2 w-full rounded-lg py-2.5 text-sm font-semibold transition-all"
+                className="mt-2 w-full rounded-xl py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                 style={{
-                  background: loading ? '#94a3b8' : 'linear-gradient(135deg, #003cbd 0%, #0050d7 100%)',
-                  cursor: loading ? 'not-allowed' : 'pointer',
+                  background: 'var(--pal-primary)',
+                  color: 'var(--pal-primary-foreground)',
                   border: 'none',
-                  boxShadow: loading ? 'none' : '0 2px 8px rgba(0,80,215,0.30)',
-                  color: '#ffffff',
-                }}
-                onMouseEnter={(e) => {
-                  if (!loading) e.currentTarget.style.background = 'linear-gradient(135deg, #002fa3 0%, #003cbd 100%)';
-                }}
-                onMouseLeave={(e) => {
-                  if (!loading) e.currentTarget.style.background = 'linear-gradient(135deg, #003cbd 0%, #0050d7 100%)';
+                  cursor: loading ? 'not-allowed' : 'pointer',
                 }}
               >
-                {loading ? 'Signing in…' : 'Sign In'}
+                {loading ? 'Signing in…' : 'Sign in'}
               </button>
             </form>
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>
+        <p className="mt-6 text-center text-xs" style={{ color: 'var(--pal-text-muted)' }}>
           © 2026 Pal Labs (Deniz). Forked from OVHcloud Game Panel (Apache 2.0).
         </p>
       </div>

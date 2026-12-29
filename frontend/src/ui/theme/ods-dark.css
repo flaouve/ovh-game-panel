@@ -3,50 +3,50 @@
     --gp-primary-100: var(--color-cyan-400);
     --gp-primary-200: var(--color-cyan-400);
     --gp-primary-300: var(--color-cyan-400);
-    --gp-tab-active-text: #031126;
-    --gp-primary-400: #157eea;
-    --gp-primary-500: #0050d7;
-    --gp-primary-600: #002dbe;
-    --gp-primary-700: #000e9c;
-    --gp-ods-accent-primary: var(--gp-primary-500);
-    --gp-ods-accent-secondary: var(--gp-primary-400);
+    --gp-tab-active-text: #0c1a0a;
+    --gp-primary-400: #7ee04b;
+    --gp-primary-500: #4da820;
+    --gp-primary-600: #2b6e19;
+    --gp-primary-700: #225813;
+    --gp-ods-accent-primary: var(--pal-primary);
+    --gp-ods-accent-secondary: var(--pal-primary-hover);
   }
 
   html,
   body,
   .dark {
-    --ods-theme-background-color: #0f172a;
-    --ods-theme-backdrop-background-color: #020617;
+    --ods-theme-background-color: var(--pal-bg);
+    --ods-theme-backdrop-background-color: #050906;
     --ods-theme-backdrop-opacity: 0.78;
-    --ods-theme-heading-text-color: #e6edf7;
+    --ods-theme-heading-text-color: var(--pal-text);
     --ods-theme-overlay-z-index: 120;
-    --ods-theme-text-color: #cbd5e1;
-    --ods-theme-border-color-disabled: #1f2937;
-    --ods-theme-border-color-readonly: #1f2937;
+    --ods-theme-text-color: var(--pal-text-muted);
+    --ods-theme-border-color-disabled: #233024;
+    --ods-theme-border-color-readonly: #233024;
     --ods-theme-border-color-selected: var(--gp-ods-accent-primary);
     --ods-theme-input-background-color-checked: var(--gp-ods-accent-primary);
     --ods-theme-input-background-color-checked-hover: var(--gp-ods-accent-secondary);
-    --ods-theme-input-border-color: #334155;
-    --ods-theme-input-border-color-hover: #475569;
+    --ods-theme-input-border-color: var(--pal-border);
+    --ods-theme-input-border-color-hover: var(--pal-border-strong);
     --ods-theme-input-border-color-checked: var(--gp-ods-accent-primary);
     --ods-theme-input-border-color-checked-hover: var(--gp-ods-accent-secondary);
-    --ods-theme-input-option-background-color-hover: #1e293b;
-    --ods-theme-input-option-background-color-selected: color-mix(in srgb, var(--color-cyan-400) 16%, transparent);
-    --ods-theme-input-option-background-color-selected-hover: color-mix(in srgb, var(--color-cyan-400) 24%, transparent);
-    --ods-theme-input-placeholder-text-color: #94a3b8;
-    --ods-theme-input-text-color: #e6edf7;
-    --ods-theme-input-text-color-checked: #0f172a;
-    --ods-theme-split-border-color: #334155;
+    --ods-theme-input-option-background-color-hover: var(--pal-elevated);
+    --ods-theme-input-option-background-color-selected: color-mix(in srgb, var(--pal-primary) 16%, transparent);
+    --ods-theme-input-option-background-color-selected-hover: color-mix(in srgb, var(--pal-primary) 24%, transparent);
+    --ods-theme-input-placeholder-text-color: #778e76;
+    --ods-theme-input-text-color: var(--pal-text);
+    --ods-theme-input-text-color-checked: var(--pal-primary-foreground);
+    --ods-theme-split-border-color: var(--pal-border);
     --ods-theme-anchor-text-color: var(--gp-ods-accent-primary);
-    --ods-theme-anchor-text-color-hover: var(--gp-primary-600);
-    --ods-color-form-element-background-default: #111827;
-    --ods-color-form-element-background-hover-default: #111827;
-    --ods-color-form-element-background-focus-default: #111827;
-    --ods-color-form-element-border-default: #334155;
-    --ods-color-form-element-border-hover-default: #475569;
+    --ods-theme-anchor-text-color-hover: var(--gp-ods-accent-secondary);
+    --ods-color-form-element-background-default: var(--pal-input);
+    --ods-color-form-element-background-hover-default: var(--pal-input);
+    --ods-color-form-element-background-focus-default: var(--pal-input);
+    --ods-color-form-element-border-default: var(--pal-border);
+    --ods-color-form-element-border-hover-default: var(--pal-border-strong);
     --ods-color-form-element-border-focus-default: var(--gp-ods-accent-primary);
-    --ods-color-form-element-text-default: #e6edf7;
-    --ods-color-form-element-text-placeholder-default: #94a3b8;
+    --ods-color-form-element-text-default: var(--pal-text);
+    --ods-color-form-element-text-placeholder-default: #778e76;
     --ods-theme-outline-color: var(--gp-ods-accent-primary);
   }
 }
@@ -54,50 +54,50 @@
 @layer components {
 
   /* ── Surface utility classes ── */
-  .bg-gp-surface-base     { background-color: #080e1c; }
-  .bg-gp-surface-card     { background-color: #0f1a2e; }
-  .bg-gp-surface-elevated { background-color: #162035; }
-  .bg-gp-surface-input    { background-color: #0c1525; }
-  .bg-gp-surface-overlay  { background-color: #050c1a; }
+  .bg-gp-surface-base     { background-color: var(--pal-bg); }
+  .bg-gp-surface-card     { background-color: var(--pal-card); }
+  .bg-gp-surface-elevated { background-color: var(--pal-elevated); }
+  .bg-gp-surface-input    { background-color: var(--pal-input); }
+  .bg-gp-surface-overlay  { background-color: var(--pal-overlay); }
 
   .gp-app-card[data-ods='card'] {
-    background: #111827;
-    border: 1px solid #1f2a44;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-cyan-400) 12%, transparent) inset;
-    color: #e6edf7;
+    background: var(--pal-card);
+    border: 1px solid var(--pal-border);
+    box-shadow: var(--pal-shadow-card);
+    color: var(--pal-text);
   }
 
   .gp-app-table[data-ods='table'] {
-    color: #e6edf7;
+    color: var(--pal-text);
     background: transparent;
-    --ods-table-border-color: #1f2a44;
+    --ods-table-border-color: var(--pal-border);
     --ods-table-head-background-color: transparent;
-    --ods-table-striped-background-color: #101a2c;
+    --ods-table-striped-background-color: rgba(99, 207, 47, 0.03);
   }
 
   .gp-app-table[data-ods='table'] th {
-    color: #93a5be;
+    color: var(--pal-text-muted);
     font-size: 0.75rem;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     background: transparent;
   }
 
   .gp-app-table[data-ods='table'] thead tr th {
     background: transparent;
-    color: #93a5be;
-    border-color: #1f2a44;
+    color: var(--pal-text-muted);
+    border-color: var(--pal-border);
   }
 
   .gp-app-table[data-ods='table'] tbody tr td,
   .gp-app-table[data-ods='table'] tbody tr th {
     background: transparent;
-    border-color: #1f2a44;
-    color: #e6edf7;
+    border-color: var(--pal-border);
+    color: var(--pal-text);
   }
 
   .gp-app-table[data-ods='table'] tr:hover {
-    background: rgba(21, 126, 234, 0.08);
+    background: rgba(99, 207, 47, 0.07);
   }
 
   .gp-game-servers-table[data-ods='table'] tr.gp-add-server-row:hover {
@@ -113,41 +113,41 @@
   }
 
   .gp-app-button--primary[data-ods='button'] {
-    background: var(--gp-ods-accent-primary);
-    border-color: var(--gp-ods-accent-primary);
-    color: #f8fbff;
+    background: var(--pal-primary);
+    border-color: var(--pal-primary);
+    color: var(--pal-primary-foreground);
   }
 
   .gp-app-button--primary[data-ods='button']:hover {
-    background: var(--gp-ods-accent-secondary);
-    border-color: var(--gp-ods-accent-secondary);
-    color: #f8fbff;
+    background: var(--pal-primary-hover);
+    border-color: var(--pal-primary-hover);
+    color: var(--pal-primary-foreground);
   }
 
   .gp-app-button--secondary[data-ods='button'] {
-    background: var(--gp-primary-300);
-    border-color: var(--gp-primary-300);
-    color: #031126;
+    background: var(--pal-accent-soft);
+    border-color: var(--pal-accent);
+    color: var(--pal-accent-text);
   }
 
   .gp-app-button--secondary[data-ods='button']:hover {
-    background: var(--gp-primary-200);
-    border-color: var(--gp-primary-200);
-    color: #031126;
+    background: color-mix(in srgb, var(--pal-primary) 22%, transparent);
+    border-color: var(--pal-primary);
+    color: var(--pal-accent-text);
   }
 
   .gp-app-button--neutral[data-ods='button'] {
-    background: #1e293b;
-    border-color: #334155;
-    color: #e2e8f0;
+    background: var(--pal-elevated);
+    border-color: var(--pal-border);
+    color: var(--pal-text);
     padding-inline: 1.25rem;
     padding-block: 0.625rem;
   }
 
   .gp-app-button--neutral[data-ods='button']:hover {
-    background: #263448;
-    border-color: var(--gp-ods-accent-primary);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--pal-elevated) 80%, var(--pal-primary) 20%);
+    border-color: var(--pal-primary);
+    color: var(--pal-text);
   }
 
   .gp-app-button--critical[data-ods='button'] {
@@ -171,7 +171,7 @@
   }
 
   .gp-app-button--ghost[data-ods='button'] {
-    color: #b9d9ee;
+    color: var(--pal-text-muted);
   }
 
   .gp-settings-menu-btn[data-ods='button'] {
@@ -216,36 +216,37 @@
 
   .gp-app-input[data-ods='input'],
   .gp-app-textarea[data-ods='textarea'] {
-    background: #111827;
-    border-color: #334155;
-    color: #e6edf7;
+    background: var(--pal-input);
+    border-color: var(--pal-border);
+    color: var(--pal-text);
   }
 
   .gp-app-tabs[data-ods='tabs'] [data-state='active'],
   .gp-app-tabs[data-ods='tabs'] [aria-selected='true'] {
-    color: #ffffff;
-    border-color: var(--gp-ods-accent-primary);
+    color: var(--pal-text);
+    border-color: var(--pal-primary);
   }
 
   .gp-app-tabs[data-ods='tabs'] [data-state='active']::after,
   .gp-app-tabs[data-ods='tabs'] [aria-selected='true']::after {
-    background: var(--gp-ods-accent-primary);
+    background: var(--pal-primary);
   }
 
   .gp-app-modal-content[data-ods='modal-content'] {
-    background: #0f172a;
-    border: 1px solid #27364d;
-    color: #e6edf7;
+    background: var(--pal-card);
+    border: 1px solid var(--pal-border);
+    box-shadow: var(--pal-shadow-modal);
+    color: var(--pal-text);
   }
 
   .gp-app-select-control[data-ods='select-control'] {
     -webkit-appearance: none;
     appearance: none;
-    background: #0b1220;
+    background: var(--pal-input);
     background-image: none;
     box-shadow: none;
-    border-color: #334155;
-    color: #e6edf7;
+    border-color: var(--pal-border);
+    color: var(--pal-text);
     font: inherit;
   }
 

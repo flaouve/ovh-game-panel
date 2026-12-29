@@ -6,6 +6,7 @@ import { RealtimeStatusBanner } from './components/RealtimeStatusBanner';
 import '@ovhcloud/ods-react/normalize-css';
 import '@ovhcloud/ods-themes/default/css';
 import '@ovhcloud/ods-themes/default/fonts';
+import './styles/pal-tokens.css';
 import './src/ui/theme/ods-dark.css';
 import './src/ui/theme/ods-light.css';
 import './styles/globals.css';

@@ -1,5 +1,20 @@
 # 📋 Changelog
 
+## v1.9.0 — 2026-12-29
+
+Pal Game Panel botanical light & dark theme redesign, canonical design token system, and UI de-cluttering while preserving all backend features.
+
+### 🎨 Added & Changed
+
+- **Canonical Pal design token system (`frontend/styles/pal-tokens.css`, `frontend/utils/palTheme.ts`)** — unified light and dark palettes derived from `pal-icon.png` / `pal-mascot.png` (leaf/potion green, deep moss, harvest carrot, sage/forest surfaces) replacing legacy hardcoded OVHcloud blue (`#000e9c`, `#0050d7`, `#157eea`) overrides.
+- **Native light & dark mode shell** — refactored `ods-dark.css`, `ods-light.css`, and `globals.css` around `--pal-*` CSS custom properties; updated `ThemeContext.tsx` and `index.html` to respect `prefers-color-scheme` and sync `<meta name="theme-color">`.
+- **Redesigned `Login`, `Sidebar`, `AppShell`, and chart palette** — theme-aware login card with mascot and quick theme toggle, unified light/dark sidebar and mobile header (removing the bolted-on navy block in light mode), and botanical chart colors (`charts/theme.ts`).
+- **Component accent unification** — migrated `gameServersTable/` (7 files), `serverSettings/` (`theme.ts`, `BackupMethodChoiceModal.tsx`, `BackupTab.tsx`, `FileManagerTab.tsx`, `GameConfigAdvancedLinks.tsx`), `PanelUpdateModal.tsx`, and `UserEditDialog.tsx` to Pal semantic tokens with accessible contrast in both modes.
+
+### 🧪 Tests
+
+- Added `frontend/utils/__tests__/palTheme.test.ts` (6 tests verifying valid hex tokens, WCAG AA contrast ratios for light/dark text and primary buttons, initial theme resolution, and chart colors).
+
 ## v1.8.2 — 2026-12-29
 
 Dependency security upgrades, full-snapshot backup warning fix, legal modal cleanup, changelog backfill, and backup action unit tests.

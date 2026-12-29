@@ -76,13 +76,13 @@ export function BackupMethodChoiceModal({
             onClick={onSelectNative}
             className={`w-full text-left p-4 rounded-lg border ${borderColor} ${hoverBg} transition-colors disabled:opacity-50 flex items-start gap-3`}
           >
-            <div className="p-2 rounded-md bg-[#0050D7]/10 text-[var(--color-cyan-400)] flex-shrink-0">
+            <div className="p-2 rounded-md bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)] flex-shrink-0">
               <HardDrive className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={`font-medium text-sm ${textPrimary}`}>Standard game backup</span>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#0050D7]/15 text-[var(--color-cyan-400)] font-medium">
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)] font-medium">
                   Default
                 </span>
               </div>

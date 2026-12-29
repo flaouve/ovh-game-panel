@@ -113,11 +113,11 @@ function UserMenuRow({
       <button
         type="button"
         onClick={toggleTheme}
-        className={`cursor-pointer shrink-0 rounded-md p-1 transition-colors ${isDark ? 'text-gray-400 hover:bg-gray-700 hover:text-gray-200' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}
+        className="cursor-pointer shrink-0 rounded-lg p-1.5 transition-colors text-[var(--pal-sidebar-muted)] hover:bg-[var(--pal-sidebar-hover)] hover:text-[var(--pal-sidebar-text)]"
         aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       >
-        {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+        {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </button>
       <div
         ref={ref}
@@ -129,7 +129,7 @@ function UserMenuRow({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className={`cursor-pointer rounded-md p-1 transition-colors ${isDark ? 'text-gray-400 hover:bg-gray-700 hover:text-gray-200' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}
+          className="cursor-pointer rounded-lg p-1.5 transition-colors text-[var(--pal-sidebar-muted)] hover:bg-[var(--pal-sidebar-hover)] hover:text-[var(--pal-sidebar-text)]"
           aria-label="User menu"
           aria-haspopup="menu"
           aria-expanded={open}
@@ -138,20 +138,20 @@ function UserMenuRow({
           <MoreVertical className="h-4 w-4" />
         </button>
         {open && (
-          <div className={`absolute bottom-full right-0 mb-3 w-44 overflow-hidden rounded-xl border shadow-lg ${isDark ? 'border-white/10 bg-[#0f1a2b]' : 'border-gray-200 bg-white'}`}>
+          <div className="absolute bottom-full right-0 mb-3 w-44 overflow-hidden rounded-xl border border-[var(--pal-border)] bg-[var(--pal-card)] shadow-lg">
             <button
               type="button"
               onClick={() => { setOpen(false); onChangePassword?.(); }}
-              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-medium transition-colors ${isDark ? 'text-[#eef4fa] hover:bg-[#1c2e47]' : 'text-gray-800 hover:bg-gray-100'}`}
+              className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[var(--pal-text)] transition-colors hover:bg-[var(--pal-elevated)]"
             >
-              <KeyRound className="h-4 w-4 text-[var(--color-cyan-400)]" />
+              <KeyRound className="h-4 w-4 text-[var(--pal-primary)]" />
               Change password
             </button>
-            <div className={`mx-2 border-t ${isDark ? 'border-white/10' : 'border-gray-200'}`} />
+            <div className="mx-2 border-t border-[var(--pal-border)]" />
             <button
               type="button"
               onClick={() => { setOpen(false); onLogout?.(); }}
-              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[#e86180] transition-colors ${isDark ? 'hover:bg-[#291126]' : 'hover:bg-red-50'}`}
+              className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-[#e03131] dark:text-[#f87171] transition-colors ${isDark ? 'hover:bg-[#291126]' : 'hover:bg-red-50'}`}
             >
               <Power className="h-4 w-4" />
               Log out
@@ -202,9 +202,9 @@ export function Sidebar({
 
   return (
     <aside
-      className={`${widthClasses} border-r flex flex-col ${layoutClasses} overflow-y-auto ${isDark ? 'border-white/10 bg-[#111827]' : 'border-[#000b82] bg-[#000e9c]'}`}
+      className={`${widthClasses} border-r flex flex-col ${layoutClasses} overflow-y-auto border-[var(--pal-sidebar-border)] bg-[var(--pal-sidebar-bg)]`}
     >
-      <div className={`border-b px-4 py-3 ${isDark ? 'border-white/10' : 'border-white/40'}`}>
+      <div className="border-b border-[var(--pal-sidebar-border)] px-4 py-3.5">
         <div
           className="flex items-center justify-center gap-2.5 cursor-pointer select-none"
           onClick={() => {
@@ -221,20 +221,20 @@ export function Sidebar({
             src="/pal-mascot.png"
             alt="Pal Game Panel"
             draggable={false}
-            className="h-10 w-auto object-contain drop-shadow select-none"
+            className="h-10 w-auto object-contain drop-shadow-sm select-none"
           />
           <div className="flex flex-col leading-tight">
-            <span className="text-base font-bold tracking-tight text-white">
+            <span className="text-base font-bold tracking-tight text-[var(--pal-text)]">
               Pal Game Panel
             </span>
-            <span className="text-[10px] font-medium uppercase tracking-widest text-white/60">
+            <span className="text-[11px] font-medium text-[var(--pal-sidebar-muted)]">
               Pal Labs
             </span>
           </div>
         </div>
       </div>
 
-      <nav className="gp-sidebar-nav p-2 flex-1">
+      <nav className="gp-sidebar-nav p-2.5 flex-1">
         {menuItems.map((item) => {
           const isActive = activeTab === item.id;
           const isDisabled = Boolean(item.disabled);
@@ -249,16 +249,12 @@ export function Sidebar({
               }}
               disabled={isDisabled}
               tone={isActive ? 'secondary' : 'ghost'}
-              className={`mb-1 flex w-full items-center justify-start gap-3 rounded-lg px-4 py-3 text-left transition-colors ${
+              className={`mb-1 flex w-full items-center justify-start gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors ${
                 isDisabled
-                  ? isDark ? 'text-gray-600 cursor-not-allowed opacity-60' : 'text-white/30 cursor-not-allowed opacity-60'
+                  ? 'text-[var(--pal-sidebar-muted)] cursor-not-allowed opacity-45'
                   : isActive
-                    ? isDark
-                      ? 'border-[var(--gp-primary-300)] bg-[var(--gp-primary-300)] text-[#031126] hover:border-[var(--gp-primary-200)] hover:bg-[var(--gp-primary-200)] hover:text-[#031126]'
-                      : 'border-white/20 bg-white/90 text-[#00185e] font-semibold hover:bg-white'
-                    : isDark
-                      ? 'border-none bg-transparent text-gray-400 hover:bg-gray-800 hover:text-[var(--gp-primary-300)]'
-                      : 'border-none bg-transparent text-white/80 hover:bg-white/15 hover:text-white'
+                    ? 'border border-[var(--pal-sidebar-active-border)] bg-[var(--pal-sidebar-active-bg)] text-[var(--pal-sidebar-active-text)] font-semibold'
+                    : 'border border-transparent bg-transparent text-[var(--pal-sidebar-text)] hover:bg-[var(--pal-sidebar-hover)]'
               }`}
             >
               <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center">
@@ -271,7 +267,7 @@ export function Sidebar({
       </nav>
 
       <div className="gp-sidebar-bottom">
-      <div className="border-y bg-transparent px-2 py-2.5 border-white/10">
+      <div className="border-y bg-transparent px-2.5 py-2.5 border-[var(--pal-sidebar-border)]">
         <UserMenuRow
           currentUserInitial={currentUserInitial}
           currentUserLabel={currentUserLabel}
@@ -284,39 +280,45 @@ export function Sidebar({
 
       <div className="px-3 py-3">
         <div className="flex flex-col items-center">
-          <h3 className="mb-4 text-xs font-medium text-gray-400">Follow Us</h3>
+          <h3 className="mb-3 text-xs font-medium text-[var(--pal-sidebar-muted)]">Follow Us</h3>
 
           <div className="flex items-center justify-center gap-4">
-            <a href="https://github.com/flaouve/ovh-game-panel" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center" aria-label="GitHub">
+            <a
+              href="https://github.com/flaouve/ovh-game-panel"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center text-[var(--pal-sidebar-muted)] transition-colors hover:text-[var(--pal-text)]"
+              aria-label="GitHub"
+            >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
-                <path fill="#FFFFFF" d="M12 .5C5.37.5 0 5.78 0 12.292c0 5.211 3.438 9.63 8.205 11.188.6.111.82-.254.82-.567 0-.28-.01-1.022-.015-2.005-3.338.711-4.042-1.582-4.042-1.582-.546-1.361-1.335-1.725-1.335-1.725-1.087-.731.084-.716.084-.716 1.205.082 1.838 1.215 1.838 1.215 1.07 1.803 2.809 1.282 3.495.981.108-.763.417-1.282.76-1.577-2.665-.295-5.466-1.309-5.466-5.827 0-1.287.465-2.339 1.235-3.164-.135-.297-.54-1.497.105-3.121 0 0 1.005-.316 3.3 1.209.96-.262 1.98-.392 3-.397 1.02.005 2.04.135 3 .397 2.28-1.525 3.285-1.209 3.285-1.209.645 1.624.24 2.824.12 3.121.765.825 1.23 1.877 1.23 3.164 0 4.53-2.805 5.527-5.475 5.817.42.354.81 1.077.81 2.182 0 1.578-.015 2.846-.015 3.229 0 .309.21.678.825.561C20.565 21.917 24 17.495 24 12.292 24 5.78 18.627.5 12 .5Z" />
+                <path fill="currentColor" d="M12 .5C5.37.5 0 5.78 0 12.292c0 5.211 3.438 9.63 8.205 11.188.6.111.82-.254.82-.567 0-.28-.01-1.022-.015-2.005-3.338.711-4.042-1.582-4.042-1.582-.546-1.361-1.335-1.725-1.335-1.725-1.087-.731.084-.716.084-.716 1.205.082 1.838 1.215 1.838 1.215 1.07 1.803 2.809 1.282 3.495.981.108-.763.417-1.282.76-1.577-2.665-.295-5.466-1.309-5.466-5.827 0-1.287.465-2.339 1.235-3.164-.135-.297-.54-1.497.105-3.121 0 0 1.005-.316 3.3 1.209.96-.262 1.98-.392 3-.397 1.02.005 2.04.135 3 .397 2.28-1.525 3.285-1.209 3.285-1.209.645 1.624.24 2.824.12 3.121.765.825 1.23 1.877 1.23 3.164 0 4.53-2.805 5.527-5.475 5.817.42.354.81 1.077.81 2.182 0 1.578-.015 2.846-.015 3.229 0 .309.21.678.825.561C20.565 21.917 24 17.495 24 12.292 24 5.78 18.627.5 12 .5Z" />
               </svg>
             </a>
           </div>
         </div>
       </div>
 
-      <div className="border-t px-3 py-3 border-white/10">
-        <div className="mt-1 flex flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap text-[10px] text-gray-500">
+      <div className="border-t px-3 py-3 border-[var(--pal-sidebar-border)]">
+        <div className="mt-1 flex flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap text-[10px] text-[var(--pal-sidebar-muted)]">
           {currentUser?.isRoot ? (
             <button
               type="button"
               onClick={() => setIsPanelUpdateOpen(true)}
-              className="relative rounded-sm px-1 text-[10px] transition-colors text-gray-500 hover:text-gray-300"
+              className="relative rounded-sm px-1 text-[10px] transition-colors text-[var(--pal-sidebar-muted)] hover:text-[var(--pal-text)]"
               title={updateInfo?.updateAvailable ? `Update available: v${updateInfo.latestVersion}` : 'Panel update'}
             >
-              Pal Game Panel v{appVersion}
+              Pal v{appVersion}
               {updateInfo?.updateAvailable && (
-                <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-orange-400 ring-2 ring-[#000e9c] dark:ring-[#111827]" />
+                <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-[var(--pal-carrot)] ring-2 ring-[var(--pal-sidebar-bg)]" />
               )}
             </button>
           ) : (
-            <span>Pal Game Panel v{appVersion}</span>
+            <span>Pal v{appVersion}</span>
           )}
           <button
             type="button"
             onClick={() => setIsLegalModalOpen(true)}
-            className="rounded-sm px-1 text-[10px] transition-colors text-gray-500 hover:text-gray-300"
+            className="rounded-sm px-1 text-[10px] transition-colors text-[var(--pal-sidebar-muted)] hover:text-[var(--pal-text)]"
           >
             Legal
           </button>
@@ -324,9 +326,9 @@ export function Sidebar({
             href="https://github.com/flaouve/ovh-game-panel/issues"
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-sm px-1 text-[10px] transition-colors text-gray-500 hover:text-gray-300"
+            className="rounded-sm px-1 text-[10px] transition-colors text-[var(--pal-sidebar-muted)] hover:text-[var(--pal-text)]"
           >
-            Bug or feature?
+            Feedback
           </a>
         </div>
       </div>

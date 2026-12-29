@@ -4,105 +4,108 @@
  * Overrides ods-dark.css when the .dark class is absent.
  * Does NOT modify any dark-mode rule — purely additive.
  *
- * Palette: OVHcloud blue (#0050d7) as primary accent,
- * clean whites/grays for surfaces, navy for text.
+ * Palette: Pal leaf-moss green (--pal-primary) as primary accent,
+ * clean sage-tinted whites for surfaces, botanical charcoal for text.
  */
 
 @layer base {
   html:not(.dark),
   html:not(.dark) body {
-    --ods-theme-background-color: #f5f7fa;
-    --ods-theme-backdrop-background-color: rgba(0, 0, 0, 0.3);
+    --ods-theme-background-color: var(--pal-bg);
+    --ods-theme-backdrop-background-color: rgba(23, 36, 22, 0.32);
     --ods-theme-backdrop-opacity: 0.4;
-    --ods-theme-heading-text-color: #0f172a;
+    --ods-theme-heading-text-color: var(--pal-text);
     --ods-theme-overlay-z-index: 120;
-    --ods-theme-text-color: #475569;
-    --ods-theme-border-color-disabled: #e2e8f0;
-    --ods-theme-border-color-readonly: #e2e8f0;
-    --ods-theme-border-color-selected: var(--gp-ods-accent-primary);
-    --ods-theme-input-background-color-checked: var(--gp-ods-accent-primary);
-    --ods-theme-input-background-color-checked-hover: var(--gp-ods-accent-secondary);
-    --ods-theme-input-border-color: #cbd5e1;
-    --ods-theme-input-border-color-hover: #94a3b8;
-    --ods-theme-input-border-color-checked: var(--gp-ods-accent-primary);
-    --ods-theme-input-border-color-checked-hover: var(--gp-ods-accent-secondary);
-    --ods-theme-input-option-background-color-hover: #f0f4f8;
-    --ods-theme-input-option-background-color-selected: color-mix(in srgb, var(--gp-ods-accent-primary) 10%, transparent);
-    --ods-theme-input-option-background-color-selected-hover: color-mix(in srgb, var(--gp-ods-accent-primary) 16%, transparent);
-    --ods-theme-input-placeholder-text-color: #94a3b8;
-    --ods-theme-input-text-color: #0f172a;
-    --ods-theme-input-text-color-checked: #ffffff;
-    --ods-theme-split-border-color: #e2e8f0;
-    --ods-theme-anchor-text-color: var(--gp-ods-accent-primary);
-    --ods-theme-anchor-text-color-hover: var(--gp-primary-600);
+    --ods-theme-text-color: var(--pal-text-muted);
+    --ods-theme-border-color-disabled: var(--pal-border);
+    --ods-theme-border-color-readonly: var(--pal-border);
+    --ods-theme-border-color-selected: var(--pal-primary);
+    --ods-theme-input-background-color-checked: var(--pal-primary);
+    --ods-theme-input-background-color-checked-hover: var(--pal-primary-hover);
+    --ods-theme-input-border-color: var(--pal-border-strong);
+    --ods-theme-input-border-color-hover: var(--pal-accent);
+    --ods-theme-input-border-color-checked: var(--pal-primary);
+    --ods-theme-input-border-color-checked-hover: var(--pal-primary-hover);
+    --ods-theme-input-option-background-color-hover: var(--pal-elevated);
+    --ods-theme-input-option-background-color-selected: var(--pal-accent-soft);
+    --ods-theme-input-option-background-color-selected-hover: color-mix(in srgb, var(--pal-primary) 16%, transparent);
+    --ods-theme-input-placeholder-text-color: #7c9079;
+    --ods-theme-input-text-color: var(--pal-text);
+    --ods-theme-input-text-color-checked: var(--pal-primary-foreground);
+    --ods-theme-split-border-color: var(--pal-border);
+    --ods-theme-anchor-text-color: var(--pal-primary);
+    --ods-theme-anchor-text-color-hover: var(--pal-primary-hover);
     --ods-color-form-element-background-default: #ffffff;
     --ods-color-form-element-background-hover-default: #ffffff;
     --ods-color-form-element-background-focus-default: #ffffff;
-    --ods-color-form-element-border-default: #cbd5e1;
-    --ods-color-form-element-border-hover-default: #94a3b8;
-    --ods-color-form-element-border-focus-default: var(--gp-ods-accent-primary);
-    --ods-color-form-element-text-default: #0f172a;
-    --ods-color-form-element-text-placeholder-default: #94a3b8;
-    --ods-theme-outline-color: var(--gp-ods-accent-primary);
+    --ods-color-form-element-border-default: var(--pal-border-strong);
+    --ods-color-form-element-border-hover-default: var(--pal-accent);
+    --ods-color-form-element-border-focus-default: var(--pal-primary);
+    --ods-color-form-element-text-default: var(--pal-text);
+    --ods-color-form-element-text-placeholder-default: #7c9079;
+    --ods-theme-outline-color: var(--pal-primary);
   }
 }
 
 @layer components {
   /* ── Cards ── */
   html:not(.dark) .gp-app-card[data-ods='card'] {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 80, 215, 0.04) inset;
-    color: #0f172a;
+    background: var(--pal-card);
+    border: 1px solid var(--pal-border);
+    box-shadow: var(--pal-shadow-card);
+    color: var(--pal-text);
   }
 
   /* ── Tables ── */
   html:not(.dark) .gp-app-table[data-ods='table'] {
-    color: #0f172a;
-    --ods-table-border-color: #e2e8f0;
-    --ods-table-head-background-color: #f8fafc;
-    --ods-table-striped-background-color: #fafbfc;
+    color: var(--pal-text);
+    --ods-table-border-color: var(--pal-border);
+    --ods-table-head-background-color: var(--pal-input);
+    --ods-table-striped-background-color: #f8fbf6;
   }
 
   html:not(.dark) .gp-app-table[data-ods='table'] th {
-    color: #64748b;
-    background: #f8fafc;
+    color: var(--pal-text-muted);
+    background: var(--pal-input);
   }
 
   html:not(.dark) .gp-app-table[data-ods='table'] thead tr th {
-    background: #f8fafc;
-    color: #64748b;
-    border-color: #e2e8f0;
+    background: var(--pal-input);
+    color: var(--pal-text-muted);
+    border-color: var(--pal-border);
   }
 
   html:not(.dark) .gp-app-table[data-ods='table'] tbody tr td,
   html:not(.dark) .gp-app-table[data-ods='table'] tbody tr th {
-    border-color: #e2e8f0;
-    color: #0f172a;
+    border-color: var(--pal-border);
+    color: var(--pal-text);
   }
 
   html:not(.dark) .gp-app-table[data-ods='table'] tr:hover {
-    background: rgba(0, 80, 215, 0.04);
+    background: rgba(77, 168, 32, 0.06);
   }
 
   /* ── Buttons ── */
   html:not(.dark) .gp-app-button--secondary[data-ods='button'] {
-    color: #ffffff;
+    color: var(--pal-accent-text);
+    background: var(--pal-accent-soft);
+    border-color: var(--pal-accent);
   }
 
   html:not(.dark) .gp-app-button--secondary[data-ods='button']:hover {
-    color: #ffffff;
+    color: var(--pal-accent-text);
+    background: #d5ecc8;
   }
 
   html:not(.dark) .gp-app-button--primary[data-ods='button'] {
-    background: var(--gp-primary-700);
-    border-color: var(--gp-primary-700);
+    background: var(--pal-primary);
+    border-color: var(--pal-primary);
     color: #ffffff;
   }
 
   html:not(.dark) .gp-app-button--primary[data-ods='button']:hover {
-    background: var(--gp-primary-600);
-    border-color: var(--gp-primary-600);
+    background: var(--pal-primary-hover);
+    border-color: var(--pal-primary-hover);
     color: #ffffff;
   }
 

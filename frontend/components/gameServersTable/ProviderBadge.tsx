@@ -10,7 +10,7 @@ function OvhEmblem({ isDark, style }: { isDark: boolean; style?: CSSProperties }
     <svg
       viewBox="0 0 53 32"
       xmlns="http://www.w3.org/2000/svg"
-      fill={isDark ? '#ffffff' : '#0050D7'}
+      fill={isDark ? '#ffffff' : 'var(--pal-primary)'}
       style={{ height: 20, width: 'auto', display: 'block', ...style }}
       aria-label="OVHcloud"
     >

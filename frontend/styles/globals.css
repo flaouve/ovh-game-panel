@@ -14,7 +14,7 @@
 .gp-markdown ul { list-style: disc; }
 .gp-markdown ol { list-style: decimal; }
 .gp-markdown li { margin: 0.125rem 0; }
-.gp-markdown a { color: #157EEA; text-decoration: none; }
+.gp-markdown a { color: var(--pal-primary); text-decoration: none; }
 .gp-markdown a:hover { text-decoration: underline; }
 .gp-markdown code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; background: rgba(127, 127, 127, 0.18); padding: 0.05rem 0.3rem; border-radius: 0.25rem; }
 .gp-markdown pre { background: rgba(127, 127, 127, 0.15); padding: 0.6rem 0.75rem; border-radius: 0.5rem; overflow-x: auto; margin: 0.5rem 0; }
@@ -26,113 +26,117 @@
 .gp-markdown img { max-width: 100%; border-radius: 0.375rem; }
 
 :root {
-  --gp-global-gradient:
-    radial-gradient(circle at top left, rgba(71, 255, 250, 0.18) 0%, rgba(71, 255, 250, 0) 32%),
-    radial-gradient(circle at top right, rgba(106, 46, 207, 0.24) 0%, rgba(106, 46, 207, 0) 34%),
-    linear-gradient(135deg, #081225 0%, #091328 42%, #050b16 100%);
-  --color-cyan-200: var(--color-cyan-400);
-  --color-cyan-300: var(--color-cyan-400);
-  --color-cyan-500: var(--color-cyan-400);
-  --color-cyan-700: var(--color-cyan-400);
-  --color-cyan-950: var(--color-cyan-400);
-  --font-size: 17px;
-  --background: #e8edf3;
-  --foreground: #1a1d29;
-  --card: #ffffff;
-  --card-foreground: #1a1d29;
-  --popover: #ffffff;
-  --popover-foreground: #1a1d29;
-  --primary: #000e9c;
-  --primary-foreground: #ffffff;
-  --secondary: #e0e7ff;
-  --secondary-foreground: #000e9c;
-  --muted: #f0f4f8;
-  --muted-foreground: #4a5568;
-  --accent: #000e9c;
-  --accent-foreground: #ffffff;
-  --destructive: #d4183d;
+  --gp-global-gradient: var(--pal-gradient-bg);
+  --color-cyan-200: var(--pal-accent);
+  --color-cyan-300: var(--pal-primary);
+  --color-cyan-400: var(--pal-primary);
+  --color-cyan-500: var(--pal-primary);
+  --color-cyan-700: var(--pal-primary-hover);
+  --color-cyan-950: var(--pal-accent-soft);
+  --font-size: 16px;
+  --background: var(--pal-bg);
+  --foreground: var(--pal-text);
+  --card: var(--pal-card);
+  --card-foreground: var(--pal-text);
+  --popover: var(--pal-card);
+  --popover-foreground: var(--pal-text);
+  --primary: var(--pal-primary);
+  --primary-foreground: var(--pal-primary-foreground);
+  --secondary: var(--pal-accent-soft);
+  --secondary-foreground: var(--pal-accent-text);
+  --muted: var(--pal-elevated);
+  --muted-foreground: var(--pal-text-muted);
+  --accent: var(--pal-primary);
+  --accent-foreground: var(--pal-primary-foreground);
+  --destructive: var(--pal-danger);
   --destructive-foreground: #ffffff;
-  --border: #c5d4e3;
+  --border: var(--pal-border);
   --input: transparent;
-  --input-background: #f8fafc;
-  --switch-background: #cbd5e0;
+  --input-background: var(--pal-input);
+  --switch-background: #c2d2bc;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #000e9c;
-  --chart-1: #000e9c;
-  --chart-2: #00b8d4;
-  --chart-3: #22c55e;
-  --chart-4: #f59e0b;
-  --chart-5: #8b5cf6;
-  --radius: 0.625rem;
-  --sidebar: #000e9c;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #ffffff;
-  --sidebar-primary-foreground: #000e9c;
-  --sidebar-accent: #000b82;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #000b82;
-  --sidebar-ring: #000e9c;
+  --ring: var(--pal-primary);
+  --chart-1: #2b6e19;
+  --chart-2: #0d9488;
+  --chart-3: #65a30d;
+  --chart-4: #d46917;
+  --chart-5: #0284c7;
+  --radius: 0.75rem;
+  --sidebar: var(--pal-sidebar-bg);
+  --sidebar-foreground: var(--pal-sidebar-text);
+  --sidebar-primary: var(--pal-primary);
+  --sidebar-primary-foreground: var(--pal-primary-foreground);
+  --sidebar-accent: var(--pal-sidebar-active-bg);
+  --sidebar-accent-foreground: var(--pal-sidebar-active-text);
+  --sidebar-border: var(--pal-sidebar-border);
+  --sidebar-ring: var(--pal-primary);
 
-  /* Light-mode text tokens (dark text for light surfaces) */
-  --gp-text-white: #0f172a;
-  --gp-text-gray-100: #0f172a;
-  --gp-text-gray-200: #1e293b;
-  --gp-text-gray-300: #334155;
-  --gp-text-gray-400: #475569;
-  --gp-text-gray-500: #64748b;
-  --gp-text-slate-200: #475569;
-  --gp-text-slate-300: #475569;
-  --gp-text-slate-400: #64748b;
+  /* Light-mode text tokens (botanical dark text on sage/white surfaces) */
+  --gp-text-white: #172416;
+  --gp-text-gray-100: #172416;
+  --gp-text-gray-200: #233421;
+  --gp-text-gray-300: #354933;
+  --gp-text-gray-400: #4a5f48;
+  --gp-text-gray-500: #60765e;
+  --gp-text-slate-200: #354933;
+  --gp-text-slate-300: #4a5f48;
+  --gp-text-slate-400: #60765e;
 }
 
 .dark {
-  --gp-global-gradient: none;
-  --background: #0f172a;
+  --gp-global-gradient: var(--pal-gradient-bg);
+  --background: var(--pal-bg);
+  --color-cyan-200: #a5f26d;
+  --color-cyan-300: #7ee04b;
+  --color-cyan-400: #63cf2f;
+  --color-cyan-500: #4da820;
+  --color-cyan-700: #2b6e19;
+  --color-cyan-950: #1f361b;
 
-  /* Dark-mode text tokens (original Tailwind values) */
-  --gp-text-white: #e6edf7;
-  --gp-text-gray-100: #f3f4f6;
-  --gp-text-gray-200: #e5e7eb;
-  --gp-text-gray-300: #d1d5db;
-  --gp-text-gray-400: #9ca3af;
-  --gp-text-gray-500: #6b7280;
-  --gp-text-slate-200: #e2e8f0;
-  --gp-text-slate-300: #cbd5e1;
-  --gp-text-slate-400: #94a3b8;
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
+  /* Dark-mode text tokens (crisp mint-white on forest charcoal) */
+  --gp-text-white: #eaf3e8;
+  --gp-text-gray-100: #eaf3e8;
+  --gp-text-gray-200: #d8e6d5;
+  --gp-text-gray-300: #bdd0ba;
+  --gp-text-gray-400: #98ad96;
+  --gp-text-gray-500: #748b72;
+  --gp-text-slate-200: #d8e6d5;
+  --gp-text-slate-300: #bdd0ba;
+  --gp-text-slate-400: #98ad96;
+  --foreground: var(--pal-text);
+  --card: var(--pal-card);
+  --card-foreground: var(--pal-text);
+  --popover: var(--pal-card);
+  --popover-foreground: var(--pal-text);
+  --primary: var(--pal-primary);
+  --primary-foreground: var(--pal-primary-foreground);
+  --secondary: var(--pal-elevated);
+  --secondary-foreground: var(--pal-text);
+  --muted: var(--pal-elevated);
+  --muted-foreground: var(--pal-text-muted);
+  --accent: var(--pal-accent-soft);
+  --accent-foreground: var(--pal-accent-text);
+  --destructive: #7f1d1d;
+  --destructive-foreground: #fca5a5;
+  --border: var(--pal-border);
+  --input: var(--pal-elevated);
+  --ring: var(--pal-primary);
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --chart-1: #7ee04b;
+  --chart-2: #34d399;
+  --chart-3: #a3e635;
+  --chart-4: #f59b42;
+  --chart-5: #38bdf8;
+  --sidebar: var(--pal-sidebar-bg);
+  --sidebar-foreground: var(--pal-sidebar-text);
+  --sidebar-primary: var(--pal-primary);
+  --sidebar-primary-foreground: var(--pal-primary-foreground);
+  --sidebar-accent: var(--pal-sidebar-active-bg);
+  --sidebar-accent-foreground: var(--pal-sidebar-active-text);
+  --sidebar-border: var(--pal-sidebar-border);
+  --sidebar-ring: var(--pal-primary);
 }
 
 .hide-scrollbar {
@@ -444,8 +448,7 @@ input.prevent-autofill:-webkit-autofill:focus,
 
 html {
   font-size: var(--font-size);
-  font-family: var(--ods-font-family-default), 'Source Sans Pro', 'Trebuchet MS', arial, 'Segoe UI',
-    sans-serif;
+  font-family: var(--pal-font-sans);
   /* Disable double-tap-to-zoom on touch devices (viewport meta blocks pinch zoom) */
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
@@ -535,16 +538,15 @@ html {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   LIGHT MODE — OVHcloud / Espace Client
-   Complete override layer. Dark mode is untouched.
+   LIGHT MODE — Pal Game Panel (Botanical Sage & Leaf Green)
+   Uses canonical --pal-* tokens from pal-tokens.css.
    ═══════════════════════════════════════════════════════════════ */
 
 html:not(.dark) {
-  --gp-global-gradient: linear-gradient(160deg, #eef3fb 0%, #e6edf8 50%, #dce6f5 100%);
-  --color-cyan-400: #000e9c;
-  /* Override ODS accent to use the correct OVHcloud blue */
-  --gp-ods-accent-primary: #000e9c;
-  --gp-ods-accent-secondary: #002dbe;
+  --gp-global-gradient: var(--pal-gradient-bg);
+  --color-cyan-400: var(--pal-primary);
+  --gp-ods-accent-primary: var(--pal-primary);
+  --gp-ods-accent-secondary: var(--pal-primary-hover);
   --gp-tab-active-text: #ffffff;
 }
 
@@ -579,24 +581,21 @@ html:not(.dark) .gp-app-combobox-control[data-ods='combobox-control'] [data-ods=
    SURFACE UTILITY CLASSES
    ───────────────────────────────────────────────────── */
 
-html:not(.dark) .bg-gp-surface-base     { background-color: #f0f4fb !important; }
-html:not(.dark) .bg-gp-surface-card     { background-color: #ffffff !important; }
-html:not(.dark) .bg-gp-surface-elevated { background-color: #f4f7fc !important; }
-html:not(.dark) .bg-gp-surface-input    { background-color: #edf2fb !important; }
-html:not(.dark) .bg-gp-surface-overlay  { background-color: #e8edf8 !important; }
+html:not(.dark) .bg-gp-surface-base     { background-color: var(--pal-bg) !important; }
+html:not(.dark) .bg-gp-surface-card     { background-color: var(--pal-card) !important; }
+html:not(.dark) .bg-gp-surface-elevated { background-color: var(--pal-elevated) !important; }
+html:not(.dark) .bg-gp-surface-input    { background-color: var(--pal-input) !important; }
+html:not(.dark) .bg-gp-surface-overlay  { background-color: var(--pal-overlay) !important; }
 
 /* ─────────────────────────────────────────────────────
    CARDS & MAIN PANELS (depth system)
    ───────────────────────────────────────────────────── */
 
 html:not(.dark) .gp-app-card[data-ods='card'] {
-  background: #ffffff !important;
-  border: 1px solid #d0ddf0 !important;
-  box-shadow:
-    0 1px 3px rgba(10, 30, 80, 0.07),
-    0 4px 16px rgba(10, 30, 80, 0.08),
-    0 1px 0 rgba(255,255,255,0.9) inset !important;
-  color: #1e293b !important;
+  background: var(--pal-card) !important;
+  border: 1px solid var(--pal-border) !important;
+  box-shadow: var(--pal-shadow-card) !important;
+  color: var(--pal-text) !important;
 }
 
 /* Shadow overrides — convert dark shadows to light equivalents */
@@ -614,8 +613,8 @@ html:not(.dark) .shadow-\[0_4px_20px_rgba\(2\,6\,23\,0\.5\)\,0_1px_4px_rgba\(2\,
    ───────────────────────────────────────────────────── */
 
 html:not(.dark) aside {
-  border-right-color: #c5d5ea !important;
-  box-shadow: 2px 0 16px rgba(10, 30, 80, 0.09) !important;
+  border-right-color: var(--pal-sidebar-border) !important;
+  box-shadow: 1px 0 12px rgba(23, 36, 22, 0.04) !important;
 }
 
 /* ─────────────────────────────────────────────────────
@@ -637,28 +636,28 @@ html:not(.dark) .gp-app-modal-content[data-ods='modal-content'] {
    ───────────────────────────────────────────────────── */
 
 html:not(.dark) .gp-app-table[data-ods='table'] {
-  --ods-table-border-color: #d8e6f5 !important;
+  --ods-table-border-color: var(--pal-border) !important;
 }
 html:not(.dark) .gp-app-table[data-ods='table'] th,
 html:not(.dark) .gp-app-table[data-ods='table'] thead tr th {
-  background: #edf2fb !important;
-  color: #4a6890 !important;
-  border-color: #d0ddf0 !important;
-  border-bottom: 2px solid #c5d5ea !important;
+  background: var(--pal-input) !important;
+  color: var(--pal-text-muted) !important;
+  border-color: var(--pal-border) !important;
+  border-bottom: 1px solid var(--pal-border-strong) !important;
 }
 html:not(.dark) .gp-app-table[data-ods='table'] tbody tr td,
 html:not(.dark) .gp-app-table[data-ods='table'] tbody tr th {
   background: transparent !important;
-  border-color: #e4ecf7 !important;
-  color: #1e3a5c !important;
+  border-color: var(--pal-border) !important;
+  color: var(--pal-text) !important;
 }
 html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:nth-child(even) td,
 html:not(.dark) .gp-app-table[data-ods='table'] tbody tr:nth-child(even) th {
-  background: rgba(0, 80, 215, 0.025) !important;
+  background: rgba(77, 168, 32, 0.025) !important;
 }
 html:not(.dark) .gp-app-table[data-ods='table'] tr:hover {
-  background: rgba(0, 80, 215, 0.06) !important;
-  box-shadow: inset 3px 0 0 #000e9c !important;
+  background: rgba(77, 168, 32, 0.06) !important;
+  box-shadow: inset 3px 0 0 var(--pal-primary) !important;
 }
 html:not(.dark) .gp-app-table[data-ods='table'] tr.gp-add-server-row:hover {
   background: transparent !important;
@@ -759,8 +758,8 @@ html:not(.dark) .gp-status-badge--disabled[data-ods='badge'] {
 html:not(.dark) .gp-status-badge--starting[data-ods='badge'],
 html:not(.dark) .gp-status-badge--restarting[data-ods='badge'],
 html:not(.dark) .gp-status-badge--info[data-ods='badge'] {
-  background: rgba(0, 80, 215, 0.1) !important;
-  color: #000e9c !important;
+  background: var(--pal-accent-soft) !important;
+  color: var(--pal-accent-text) !important;
 }
 
 /* ─────────────────────────────────────────────────────
@@ -782,28 +781,26 @@ html:not(.dark) .gp-app-toggle-label[data-ods='toggle-label'] {
    ───────────────────────────────────────────────────── */
 
 html:not(.dark) .gp-app-button--neutral[data-ods='button'] {
-  background: #f1f5f9 !important;
-  border-color: #c5d5ea !important;
-  color: #1e3a5c !important;
+  background: var(--pal-elevated) !important;
+  border-color: var(--pal-border) !important;
+  color: var(--pal-text) !important;
 }
 html:not(.dark) .gp-app-button--neutral[data-ods='button']:hover {
-  background: #e4edf8 !important;
-  border-color: #000e9c !important;
-  color: #000e9c !important;
+  background: var(--pal-accent-soft) !important;
+  border-color: var(--pal-primary) !important;
+  color: var(--pal-accent-text) !important;
 }
 html:not(.dark) .gp-app-button--ghost[data-ods='button'] {
-  color: #334155 !important;
+  color: var(--pal-text-muted) !important;
 }
 
-/* Quick-preset chips: the neutral-button override above flattens border/bg/text,
-   so the "active" cyan classes are invisible in light mode. Re-assert a clearly
-   visible blue ring on the applied preset (and the read-only "Custom" chip). */
+/* Quick-preset chips: re-assert a clearly visible green ring on the applied preset. */
 html:not(.dark) .gp-app-button--neutral.gp-preset-active[data-ods='button'],
 html:not(.dark) .gp-app-button--neutral.gp-preset-active[data-ods='button']:hover {
-  background: rgba(0, 80, 215, 0.10) !important;
-  border-color: #0050d7 !important;
-  color: #0050d7 !important;
-  box-shadow: 0 0 0 2px rgba(0, 80, 215, 0.35) !important;
+  background: var(--pal-accent-soft) !important;
+  border-color: var(--pal-primary) !important;
+  color: var(--pal-accent-text) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pal-primary) 28%, transparent) !important;
   font-weight: 700 !important;
 }
 
@@ -897,10 +894,10 @@ html:not(.dark) .gp-log-prompt-toast {
   box-shadow: 0 8px 32px rgba(10, 30, 80, 0.16) !important;
 }
 html:not(.dark) .gp-log-prompt-toast .bg-\[linear-gradient\(90deg\,\#22d3ee_0\%\,\#0891b2_100\%\)\] {
-  background: linear-gradient(90deg, #000e9c 0%, #002dbe 100%) !important;
+  background: linear-gradient(90deg, var(--pal-primary) 0%, var(--pal-accent) 100%) !important;
 }
 html:not(.dark) .gp-log-prompt-toast .text-cyan-300,
-html:not(.dark) .gp-log-prompt-toast .text-cyan-200 { color: #000e9c !important; }
+html:not(.dark) .gp-log-prompt-toast .text-cyan-200 { color: var(--pal-accent-text) !important; }
 html:not(.dark) .gp-log-prompt-toast .text-slate-100 { color: #1e293b !important; }
 html:not(.dark) .gp-log-prompt-toast .text-slate-300 { color: #475569 !important; }
 html:not(.dark) .gp-log-prompt-toast .border-white\/10 { border-color: rgba(0,80,215,0.12) !important; }
@@ -1063,10 +1060,12 @@ html:not(.dark) .hover\:bg-gray-600:hover {
 
 html:not(.dark) [class~="bg-[#000e9c]"],
 html:not(.dark) [class~="bg-[#002dbe]"],
+html:not(.dark) [class~="bg-[var(--pal-primary)]"],
 html:not(.dark) .bg-red-500,
 html:not(.dark) .bg-red-600,
 html:not(.dark) .bg-red-700,
 html:not(.dark) .hover\:bg-\[\#002dbe\]:hover,
+html:not(.dark) .hover\:bg-\[var\(--pal-primary-hover\)\]:hover,
 html:not(.dark) .hover\:bg-red-500:hover,
 html:not(.dark) .hover\:bg-red-700:hover {
   --gp-text-white: #ffffff;
@@ -1079,55 +1078,43 @@ html:not(.dark) .hover\:bg-red-700:hover {
 }
 
 /* ─────────────────────────────────────────────────────
-   SIDEBAR BOTTOM: always dark-themed
+   SIDEBAR BOTTOM: adapts seamlessly to light/dark sidebar
    ───────────────────────────────────────────────────── */
 
 html:not(.dark) .gp-sidebar-bottom {
-  --gp-text-white: #e6edf7;
-  --gp-text-gray-100: #f3f4f6;
-  --gp-text-gray-200: #e5e7eb;
-  --gp-text-gray-300: #d1d5db;
-  --gp-text-gray-400: #9ca3af;
-  --gp-text-gray-500: #6b7280;
-  --gp-text-slate-200: #e2e8f0;
-  --gp-text-slate-300: #cbd5e1;
-  --gp-text-slate-400: #94a3b8;
+  --gp-text-white: var(--pal-sidebar-text);
+  --gp-text-gray-100: var(--pal-sidebar-text);
+  --gp-text-gray-200: var(--pal-sidebar-text);
+  --gp-text-gray-300: var(--pal-sidebar-muted);
+  --gp-text-gray-400: var(--pal-sidebar-muted);
+  --gp-text-gray-500: var(--pal-sidebar-muted);
+  --gp-text-slate-200: var(--pal-sidebar-text);
+  --gp-text-slate-300: var(--pal-sidebar-muted);
+  --gp-text-slate-400: var(--pal-sidebar-muted);
 }
 
-html:not(.dark) .gp-sidebar-bottom .bg-\[\#0f1a2b\]              { background-color: #0f1a2b !important; }
-html:not(.dark) .gp-sidebar-bottom .bg-\[\#3b4a63\]              { background-color: #3b4a63 !important; }
-html:not(.dark) .gp-sidebar-bottom .bg-\[\#291126\]              { background-color: #291126 !important; }
-html:not(.dark) .gp-sidebar-bottom .hover\:bg-\[\#465671\]:hover { background-color: #465671 !important; }
-html:not(.dark) .gp-sidebar-bottom .hover\:bg-\[\#33152f\]:hover { background-color: #33152f !important; }
-html:not(.dark) .gp-sidebar-bottom .border-white\/10             { border-color: rgba(255,255,255,0.1) !important; }
-html:not(.dark) .gp-sidebar-bottom .border-\[\#324666\]          { border-color: #324666 !important; }
-html:not(.dark) .gp-sidebar-bottom .border-\[\#991b4e\]          { border-color: #991b4e !important; }
-html:not(.dark) .gp-sidebar-bottom .text-\[\#eef4fa\]            { color: #eef4fa !important; }
-html:not(.dark) .gp-sidebar-bottom .text-\[\#e86180\]            { color: #e86180 !important; }
-html:not(.dark) .gp-sidebar-bottom .hover\:text-\[\#f17993\]:hover { color: #f17993 !important; }
-
 /* ─────────────────────────────────────────────────────
-   SIDEBAR NAV: restore white text on ghost buttons
-   (sidebar keeps its dark navy bg in light mode)
+   SIDEBAR NAV: clean light/dark surface states
    ───────────────────────────────────────────────────── */
 
 html:not(.dark) .gp-sidebar-nav .gp-app-button--ghost[data-ods='button'] {
-  color: rgba(255, 255, 255, 0.8) !important;
+  color: var(--pal-sidebar-text) !important;
 }
 
 html:not(.dark) .gp-sidebar-nav .gp-app-button--ghost[data-ods='button']:hover {
-  color: #ffffff !important;
-  background-color: rgba(255, 255, 255, 0.22) !important;
+  color: var(--pal-accent-text) !important;
+  background-color: var(--pal-sidebar-hover) !important;
 }
 
 html:not(.dark) .gp-sidebar-nav .gp-app-button--ghost[data-ods='button'][disabled],
 html:not(.dark) .gp-sidebar-nav .gp-app-button--ghost[data-ods='button'][aria-disabled='true'] {
-  color: rgba(255, 255, 255, 0.35) !important;
+  color: var(--pal-sidebar-muted) !important;
+  opacity: 0.45 !important;
 }
 
 /* ─────────────────────────────────────────────────────
-   CONSOLE PANEL: light-mode — OVHcloud blue theme
-   Header/footer: #000e9c. Terminal: deep navy.
+   CONSOLE PANEL: light-mode — Pal forest theme
+   Header/footer: deep forest. Terminal: forest night.
    Local variable overrides ensure the active tab (white
    pill) and all text are readable on the blue background.
    ───────────────────────────────────────────────────── */
@@ -1154,27 +1141,27 @@ html:not(.dark) .gp-console-panel {
    * Badge on "Gamepanel logs" tab: override accent-secondary to a bright blue
    * so it stays visible against the dark navy console header.
    */
-  --gp-ods-accent-secondary: #157eea;
+  --gp-ods-accent-secondary: #63cf2f;
 }
 
-/* Header + footer bars — muted dark navy, not vivid blue */
+/* Header + footer bars — botanical forest header */
 html:not(.dark) .gp-console-panel .bg-gp-surface-input {
-  background-color: #1a2436 !important;
+  background-color: var(--pal-console-header) !important;
 }
 
 /* Inactive tab bg: slightly darker for depth */
 html:not(.dark) .gp-console-panel .bg-gp-surface-elevated {
-  background-color: #141c2c !important;
+  background-color: var(--pal-console-tab-inactive) !important;
 }
 
 /* Separator borders: soft white */
 html:not(.dark) .gp-console-panel .border-gray-700 {
-  border-color: rgba(255, 255, 255, 0.10) !important;
+  border-color: rgba(234, 243, 232, 0.12) !important;
 }
 
-/* Terminal: deep navy */
+/* Terminal: deep forest night */
 html:not(.dark) .gp-console-terminal {
-  background-color: #020c1f !important;
+  background-color: var(--pal-console-terminal) !important;
 }
 
 /* Text colours in header/footer */
@@ -1227,52 +1214,50 @@ html:not(.dark) :is(.gp-game-servers-table, .gp-game-servers-mobile, .gp-game-se
 
 /* ══ LOGS button ══ */
 html:not(.dark) .gp-game-servers-table .gp-btn-logs[data-ods='button']:not([disabled]) {
-  background: #0050D7 !important;
-  border-color: #003fa8 !important;
+  background: var(--pal-primary) !important;
+  border-color: var(--pal-primary) !important;
   color: #ffffff !important;
 }
 html:not(.dark) .gp-game-servers-table .gp-btn-logs[data-ods='button']:not([disabled]):hover {
-  background: #157eea !important;
-  border-color: #0062c3 !important;
+  background: var(--pal-primary-hover) !important;
+  border-color: var(--pal-primary-hover) !important;
   color: #ffffff !important;
 }
 
 /* ══ CONSOLE button ══ */
 html:not(.dark) .gp-game-servers-table .gp-btn-console[data-ods='button']:not([disabled]) {
-  background: #22c55e !important;
-  border-color: #16a34a !important;
+  background: #4da820 !important;
+  border-color: #3f8f18 !important;
   color: #ffffff !important;
 }
 html:not(.dark) .gp-game-servers-table .gp-btn-console[data-ods='button']:not([disabled]):hover {
-  background: #16a34a !important;
+  background: #3f8f18 !important;
   color: #ffffff !important;
 }
 
 /* ══ SETTINGS button ══ */
 html:not(.dark) :is(.gp-game-servers-table, .gp-game-servers-mobile, .gp-game-servers-grid) .gp-btn-settings[data-ods='button']:not([disabled]) {
-  background: #e8eef8 !important;
-  border-color: #c5d5ea !important;
-  color: #334155 !important;
+  background: var(--pal-elevated) !important;
+  border-color: var(--pal-border) !important;
+  color: var(--pal-text) !important;
 }
 html:not(.dark) :is(.gp-game-servers-table, .gp-game-servers-mobile, .gp-game-servers-grid) .gp-btn-settings[data-ods='button']:not([disabled]):hover {
-  background: #d0ddf0 !important;
-  color: #1e293b !important;
+  background: var(--pal-accent-soft) !important;
+  border-color: var(--pal-accent) !important;
+  color: var(--pal-accent-text) !important;
 }
 
-/* Mobile-only Log/Console button (blue accent) — keep the blue background and white
-   label in light mode (otherwise the global text-white remap turns the label dark). */
+/* Mobile-only Log/Console button (Pal moss green accent) */
 html:not(.dark) :is(.gp-game-servers-mobile, .gp-game-servers-grid) .gp-btn-console-mobile[data-ods='button']:not([disabled]) {
-  /* Override the var the layered `.text-white` utility reads — a plain `color` would lose to it
-     (layered !important beats unlayered !important regardless of specificity). */
   --gp-text-white: #ffffff;
-  background-color: #0050d7 !important;
-  border-color: #0050d7 !important;
+  background-color: var(--pal-primary) !important;
+  border-color: var(--pal-primary) !important;
   color: #ffffff !important;
 }
 html:not(.dark) :is(.gp-game-servers-mobile, .gp-game-servers-grid) .gp-btn-console-mobile[data-ods='button']:not([disabled]):hover {
   --gp-text-white: #ffffff;
-  background-color: #157eea !important;
-  border-color: #157eea !important;
+  background-color: var(--pal-primary-hover) !important;
+  border-color: var(--pal-primary-hover) !important;
   color: #ffffff !important;
 }
 
@@ -1354,9 +1339,9 @@ html:not(.dark) :is(.gp-game-servers-table, .gp-game-servers-mobile, .gp-game-se
   color: #1d4ed8 !important;
 }
 html:not(.dark) :is(.gp-game-servers-table, .gp-game-servers-mobile, .gp-game-servers-grid) .gp-status-badge[data-ods='button'].text-cyan-300 {
-  background: rgba(0, 14, 156, 0.08) !important;
-  border-color: rgba(0, 14, 156, 0.32) !important;
-  color: #000e9c !important;
+  background: var(--pal-accent-soft) !important;
+  border-color: rgba(77, 168, 32, 0.35) !important;
+  color: var(--pal-accent-text) !important;
 }
 html:not(.dark) :is(.gp-game-servers-table, .gp-game-servers-mobile, .gp-game-servers-grid) .gp-status-badge[data-ods='button'].text-orange-300 {
   background: rgba(194, 65, 12, 0.08) !important;
@@ -1370,12 +1355,12 @@ html:not(.dark) :is(.gp-game-servers-table, .gp-game-servers-mobile, .gp-game-se
 }
 
 /* ─────────────────────────────────────────────────────
-   USER AVATAR — always dark-themed (inside navy sidebar)
+   USER AVATAR — adapts with sidebar surface
    ───────────────────────────────────────────────────── */
 html:not(.dark) .gp-user-avatar {
-  background: rgba(0, 0, 0, 0.28) !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
-  color: #ffffff !important;
+  background: var(--pal-accent-soft) !important;
+  border-color: var(--pal-sidebar-active-border) !important;
+  color: var(--pal-accent-text) !important;
 }
 
 /* ─────────────────────────────────────────────────────
@@ -1403,8 +1388,8 @@ html:not(.dark) .gp-settings-modal .gp-settings-menu-btn.gp-app-button--ghost[da
   color: #334155 !important;
 }
 html:not(.dark) .gp-settings-modal .gp-settings-menu-btn.gp-app-button--ghost[data-ods='button']:not([class~="bg-[var(--gp-primary-300)]"]):not([disabled]):not([aria-disabled='true']):hover {
-  background: rgba(0, 14, 156, 0.07) !important;
-  color: #000e9c !important;
+  background: var(--pal-accent-soft) !important;
+  color: var(--pal-accent-text) !important;
 }
 
 /* Disabled tab */
@@ -1446,11 +1431,11 @@ html:not(.dark) .gp-settings-modal .text-yellow-400 {
 }
 /* "I understand, open terminal" button */
 html:not(.dark) .gp-settings-modal .bg-yellow-500\/90 {
-  background-color: #000e9c !important;
+  background-color: var(--pal-primary) !important;
   color: #ffffff !important;
 }
 html:not(.dark) .gp-settings-modal .hover\:bg-yellow-400:hover {
-  background-color: #002dbe !important;
+  background-color: var(--pal-primary-hover) !important;
 }
 
 /* ── SSH TERMINAL — status badge colors ── */
@@ -1460,22 +1445,23 @@ html:not(.dark) .gp-settings-modal .text-yellow-300 { color: #b45309 !important;
 
 /* ── BACKUP TAB — "Create backup now" button ── */
 html:not(.dark) .gp-settings-modal button.bg-gray-700:not([data-ods]) {
-  background-color: #000e9c !important;
+  background-color: var(--pal-primary) !important;
   color: #ffffff !important;
   border: none !important;
 }
 html:not(.dark) .gp-settings-modal button.bg-gray-700:not([data-ods]):hover {
-  background-color: #002dbe !important;
+  background-color: var(--pal-primary-hover) !important;
 }
 
-/* ── FILE MANAGER — blue buttons & elements ── */
-/* Save / blue action buttons */
-html:not(.dark) .gp-settings-modal [data-ods='button'][class~="bg-[#0050D7]"]:not([disabled]) {
-  background: #0050D7 !important;
+/* ── FILE MANAGER — primary action buttons ── */
+html:not(.dark) .gp-settings-modal [data-ods='button'][class~="bg-[#0050D7]"]:not([disabled]),
+html:not(.dark) .gp-settings-modal [data-ods='button'][class~="bg-[var(--pal-primary)]"]:not([disabled]) {
+  background: var(--pal-primary) !important;
   color: #ffffff !important;
 }
-html:not(.dark) .gp-settings-modal [data-ods='button'][class~="bg-[#0050D7]"]:not([disabled]):hover {
-  background: #157eea !important;
+html:not(.dark) .gp-settings-modal [data-ods='button'][class~="bg-[#0050D7]"]:not([disabled]):hover,
+html:not(.dark) .gp-settings-modal [data-ods='button'][class~="bg-[var(--pal-primary)]"]:not([disabled]):hover {
+  background: var(--pal-primary-hover) !important;
   color: #ffffff !important;
 }
 
@@ -1496,7 +1482,7 @@ html:not(.dark) .gp-settings-modal .gp-path-breadcrumb {
 html:not(.dark) .gp-settings-modal .text-red-400    { color: #dc2626 !important; }
 html:not(.dark) .gp-settings-modal .text-emerald-400 { color: #059669 !important; }
 /* bg-gp-surface-input already handled globally; bg-gray-900/30 already handled globally */
-/* focus border: --color-cyan-400 = #000e9c in light mode → navy blue focus ring ✓ */
+/* focus border: --color-cyan-400 resolves to --pal-primary in light mode */
 
 /* ─────────────────────────────────────────────────────
    HOST STATUS — chart tooltip (light mode)

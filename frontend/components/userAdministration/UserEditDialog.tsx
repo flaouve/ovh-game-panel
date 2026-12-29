@@ -252,7 +252,7 @@ export function UserEditDialog({
                             label={opt.label}
                             className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                               checked
-                                ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                 : 'border-gray-700 bg-[#111827]'
                             }`}
                           />
@@ -296,7 +296,7 @@ export function UserEditDialog({
                         <span
                           className={`rounded-full border px-2 py-0.5 text-xs ${
                             selectedAccessUser
-                              ? 'border-[var(--color-cyan-400)]/40 bg-[#0050D7]/10 text-[var(--color-cyan-400)]'
+                              ? 'border-[var(--pal-primary)]/40 bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)]'
                               : 'border-gray-600 bg-[#0f172a] text-gray-300'
                           }`}
                         >
@@ -341,7 +341,7 @@ export function UserEditDialog({
                           !presetChips.some((preset) => samePermissionSet(addMemberPerms, preset.permissions));
                         const chipBase = 'rounded-full border px-3 py-1.5 text-xs transition-colors';
                         const activeChip =
-                          'gp-preset-active border-[var(--color-cyan-400)] bg-[#0050D7]/20 text-[var(--color-cyan-400)] ring-2 ring-[var(--color-cyan-400)]';
+                          'gp-preset-active border-[var(--pal-primary)] bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)] ring-2 ring-[var(--pal-primary)]';
                         const idleChip =
                           'border-gray-600 bg-[#111827] text-gray-300 hover:border-[var(--color-cyan-400)] hover:text-[var(--color-cyan-400)]';
                         return (
@@ -405,7 +405,7 @@ export function UserEditDialog({
                                 label={opt.label}
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
-                                    ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                    ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                     : 'border-gray-700 bg-[#111827]'
                                 }`}
                               />
@@ -435,7 +435,7 @@ export function UserEditDialog({
                                 label={opt.label}
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
-                                    ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                    ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                     : 'border-gray-700 bg-[#111827]'
                                 }`}
                               />
@@ -465,7 +465,7 @@ export function UserEditDialog({
                                 label={opt.label}
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
-                                    ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                    ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                     : 'border-gray-700 bg-[#111827]'
                                 }`}
                               />
@@ -497,7 +497,7 @@ export function UserEditDialog({
                                 label={opt.label}
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
-                                    ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                    ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                     : 'border-gray-700 bg-[#111827]'
                                 }`}
                               />
@@ -527,7 +527,7 @@ export function UserEditDialog({
                                 label={opt.label}
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
-                                    ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                    ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                     : 'border-gray-700 bg-[#111827]'
                                 }`}
                               />
@@ -557,7 +557,7 @@ export function UserEditDialog({
                                 label={opt.label}
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
-                                    ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                    ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                     : 'border-gray-700 bg-[#111827]'
                                 }`}
                               />
@@ -587,7 +587,7 @@ export function UserEditDialog({
                                 label={opt.label}
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
-                                    ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                    ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                     : 'border-gray-700 bg-[#111827]'
                                 }`}
                               />
@@ -617,7 +617,7 @@ export function UserEditDialog({
                                 label={opt.label}
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
-                                    ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                    ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                     : 'border-gray-700 bg-[#111827]'
                                 }`}
                               />
@@ -647,7 +647,7 @@ export function UserEditDialog({
                                 label={opt.label}
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
-                                    ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                    ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                     : 'border-gray-700 bg-[#111827]'
                                 }`}
                               />
@@ -677,7 +677,7 @@ export function UserEditDialog({
                                 label={opt.label}
                                 className={`w-full flex-row-reverse justify-between rounded border px-3 py-2 transition-colors ${
                                   checked
-                                    ? 'border-[var(--color-cyan-400)]/50 bg-[#0050D7]/10'
+                                    ? 'border-[var(--pal-primary)]/50 bg-[var(--pal-accent-soft)]'
                                     : 'border-gray-700 bg-[#111827]'
                                 }`}
                               />

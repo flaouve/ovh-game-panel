@@ -174,7 +174,7 @@ export function GameServersTableDialogs({
                               {row.name ? (
                                 <span className={`inline-flex items-center rounded-full border border-gray-600 px-2 py-0.5 text-xs ${
                                   String(row.name ?? '').toLowerCase().includes('game')
-                                    ? 'text-[var(--color-cyan-400)] border-[var(--color-cyan-400)]/60 bg-[#0050D7]/10'
+                                    ? 'text-[var(--pal-accent-text)] border-[var(--pal-accent)] bg-[var(--pal-accent-soft)]'
                                     : 'text-gray-300'
                                 }`}>
                                   {row.name}

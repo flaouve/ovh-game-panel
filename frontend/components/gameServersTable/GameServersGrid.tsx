@@ -43,7 +43,7 @@ export function GameServersGrid({
           title={canInstall ? 'Install game server' : 'Missing permission: server.install'}
           className={`group flex min-h-[140px] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-4 font-semibold transition-all ${
             canOpenInstallModal
-              ? 'border-[var(--color-cyan-400)]/40 bg-[#0050D7]/5 text-[var(--color-cyan-400)] hover:border-[var(--color-cyan-400)] hover:bg-[#157EEA]/15 hover:text-white'
+              ? 'border-[var(--pal-border)] bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)] hover:border-[var(--pal-accent)] hover:bg-[var(--pal-primary-hover)] hover:text-[var(--pal-primary-foreground)]'
               : 'cursor-not-allowed border-gray-700 bg-gray-800/40 text-gray-500'
           }`}
         >

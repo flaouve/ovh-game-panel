@@ -40,12 +40,12 @@ export function GameServersMobileList({
             disabled={!canOpenInstallModal}
             className={`group inline-flex min-w-[240px] items-center justify-center gap-2 rounded-md border-2 px-6 py-2 font-semibold transition-all ${
               canOpenInstallModal
-                ? 'border-[var(--color-cyan-400)]/45 bg-[#0050D7]/10 text-[var(--color-cyan-400)] hover:bg-[#157EEA]/20 hover:border-[var(--color-cyan-400)] hover:text-white'
+                ? 'border-[var(--pal-accent)] bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)] hover:bg-[var(--pal-primary-hover)] hover:border-[var(--pal-primary-hover)] hover:text-[var(--pal-primary-foreground)]'
                 : 'bg-gray-800 text-gray-500 border-gray-700 cursor-not-allowed'
             }`}
             title={canInstall ? 'Install game server' : 'Missing permission: server.install'}
           >
-            <span className="inline-flex h-6 w-6 items-center justify-center text-[var(--color-cyan-400)] group-hover:text-white transition-colors">
+            <span className="inline-flex h-6 w-6 items-center justify-center text-current transition-colors">
               <Plus className="h-5 w-5 stroke-[3]" />
             </span>
             <span>Add Game Server</span>

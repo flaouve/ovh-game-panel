@@ -369,7 +369,7 @@ export function GameServersDesktopTable({
                           if (e.key === 'Enter') handleSaveEdit(server.id);
                           if (e.key === 'Escape') handleCancelEdit();
                         }}
-                        className={`${inputBg} border ${inputBorder} rounded px-2 py-1 ${textPrimary} focus:outline-none focus:border-[#0050D5]`}
+                        className={`${inputBg} border ${inputBorder} rounded px-2 py-1 ${textPrimary} focus:outline-none focus:border-[var(--pal-accent)]`}
                         autoFocus
                       />
                       <AppButton
@@ -749,13 +749,13 @@ export function GameServersDesktopTable({
         className={`gp-add-server-button group inline-flex h-10 min-w-[240px] items-center justify-center gap-2 rounded-md px-6 py-0 font-semibold leading-none transition-all ${
           canOpenInstallModal
             ? isDark
-              ? 'border-2 border-[var(--color-cyan-400)]/45 bg-[#0050D7]/10 text-[var(--color-cyan-400)] hover:bg-[#157EEA]/20 hover:border-[var(--color-cyan-400)] hover:text-white'
+              ? 'border-2 border-[var(--pal-accent)] bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)] hover:bg-[var(--pal-primary-hover)] hover:border-[var(--pal-primary-hover)] hover:text-[var(--pal-primary-foreground)]'
               : '!border-0 !bg-[var(--gp-primary-700)] !text-white hover:!bg-[var(--gp-primary-600)]'
             : 'border border-gray-700 bg-gray-800 text-gray-500 cursor-not-allowed'
         }`}
         title={canInstall ? 'Install game server' : 'Missing permission: server.install'}
       >
-        <span className={`inline-flex h-6 w-6 items-center justify-center self-center transition-colors ${isDark ? 'text-[var(--color-cyan-400)] group-hover:text-white' : '!text-white'}`}>
+        <span className={`inline-flex h-6 w-6 items-center justify-center self-center transition-colors ${isDark ? 'text-current' : '!text-white'}`}>
           <Plus className="h-5 w-5 stroke-[3]" />
         </span>
         <span className="self-center leading-none">Add Game Server</span>

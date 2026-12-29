@@ -1,6 +1,5 @@
-import { lazy, Suspense, useRef } from 'react';
+import { useRef, lazy, Suspense } from 'react';
 import { Menu } from 'lucide-react';
-import { useTheme } from '../../contexts/ThemeContext';
 import { useFocusTrap } from '../../src/ui/utils/useFocusTrap';
 import { Sidebar } from '../Sidebar';
 import { GameServersTable } from '../GameServersTable';
@@ -149,8 +148,6 @@ export function AppShell({
   setChangePasswordOpen,
   currentUserId,
 }: AppShellProps) {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   const mobileNavRef = useRef<HTMLDivElement>(null);
   useFocusTrap(mobileMenuOpen, mobileNavRef, { onEscape: () => setMobileMenuOpen(false) });
 
@@ -199,8 +196,8 @@ export function AppShell({
         />
       </div>
 
-      <div className={`md:hidden fixed top-0 left-0 right-0 z-40 border-b ${mobileMenuOpen ? 'hidden' : ''} ${isDark ? 'border-gray-800 bg-[#111827]' : 'border-[#000b82] bg-[#000e9c]'}`}>
-        <div className="flex items-center justify-between p-4">
+      <div className={`md:hidden fixed top-0 left-0 right-0 z-40 border-b border-[var(--pal-sidebar-border)] bg-[var(--pal-sidebar-bg)] ${mobileMenuOpen ? 'hidden' : ''}`}>
+        <div className="flex items-center justify-between px-4 py-3">
           <AppButton
             onClick={() => setMobileMenuOpen(true)}
             tone="ghost"
@@ -208,9 +205,9 @@ export function AppShell({
             aria-haspopup="dialog"
             aria-expanded={mobileMenuOpen}
             aria-controls="gp-mobile-nav"
-            className={`h-10 w-10 rounded-lg border-none bg-transparent p-2 ${isDark ? 'hover:bg-gray-800' : 'hover:bg-white/15'}`}
+            className="h-10 w-10 rounded-xl border-none bg-transparent p-2 hover:bg-[var(--pal-sidebar-hover)]"
           >
-            <Menu className={`w-6 h-6 ${isDark ? 'text-white' : 'text-white'}`} />
+            <Menu className="w-6 h-6 text-[var(--pal-text)]" />
           </AppButton>
           <div className="flex items-center gap-2 max-w-[70%] select-none">
             <img
@@ -219,7 +216,7 @@ export function AppShell({
               draggable={false}
               className="h-8 w-auto object-contain select-none"
             />
-            <span className="truncate text-base font-bold tracking-tight text-white">
+            <span className="truncate text-base font-bold tracking-tight text-[var(--pal-text)]">
               Pal Game Panel
             </span>
           </div>
@@ -242,7 +239,7 @@ export function AppShell({
             aria-modal="true"
             aria-label="Navigation menu"
             tabIndex={-1}
-            className={`fixed top-0 left-0 bottom-0 w-[280px] z-50 md:hidden overflow-y-auto focus:outline-none ${isDark ? 'bg-[#111827]' : 'bg-white'}`}
+            className="fixed top-0 left-0 bottom-0 w-[280px] z-50 md:hidden overflow-y-auto focus:outline-none bg-[var(--pal-sidebar-bg)]"
           >
             <Sidebar
               activeTab={activeTab}

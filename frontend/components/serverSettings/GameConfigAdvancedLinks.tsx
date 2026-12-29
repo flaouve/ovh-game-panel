@@ -15,9 +15,9 @@ type ConfigFormat = 'INI' | 'PROPERTIES' | 'JSON' | 'YAML' | 'CFG' | 'TXT' | 'LU
 
 const borderColor = 'border-gray-700';
 const textSecondary = 'text-gray-400';
-const accentText = 'text-[var(--color-cyan-400)]';
-const accentBorder = 'border-[var(--color-cyan-400)]/35';
-const accentBg = 'bg-[#0050D7]/15';
+const accentText = 'text-[var(--pal-accent-text)]';
+const accentBorder = 'border-[var(--pal-primary)]/35';
+const accentBg = 'bg-[var(--pal-accent-soft)]';
 
 const resolveConfigFormat = (path: string): ConfigFormat => {
   const extension = path.split('.').pop()?.toLowerCase();
@@ -41,7 +41,7 @@ const getBadgeClass = (format: ConfigFormat) => {
   }
 
   if (format === 'JSON' || format === 'YAML') {
-    return 'bg-[#0050D7]/12 text-[var(--color-cyan-400)] border-[var(--color-cyan-400)]/30';
+    return 'bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)] border-[var(--pal-primary)]/30';
   }
 
   if (format === 'LUA' || format === 'TOML') {
@@ -49,7 +49,7 @@ const getBadgeClass = (format: ConfigFormat) => {
   }
 
   if (format === 'CFG' || format === 'TXT') {
-    return 'bg-[#0050D7]/18 text-[var(--color-cyan-400)] border-[var(--color-cyan-400)]/35';
+    return 'bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)] border-[var(--pal-primary)]/35';
   }
 
   if (format === 'PROPERTIES') {

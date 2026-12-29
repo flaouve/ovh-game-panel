@@ -1,0 +1,85 @@
+/*
+ * Pal Game Panel — Canonical Design Tokens
+ * Derived from pal-icon.png / pal-mascot.png:
+ *   - Botanical leaf green (hair & apple)
+ *   - Glowing potion lime (flask)
+ *   - Deep forest moss (overalls & ink outlines)
+ *   - Warm harvest carrot (pocket accent)
+ *   - Soft parchment sage (light surfaces) / Forest charcoal (dark surfaces)
+ */
+
+:root {
+  --pal-bg: #f2f6f0;
+  --pal-card: #ffffff;
+  --pal-elevated: #e8f0e4;
+  --pal-input: #f7faf5;
+  --pal-overlay: #e0eadb;
+  --pal-border: #d1decb;
+  --pal-border-strong: #b4c7ac;
+  --pal-text: #172416;
+  --pal-text-muted: #4a5f48;
+  --pal-primary: #2b6e19;
+  --pal-primary-hover: #225813;
+  --pal-primary-foreground: #ffffff;
+  --pal-accent: #4da820;
+  --pal-accent-soft: #e4f3dc;
+  --pal-accent-text: #1d5210;
+  --pal-carrot: #d46917;
+  --pal-carrot-soft: #fef2e6;
+  --pal-danger: #c92a2a;
+  --pal-sidebar-bg: #ffffff;
+  --pal-sidebar-border: #d1decb;
+  --pal-sidebar-text: #273825;
+  --pal-sidebar-muted: #5a6f57;
+  --pal-sidebar-hover: #edf4e9;
+  --pal-sidebar-active-bg: #e1f2d8;
+  --pal-sidebar-active-text: #1d5210;
+  --pal-sidebar-active-border: #b5dca2;
+  --pal-shadow-card: 0 1px 2px rgba(23, 36, 22, 0.05), 0 6px 18px rgba(23, 36, 22, 0.04);
+  --pal-shadow-modal: 0 24px 64px rgba(18, 32, 16, 0.16), 0 4px 16px rgba(18, 32, 16, 0.08);
+  --pal-gradient-bg: radial-gradient(circle at 12% 0%, rgba(99, 207, 47, 0.09) 0%, transparent 42%),
+    radial-gradient(circle at 92% 8%, rgba(212, 105, 23, 0.05) 0%, transparent 34%),
+    #f2f6f0;
+  --pal-console-header: #162217;
+  --pal-console-tab-inactive: #111b12;
+  --pal-console-terminal: #0b120c;
+  --pal-font-sans: 'Plus Jakarta Sans', 'Inter', 'Nunito', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+}
+
+.dark {
+  --pal-bg: #0e150f;
+  --pal-card: #151f16;
+  --pal-elevated: #1d2b1f;
+  --pal-input: #111a12;
+  --pal-overlay: #0a100b;
+  --pal-border: #2a3c2c;
+  --pal-border-strong: #39513c;
+  --pal-text: #eaf3e8;
+  --pal-text-muted: #98ad96;
+  --pal-primary: #63cf2f;
+  --pal-primary-hover: #7ee04b;
+  --pal-primary-foreground: #0c1a0a;
+  --pal-accent: #8ae83a;
+  --pal-accent-soft: #1f361b;
+  --pal-accent-text: #a5f26d;
+  --pal-carrot: #f59b42;
+  --pal-carrot-soft: #332314;
+  --pal-danger: #f87171;
+  --pal-sidebar-bg: #111912;
+  --pal-sidebar-border: #243426;
+  --pal-sidebar-text: #d7e6d5;
+  --pal-sidebar-muted: #8ea58c;
+  --pal-sidebar-hover: #1b281c;
+  --pal-sidebar-active-bg: rgba(99, 207, 47, 0.16);
+  --pal-sidebar-active-text: #9df06a;
+  --pal-sidebar-active-border: rgba(99, 207, 47, 0.32);
+  --pal-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.22);
+  --pal-shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.58), 0 4px 16px rgba(0, 0, 0, 0.32);
+  --pal-gradient-bg: radial-gradient(circle at 12% 0%, rgba(99, 207, 47, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 88% 4%, rgba(245, 155, 66, 0.04) 0%, transparent 32%),
+    #0e150f;
+  --pal-console-header: #131c14;
+  --pal-console-tab-inactive: #0e160f;
+  --pal-console-terminal: #090e0a;
+}
