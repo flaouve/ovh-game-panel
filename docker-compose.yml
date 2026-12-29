@@ -15,11 +15,13 @@ services:
       - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
       - "--log.level=INFO"
     ports:
-      - "80:80"
-      - "443:443"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     volumes:
       - "${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro"
       - "letsencrypt:/letsencrypt"
+    # On SELinux-enforcing hosts, add `security_opt` via an override file:
+    # Docker: ["label:disable"]  |  Podman: ["label=disable"]
     networks:
       - edge
     restart: unless-stopped
@@ -55,6 +57,8 @@ services:
       - "./data:/data"
       - "${DOCKER_SOCKET:-/var/run/docker.sock}:${DOCKER_SOCKET:-/var/run/docker.sock}"
       - "./servers:${GAMEPANEL_APP_ROOT:-/opt/gamepanel}/servers"
+    # On SELinux-enforcing hosts, add `security_opt` via an override file
+    # (Docker: `label:disable`, Podman: `label=disable`) and `:z`/`:Z` volume suffixes.
     networks:
       - edge
       - games

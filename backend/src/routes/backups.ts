@@ -117,7 +117,7 @@ router.get('/', requireServerPermission(PERMISSIONS.backups.read), async (req: A
                 root: location.root,
             });
         } catch (error: any) {
-            if (server.provider === 'ovhcloud' && error?.statusCode === 404) {
+            if ((server.provider === 'ovhcloud' || server.provider === 'linuxgsm') && error?.statusCode === 404) {
                 return res.json({
                     root: location.root,
                     path: '/',
@@ -362,6 +362,8 @@ router.post(
 
             const server = await getServerOrThrow(serverId);
             const mode = resolveRequestedBackupMode(server, body.mode);
+            const includeServerArtifact =
+                optionalBoolean(body.includeServerArtifact, 'includeServerArtifact must be a boolean') ?? false;
             await actionsRepository.create(
                 serverId,
                 'info',
@@ -371,14 +373,16 @@ router.post(
 
             const result = await createServerBackup(server, {
                 mode,
-                includeServerArtifact: optionalBoolean(body.includeServerArtifact, 'includeServerArtifact must be a boolean') ?? false,
+                includeServerArtifact,
             });
 
             await actionsRepository.create(
                 serverId,
                 result.ok ? 'success' : 'error',
                 result.ok
-                    ? (mode === 'full-image' ? 'Full image snapshot completed' : 'Backup completed')
+                    ? (mode === 'full-image'
+                        ? `Full image snapshot completed${result.snapshotName ? `: ${result.snapshotName}` : ''}`
+                        : 'Backup completed')
                     : `${mode === 'full-image' ? 'Full image snapshot' : 'Backup'} failed (exitCode=${result.exitCode})`,
                 req.user?.username || ""
             );

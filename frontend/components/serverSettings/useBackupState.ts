@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiClient } from '../../utils/api';
 import { joinPath } from './utils';
 import type { BackupItem } from './actionHandlers';
@@ -32,14 +32,18 @@ export function useBackupState({ serverId, isActive, isLinuxGSMGame }: UseBackup
   const [backupRestoreLoading, setBackupRestoreLoading] = useState<string | null>(null);
   const [backupRenameLoading, setBackupRenameLoading] = useState<string | null>(null);
   const [backupsNotSupported, setBackupsNotSupported] = useState(false);
+  const backupsRequestIdRef = useRef(0);
+  const settingsRequestIdRef = useRef(0);
 
   const loadBackups = async () => {
     if (!serverId) return;
+    const requestId = ++backupsRequestIdRef.current;
     setBackupsLoading(true);
     setBackupsError(null);
     setBackupsNotSupported(false);
     try {
       const result = await apiClient.listBackups(serverId);
+      if (requestId !== backupsRequestIdRef.current) return;
       const items: BackupItem[] = result.entries
         .map((entry) => ({
           name: entry.name,
@@ -53,22 +57,27 @@ export function useBackupState({ serverId, isActive, isLinuxGSMGame }: UseBackup
       setBackups(items);
       setBackupCapabilities(result.capabilities ?? null);
     } catch (error: any) {
+      if (requestId !== backupsRequestIdRef.current) return;
       if (error?.response?.status === 501) {
         setBackupsNotSupported(true);
       } else {
         setBackupsError(error?.response?.data?.error || 'Failed to load backups');
       }
     } finally {
-      setBackupsLoading(false);
+      if (requestId === backupsRequestIdRef.current) {
+        setBackupsLoading(false);
+      }
     }
   };
 
   const loadBackupSettings = async () => {
     if (!serverId || !isLinuxGSMGame) return;
+    const requestId = ++settingsRequestIdRef.current;
     setBackupSettingsLoading(true);
     setBackupSettingsError(null);
     try {
       const settings = await apiClient.getBackupSettings(serverId);
+      if (requestId !== settingsRequestIdRef.current) return;
       const maxBackups = Number.isFinite(settings.maxBackups)
         ? Math.max(0, settings.maxBackups)
         : 7;
@@ -79,9 +88,12 @@ export function useBackupState({ serverId, isActive, isLinuxGSMGame }: UseBackup
         : 0;
       setBackupRetentionDays(maxDays);
     } catch (error: any) {
+      if (requestId !== settingsRequestIdRef.current) return;
       setBackupSettingsError(error?.response?.data?.error || 'Failed to load backup settings');
     } finally {
-      setBackupSettingsLoading(false);
+      if (requestId === settingsRequestIdRef.current) {
+        setBackupSettingsLoading(false);
+      }
     }
   };
 
@@ -89,6 +101,18 @@ export function useBackupState({ serverId, isActive, isLinuxGSMGame }: UseBackup
     if (!serverId) return;
     await Promise.all([loadBackups(), loadBackupSettings()]);
   };
+
+  useEffect(() => {
+    backupsRequestIdRef.current += 1;
+    settingsRequestIdRef.current += 1;
+    setBackups([]);
+    setBackupsPath('/');
+    setBackupsError(null);
+    setBackupsNotSupported(false);
+    setBackupCapabilities(null);
+    setShowBackupMethodModal(false);
+    setShowBackupNowWarningModal(false);
+  }, [serverId]);
 
   useEffect(() => {
     if (!isActive || !serverId) return;

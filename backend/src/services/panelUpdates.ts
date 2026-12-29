@@ -135,6 +135,7 @@ async function fetchReleaseNotes(): Promise<PanelReleaseNotes[]> {
       Accept: 'application/vnd.github+json',
       'User-Agent': 'GamePanel-Updater',
     },
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) {

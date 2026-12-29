@@ -1,5 +1,27 @@
 # 📋 Changelog
 
+## v1.8.1 — 2026-12-29
+
+Security hardening, reliability fixes, Docker/Compose validation, and accessibility improvements following `v1.8.0`.
+
+### 🔒 Security & Hardening
+
+- **Full snapshot backups (`fullImageSnapshots.ts`)** — prevent TOCTOU symlink races and live-file size mismatches with `O_RDONLY | O_NOFOLLOW` + fd `stat()`, enforce restrictive artifact permissions (`0o700` dirs / `0o600` files), add per-server concurrency locking (`409 Conflict`), stop reflecting raw input in snapshot name validation errors, and normalize backup container paths.
+- **Docker image export (`docker/images.ts`)** — log temporary snapshot image cleanup failures, unlink partial `image.tar` on failure, and create export files with `0o600`.
+- **Docker Compose & Nginx** — parameterize host ports (`${HTTP_PORT:-80}:80`, `${HTTPS_PORT:-443}:443`) to preserve ACME HTTP-01 compatibility, remove unconditional Podman-only `security_opt: label=disable`, add root `.dockerignore`, add hardened `frontend/nginx.conf` (SPA fallback, `server_tokens off`, security headers, gzip), and stop copying `package-lock.json` into backend runtime image.
+- **Update check timeout (`panelUpdates.ts`)** — add `10s` `AbortSignal.timeout` to GitHub releases fetch.
+
+### 🐛 Fixed
+
+- **Streaming backup download errors (`routeErrors.ts`)** — guard `sendRouteError` with `res.headersSent` to prevent `ERR_HTTP_HEADERS_SENT`.
+- **Backup route logging & listing (`routes/backups.ts`)** — validate `includeServerArtifact` before writing request audit log, include `snapshotName` in full-snapshot completion logs, and allow missing native backup dir 404 fallback for `linuxgsm`.
+- **Frontend backup state & modal a11y** — default `supportsFullSnapshot` to `false` before capabilities load, reset backup state and guard stale responses on `serverId` change in `useBackupState`, and add `useFocusTrap` / `Escape` / `useBodyScrollLock` / dialog ARIA attributes to `ProviderChoiceModal` and `BackupMethodChoiceModal`.
+
+### 🧪 Tests
+
+- Added `deploy/tests/compose-validation.test.mjs` (Docker Compose, Dockerfile, `nginx.conf`, `.dockerignore`, and deploy shell syntax validation).
+- Expanded `fullImageSnapshots.test.ts` (static error message, concurrent snapshot `409`, `.tmp-*` ignoring, traversal mount key skipping, `0o700`/`0o600` permissions) and `releasesUrl.test.ts` (scheme/lookalike/encoding/case edge cases).
+
 ## v1.8.0 — 2026-12-29
 
 Adds an optional **Full Snapshot (Image + Data)** backup method alongside existing game-specific backups.

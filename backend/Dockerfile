@@ -16,7 +16,7 @@ FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app/backend
 ENV NODE_ENV=production
 COPY --from=build /app/backend/dist dist
-COPY --from=build /app/backend/package*.json ./
+COPY --from=build /app/backend/package.json ./
 COPY --from=build /app/backend/node_modules node_modules
 EXPOSE 3001
 HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=3 \

@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { AlertTriangle, HardDrive, Layers, X } from 'lucide-react';
 import { AppButton } from '../../src/ui/components';
 import { useBodyScrollLock } from '../../src/ui/utils/useBodyScrollLock';
+import { useFocusTrap } from '../../src/ui/utils/useFocusTrap';
 
 interface BackupMethodChoiceModalProps {
   open: boolean;
@@ -27,17 +29,25 @@ export function BackupMethodChoiceModal({
   onSelectNative,
   onSelectFullSnapshot,
 }: BackupMethodChoiceModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   useBodyScrollLock(open);
+  useFocusTrap(open, dialogRef, {
+    onEscape: () => {
+      if (!backupNowLoading) onClose();
+    },
+  });
 
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[60]">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="backup-method-choice-title"
-        className={`${modalBg} border ${borderColor} rounded-lg shadow-xl max-w-lg w-full p-6`}
+        tabIndex={-1}
+        className={`${modalBg} border ${borderColor} rounded-lg shadow-xl max-w-lg w-full p-6 focus:outline-none`}
       >
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>

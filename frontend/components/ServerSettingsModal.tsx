@@ -350,7 +350,7 @@ export function ServerSettingsModal({
   const supportsNativeBackup =
     backupCapabilities?.supportsNativeBackup ??
     (serverProvider !== 'external' && supportsBackupCreate(serverProviderMetadataJson));
-  const supportsFullSnapshot = backupCapabilities?.supportsFullSnapshot ?? true;
+  const supportsFullSnapshot = backupCapabilities?.supportsFullSnapshot ?? false;
   const canCreateBackups =
     canCreateBackupsPerm && (supportsNativeBackup || supportsFullSnapshot);
   const canRenameBackups = canRenameBackupsPerm && supportsBackupRename(serverProviderMetadataJson);

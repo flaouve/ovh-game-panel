@@ -39,7 +39,10 @@ describe('fullImageSnapshots', () => {
             assert.equal(isFullSnapshotName('full-snapshot-20261229-142000/..'), false);
             assert.equal(isFullSnapshotName('.tmp-full-snapshot-20261229-142000'), false);
             assert.equal(isFullSnapshotName('backup-2026.tar.gz'), false);
-            assert.throws(() => assertValidFullSnapshotName('../evil'), /Invalid snapshot name/i);
+            assert.throws(
+                () => assertValidFullSnapshotName('../evil'),
+                (err: unknown) => err instanceof Error && err.message === 'Invalid snapshot name'
+            );
         });
     });
 
@@ -227,6 +230,111 @@ describe('fullImageSnapshots', () => {
                 /Invalid snapshot target/i
             );
             assert.equal(await fs.readFile(path.join(externalDir, 'keep.txt'), 'utf8'), 'do-not-delete');
+        });
+
+        it('rejects concurrent snapshots for the same server with 409', async () => {
+            const serverId = 13;
+            const serverRoot = path.join(tempRoot, String(serverId));
+            await fs.mkdir(path.join(serverRoot, 'data'), { recursive: true });
+            await fs.writeFile(path.join(serverRoot, 'data', 'a.txt'), 'hello');
+
+            const server = {
+                id: serverId,
+                name: 'Concurrent Server',
+                provider: 'external',
+                docker_image: 'my/custom:1',
+                docker_image_digest: null,
+                docker_container_id: 'cid-13',
+                ports_json: '[]',
+                mounts_json: JSON.stringify([{ key: 'data', containerPath: '/data' }]),
+                env_json: '[]',
+                healthcheck_json: null,
+                resource_limits_json: null,
+            } as any;
+
+            let releaseFirst!: () => void;
+            const firstStarted = new Promise<void>((resolve) => {
+                releaseFirst = resolve;
+            });
+            let resolveGate!: () => void;
+            const gate = new Promise<void>((resolve) => {
+                resolveGate = resolve;
+            });
+
+            const first = createFullImageSnapshot(server, {
+                serversDir: tempRoot,
+                now: new Date('2026-12-29T14:40:00.000Z'),
+                nonce: '1111',
+                exportImage: async (_cid, targetPath) => {
+                    releaseFirst();
+                    await gate;
+                    await fs.writeFile(targetPath, 'IMAGE');
+                },
+            });
+
+            await firstStarted;
+            await assert.rejects(
+                () => createFullImageSnapshot(server, {
+                    serversDir: tempRoot,
+                    now: new Date('2026-12-29T14:40:00.000Z'),
+                    nonce: '2222',
+                    exportImage: async (_cid, targetPath) => {
+                        await fs.writeFile(targetPath, 'IMAGE2');
+                    },
+                }),
+                (err: any) => err?.statusCode === 409
+            );
+
+            resolveGate();
+            const res = await first;
+            assert.equal(res.ok, true);
+        });
+
+        it('ignores .tmp-full-snapshot-* directories and skips traversal mount keys', async () => {
+            const serverId = 15;
+            const serverRoot = path.join(tempRoot, String(serverId));
+            await fs.mkdir(path.join(serverRoot, 'snapshots', '.tmp-full-snapshot-20261229-145000-aaaa'), { recursive: true });
+            await fs.mkdir(path.join(serverRoot, 'data'), { recursive: true });
+            await fs.writeFile(path.join(serverRoot, 'data', 'ok.txt'), 'ok');
+
+            const server = {
+                id: serverId,
+                name: 'Traversal Test',
+                provider: 'external',
+                docker_image: 'my/custom:1',
+                docker_image_digest: null,
+                docker_container_id: 'cid-15',
+                ports_json: '[]',
+                mounts_json: JSON.stringify([
+                    { key: '../outside', containerPath: '/outside' },
+                    { key: 'snapshots', containerPath: '/snapshots' },
+                    { key: 'data', containerPath: '/data' },
+                ]),
+                env_json: '[]',
+                healthcheck_json: null,
+                resource_limits_json: null,
+            } as any;
+
+            const result = await createFullImageSnapshot(server, {
+                serversDir: tempRoot,
+                now: new Date('2026-12-29T14:50:00.000Z'),
+                nonce: 'bbbb',
+                exportImage: async (_cid, targetPath) => {
+                    await fs.writeFile(targetPath, 'IMG');
+                },
+            });
+
+            const listed = await listFullImageSnapshots(serverId, { serversDir: tempRoot });
+            assert.deepEqual(listed.map((e) => e.name), [result.snapshotName]);
+
+            const manifestPath = path.join(serverRoot, 'snapshots', result.snapshotName!, 'manifest.json');
+            const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
+            assert.deepEqual(manifest.mountArchives.map((m: any) => m.key), ['data']);
+
+            const dirMode = (await fs.stat(path.join(serverRoot, 'snapshots'))).mode & 0o777;
+            const manifestMode = (await fs.stat(manifestPath)).mode & 0o777;
+            assert.equal(dirMode, 0o700);
+            assert.equal(manifestMode, 0o600);
         });
     });
 });

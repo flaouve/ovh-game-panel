@@ -1,6 +1,8 @@
 import { createWriteStream } from 'node:fs';
+import fs from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
+import { logError } from '../logger.js';
 import { docker } from './client.js';
 
 export type ExportContainerImageOptions = {
@@ -35,11 +37,14 @@ export async function exportContainerImageSnapshot(
         committed = true;
 
         const imageStream = await docker.getImage(fullRef).get();
-        await pipeline(imageStream, createWriteStream(targetPath));
+        await pipeline(imageStream, createWriteStream(targetPath, { mode: 0o600 }));
+    } catch (error) {
+        await fs.unlink(targetPath).catch(() => {});
+        throw error;
     } finally {
         if (committed) {
-            await docker.getImage(fullRef).remove({ force: true }).catch(() => {
-                // Best-effort cleanup; do not mask primary error.
+            await docker.getImage(fullRef).remove({ force: true }).catch((err) => {
+                logError('DOCKER:SNAPSHOT_IMAGE_CLEANUP', err, { fullRef, serverId: options.serverId });
             });
         }
     }

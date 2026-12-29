@@ -32,5 +32,10 @@ export async function sendRouteError(
         await context.onServerError?.();
     }
 
+    if (res.headersSent) {
+        res.destroy(error instanceof Error ? error : undefined);
+        return res;
+    }
+
     return res.status(statusCode).json({ error: message });
 }

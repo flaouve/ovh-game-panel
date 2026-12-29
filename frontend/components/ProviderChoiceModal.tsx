@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { AppButton } from '../src/ui/components';
+import { useBodyScrollLock } from '../src/ui/utils/useBodyScrollLock';
+import { useFocusTrap } from '../src/ui/utils/useFocusTrap';
 import { ProviderLogo } from './gameServersTable/ProviderBadge';
 import type { LinuxGsmGame } from '../utils/linuxGsmCatalog';
 
@@ -22,13 +24,24 @@ export function ProviderChoiceModal({
   onClose,
 }: ProviderChoiceModalProps) {
   const [showLgsmVariants, setShowLgsmVariants] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useBodyScrollLock(true);
+  useFocusTrap(true, dialogRef, { onEscape: onClose });
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="bg-white dark:bg-gradient-to-br dark:from-[#1f2937] dark:to-[#111827] border border-gray-200 dark:border-gray-700/50 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="provider-choice-modal-title"
+        tabIndex={-1}
+        className="bg-white dark:bg-gradient-to-br dark:from-[#1f2937] dark:to-[#111827] border border-gray-200 dark:border-gray-700/50 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto focus:outline-none"
+      >
         <div className="flex items-start justify-between px-6 py-5 border-b border-gray-200 dark:border-gray-700/50">
           <div>
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white">{gameName}</h3>
+            <h3 id="provider-choice-modal-title" className="text-xl font-bold text-gray-900 dark:text-white">{gameName}</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
               {showLgsmVariants ? 'Select LinuxGSM image' : 'Choose image provider'}
             </p>

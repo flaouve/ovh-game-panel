@@ -1,4 +1,4 @@
-import { createReadStream, createWriteStream } from 'node:fs';
+import { constants as fsConstants, createWriteStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -16,6 +16,7 @@ export const FULL_SNAPSHOT_NAME_RE = /^full-snapshot-\d{8}-\d{6}(?:-[a-z0-9]{4})
 const BACKUP_MOUNT_KEYS = new Set(['backup', 'backups', 'snapshots']);
 const BACKUP_CONTAINER_PATHS = new Set(['/backup', '/backups', '/app/lgsm/backup']);
 const MOUNT_KEY_RE = /^[a-zA-Z0-9_-]{1,40}$/;
+const activeSnapshotServers = new Set<number>();
 
 export type SnapshotMountArchive = {
     key: string;
@@ -72,7 +73,7 @@ export function isFullSnapshotName(value: string): boolean {
 
 export function assertValidFullSnapshotName(value: string): string {
     if (!isFullSnapshotName(value)) {
-        throw Object.assign(new Error(`Invalid snapshot name: ${value}`), { statusCode: 400 });
+        throw Object.assign(new Error('Invalid snapshot name'), { statusCode: 400 });
     }
     return value;
 }
@@ -133,7 +134,8 @@ function extractEnvKeys(rawEnv: unknown): string[] {
 
 function isExcludedBackupMount(mount: { key: string; containerPath: string }): boolean {
     const normalizedKey = mount.key.trim().toLowerCase();
-    const normalizedPath = mount.containerPath.trim().replace(/\/+$/, '');
+    const rawPath = mount.containerPath.trim();
+    const normalizedPath = rawPath ? path.posix.normalize(rawPath).replace(/\/+$/, '') : '';
     return BACKUP_MOUNT_KEYS.has(normalizedKey) || BACKUP_CONTAINER_PATHS.has(normalizedPath);
 }
 
@@ -194,15 +196,31 @@ async function addDirectoryToTar(
         }
 
         if (st.isFile()) {
-            const entryStream = pack.entry({
-                name: relPath,
-                type: 'file',
-                size: st.size,
-                mode: st.mode & 0o777,
-                mtime: st.mtime,
+            const openFlags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0);
+            const handle = await fs.open(absPath, openFlags).catch((err: NodeJS.ErrnoException) => {
+                if (err.code === 'ELOOP' || err.code === 'ENOENT') return null;
+                throw err;
             });
-            await pipeline(createReadStream(absPath), entryStream);
-            counter.files += 1;
+            if (!handle) {
+                continue;
+            }
+            try {
+                const fdStat = await handle.stat();
+                if (!fdStat.isFile()) {
+                    continue;
+                }
+                const entryStream = pack.entry({
+                    name: relPath,
+                    type: 'file',
+                    size: fdStat.size,
+                    mode: fdStat.mode & 0o777,
+                    mtime: fdStat.mtime,
+                });
+                await pipeline(handle.createReadStream({ autoClose: false }), entryStream);
+                counter.files += 1;
+            } finally {
+                await handle.close().catch(() => {});
+            }
         }
     }
 }
@@ -218,7 +236,7 @@ export async function archiveMountDirectory(
 
     const pack = createTarPack();
     const counter = { files: 0 };
-    const pipePromise = pipeline(pack, createGzip(), createWriteStream(outputTarGzPath));
+    const pipePromise = pipeline(pack, createGzip(), createWriteStream(outputTarGzPath, { mode: 0o600 }));
 
     try {
         await addDirectoryToTar(pack, sourceDir, '', counter);
@@ -321,7 +339,11 @@ export async function createFullImageSnapshot(
     if (!server.docker_container_id) {
         throw Object.assign(new Error('Cannot create full snapshot without a container'), { statusCode: 409 });
     }
+    if (activeSnapshotServers.has(server.id)) {
+        throw Object.assign(new Error('A full image snapshot is already in progress for this server'), { statusCode: 409 });
+    }
 
+    activeSnapshotServers.add(server.id);
     const now = deps.now ?? new Date();
     const nonce = deps.nonce ?? randomBytes(2).toString('hex');
     const snapshotName = `${FULL_SNAPSHOT_PREFIX}${formatSnapshotTimestamp(now)}-${nonce}`;
@@ -329,12 +351,13 @@ export async function createFullImageSnapshot(
 
     const serverRoot = getServerRoot(server.id, deps);
     const snapshotsDir = getSnapshotsDir(server.id, deps);
-    await fs.mkdir(snapshotsDir, { recursive: true });
+    await fs.mkdir(snapshotsDir, { recursive: true, mode: 0o700 });
+    await fs.chmod(snapshotsDir, 0o700).catch(() => {});
 
     const tmpDir = path.join(snapshotsDir, `.tmp-${snapshotName}`);
     const finalDir = path.join(snapshotsDir, snapshotName);
     const mountsOutDir = path.join(tmpDir, 'mounts');
-    await fs.mkdir(mountsOutDir, { recursive: true });
+    await fs.mkdir(mountsOutDir, { recursive: true, mode: 0o700 });
 
     const exportImage = deps.exportImage ?? (
         async (containerId: string, targetPath: string) => {
@@ -380,7 +403,7 @@ export async function createFullImageSnapshot(
             mountArchives,
             createdAt: now.toISOString(),
         });
-        await fs.writeFile(path.join(tmpDir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+        await fs.writeFile(path.join(tmpDir, 'manifest.json'), JSON.stringify(manifest, null, 2), { encoding: 'utf8', mode: 0o600 });
 
         await fs.rename(tmpDir, finalDir);
 
@@ -395,5 +418,7 @@ export async function createFullImageSnapshot(
     } catch (error) {
         await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
         throw error;
+    } finally {
+        activeSnapshotServers.delete(server.id);
     }
 }
