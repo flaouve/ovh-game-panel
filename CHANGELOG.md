@@ -1,5 +1,19 @@
 # 📋 Changelog
 
+## v1.12.0 — 2026-12-29
+
+Added **Vanilla vs EXILED** edition selection for **SCP: Secret Laboratory** (matching Minecraft's `GameVersionModal` flow) and updated both Pal images to `sha-478e104` with `STEAM_BETA` support.
+
+### ✨ Added
+
+- **SCP:SL EXILED edition (`scp-sl-exiled`)** — added `ghcr.io/flaouve/pal-game-images-scp-sl-exiled:sha-478e104` with `EXILED_AUTO_UPDATE`, `EXILED_VERSION`, `EXILED_PRE_RELEASE`, `STEAM_BETA`, and `STEAM_BETA_PASSWORD` env support.
+- **Edition picker (`GameVersionModal.tsx`, `unifiedGameCatalog.ts`)** — selecting **Pal Game Images** for SCP:SL now prompts between **Vanilla** and **EXILED** before opening the install config modal.
+- **Validation & tests** — updated `backend/src/providers/ovhcloud/images/scpSl.ts` (validating `STEAM_BETA` and `EXILED_VERSION` refs and storing `edition: 'vanilla' | 'exiled'`), `scpSl.test.ts`, and `unifiedGameCatalog.test.ts`.
+
+### ⬆️ Updated
+
+- Updated `scp-sl` image tag from `sha-892030a` to `sha-478e104` with `STEAM_BETA` / `STEAM_BETA_PASSWORD` defaults.
+
 ## v1.11.1 — 2026-12-29
 
 Show **Pal Game Images** branding instead of OVHcloud in the install provider choice modal for custom Pal images (such as SCP:SL).

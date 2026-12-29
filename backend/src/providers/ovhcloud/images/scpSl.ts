@@ -2,10 +2,14 @@ import path from 'node:path';
 import { normalizeEnvPayload } from '../../installPayload.js';
 
 export const SCP_SL_IMAGE_ID = 'scp-sl';
+export const SCP_SL_EXILED_IMAGE_ID = 'scp-sl-exiled';
 export const SCP_SL_BACKUP_EXTENSIONS = ['.tar.gz', '.tgz'];
 
+export type OvhcloudScpSlVariant = 'vanilla' | 'exiled';
+
 export type OvhcloudScpSlImage = {
-    imageId: typeof SCP_SL_IMAGE_ID;
+    imageId: typeof SCP_SL_IMAGE_ID | typeof SCP_SL_EXILED_IMAGE_ID;
+    variant: OvhcloudScpSlVariant;
 };
 
 const BLOCKED_ENV_KEYS = new Set([
@@ -20,10 +24,16 @@ const BLOCKED_ENV_KEYS = new Set([
     'IFS',
 ]);
 
+const SAFE_REF_RE = /^[A-Za-z0-9._-]{0,64}$/;
+
 export function getOvhcloudScpSlImage(imageId: string): OvhcloudScpSlImage | null {
-    return imageId === SCP_SL_IMAGE_ID
-        ? { imageId: SCP_SL_IMAGE_ID }
-        : null;
+    if (imageId === SCP_SL_IMAGE_ID) {
+        return { imageId: SCP_SL_IMAGE_ID, variant: 'vanilla' };
+    }
+    if (imageId === SCP_SL_EXILED_IMAGE_ID) {
+        return { imageId: SCP_SL_EXILED_IMAGE_ID, variant: 'exiled' };
+    }
+    return null;
 }
 
 export function normalizeScpSlEnv(payload: unknown): string[] {
@@ -55,6 +65,14 @@ export function normalizeScpSlEnv(payload: unknown): string[] {
                 throw Object.assign(new Error('SERVER_CONFIG_DIR must stay within /data'), { statusCode: 400 });
             }
         }
+
+        if (key === 'STEAM_BETA' && !SAFE_REF_RE.test(value)) {
+            throw Object.assign(new Error('STEAM_BETA contains invalid characters'), { statusCode: 400 });
+        }
+
+        if (key === 'EXILED_VERSION' && !SAFE_REF_RE.test(value)) {
+            throw Object.assign(new Error('EXILED_VERSION contains invalid characters'), { statusCode: 400 });
+        }
     }
 
     return entries;
@@ -81,6 +99,7 @@ export function buildScpSlProviderMetadata(
     return {
         imageId: image.imageId,
         family: 'scp-sl',
+        edition: image.variant,
         serverType: 'scp-sl',
         capabilities: {
             backup: {

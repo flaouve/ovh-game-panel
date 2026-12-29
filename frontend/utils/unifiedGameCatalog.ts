@@ -70,7 +70,7 @@ export const OVH_UNIFIED: OvhUnifiedEntry[] = [
   {
     id: 'scp-sl',
     displayName: 'SCP: Secret Laboratory',
-    hasVersionSelection: false,
+    hasVersionSelection: true,
     providerSource: 'pal',
     images: OVHCLOUD_IMAGES.filter(img => img.family === 'scp-sl'),
     linuxGsmShortnames: ['scpsl'],

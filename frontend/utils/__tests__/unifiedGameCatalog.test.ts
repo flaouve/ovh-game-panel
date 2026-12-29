@@ -34,6 +34,11 @@ describe('OVH_UNIFIED linuxGsmShortnames', () => {
     assert.deepEqual(getEntry('rust').linuxGsmShortnames, ['rust']);
     assert.deepEqual(getEntry('scp-sl').linuxGsmShortnames, ['scpsl']);
     assert.equal(getEntry('scp-sl').providerSource, 'pal');
+    assert.equal(getEntry('scp-sl').hasVersionSelection, true);
+    assert.deepEqual(
+      getEntry('scp-sl').images.map((i) => i.imageId),
+      ['scp-sl', 'scp-sl-exiled']
+    );
     assert.deepEqual(getEntry('valheim').linuxGsmShortnames, ['vh']);
     assert.deepEqual(getEntry('hytale').linuxGsmShortnames, []);
   });
