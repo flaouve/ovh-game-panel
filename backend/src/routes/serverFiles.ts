@@ -1,10 +1,15 @@
 import { Router, type Response } from 'express';
 import { type AuthenticatedRequest, requireServerPermission } from '../middleware/auth.js';
-import { listServerFileRoots, listServerFiles } from '../services/fileExplorer.js';
+import { getServerMountTarget, listServerFileRoots, listServerFiles } from '../services/fileExplorer.js';
+import {
+    deleteNamedVolumePaths,
+    mkdirNamedVolumeDir,
+    renameNamedVolumePath,
+    touchNamedVolumeFile,
+} from '../services/volumeFileOps.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { resolveServerPath } from '../services/fileExplorer.js';
-import { ensureIsDir, ensureResolvedPathInsideRoot } from '../utils/fsBrowser.js';
+import { ensureIsDir, ensureResolvedPathInsideRoot, resolveSafeChildPath } from '../utils/fsBrowser.js';
 import { sendRouteError } from '../utils/routeErrors.js';
 import { PERMISSIONS } from '../permissions.js';
 import {
@@ -333,8 +338,20 @@ router.post('/mkdir', requireServerPermission(PERMISSIONS.fs.write), async (req:
             return res.status(400).json({ error: 'Invalid folder name' });
         }
 
-        const resolvedBase = await resolveServerPath({ serverId, root, path: basePath });
-        await ensureIsDir(resolvedBase.absPath, resolvedBase.rootDir);
+        const targetMount = await getServerMountTarget({ serverId, root });
+        if (targetMount.kind === 'volume') {
+            await mkdirNamedVolumeDir({
+                serverId,
+                image: targetMount.server.docker_image,
+                mountKey: targetMount.mountKey,
+                basePath,
+                name,
+            });
+            return res.json({ ok: true });
+        }
+
+        const resolvedBase = resolveSafeChildPath(targetMount.rootDir, basePath);
+        await ensureIsDir(resolvedBase.absPath, targetMount.rootDir);
 
         const target = path.join(resolvedBase.absPath, name);
         await fs.mkdir(target, { recursive: false });
@@ -365,8 +382,24 @@ router.post('/touch', requireServerPermission(PERMISSIONS.fs.write), async (req:
             return res.status(400).json({ error: 'Invalid file name' });
         }
 
-        const resolvedBase = await resolveServerPath({ serverId, root, path: basePath });
-        await ensureIsDir(resolvedBase.absPath, resolvedBase.rootDir);
+        const targetMount = await getServerMountTarget({ serverId, root });
+        if (targetMount.kind === 'volume') {
+            if (content.length > 2_000_000) {
+                return res.status(413).json({ error: 'File too large' });
+            }
+            await touchNamedVolumeFile({
+                serverId,
+                image: targetMount.server.docker_image,
+                mountKey: targetMount.mountKey,
+                basePath,
+                name,
+                content,
+            });
+            return res.status(201).json({ ok: true });
+        }
+
+        const resolvedBase = resolveSafeChildPath(targetMount.rootDir, basePath);
+        await ensureIsDir(resolvedBase.absPath, targetMount.rootDir);
 
         const target = path.join(resolvedBase.absPath, name);
 
@@ -404,8 +437,34 @@ router.post('/rename', requireServerPermission(PERMISSIONS.fs.write), async (req
         const toRoot = getBodyRoot(body, 'toRoot') ?? root;
         if (!from || !to) return res.status(400).json({ error: 'Missing from/to' });
 
-        const absFrom = await resolveServerPath({ serverId, root: fromRoot, path: from });
-        const absTo = await resolveServerPath({ serverId, root: toRoot, path: to });
+        const fromTarget = await getServerMountTarget({ serverId, root: fromRoot });
+        const toTarget = await getServerMountTarget({ serverId, root: toRoot });
+
+        if (fromTarget.kind === 'volume' && toTarget.kind === 'volume') {
+            if (fromTarget.mountKey !== toTarget.mountKey) {
+                throw Object.assign(
+                    new Error('Cross-volume rename is not supported when named volumes are not directly accessible from the panel backend container.'),
+                    { statusCode: 501, publicMessage: true }
+                );
+            }
+            await renameNamedVolumePath({
+                serverId,
+                image: fromTarget.server.docker_image,
+                mountKey: fromTarget.mountKey,
+                fromPath: from,
+                toPath: to,
+            });
+            return res.json({ ok: true });
+        }
+        if (fromTarget.kind === 'volume' || toTarget.kind === 'volume') {
+            throw Object.assign(
+                new Error('Cross-root rename involving an inaccessible named volume is not supported.'),
+                { statusCode: 501, publicMessage: true }
+            );
+        }
+
+        const absFrom = { root: fromTarget.root, ...resolveSafeChildPath(fromTarget.rootDir, from), rootDir: fromTarget.rootDir };
+        const absTo = { root: toTarget.root, ...resolveSafeChildPath(toTarget.rootDir, to), rootDir: toTarget.rootDir };
         if (absFrom.apiPath === '/') {
             return res.status(400).json({ error: 'Cannot rename mount root' });
         }
@@ -449,13 +508,24 @@ router.post('/delete', requireServerPermission(PERMISSIONS.fs.write), async (req
             return res.status(400).json({ error: 'Too many paths' });
         }
         const root = getBodyRoot(body);
+        const targetMount = await getServerMountTarget({ serverId, root });
+
+        if (targetMount.kind === 'volume') {
+            await deleteNamedVolumePaths({
+                serverId,
+                image: targetMount.server.docker_image,
+                mountKey: targetMount.mountKey,
+                paths,
+            });
+            return res.json({ ok: true });
+        }
 
         // Best effort delete all
         for (const p of paths) {
             const apiPath = String(p ?? '');
             if (!apiPath) continue;
 
-            const resolved = await resolveServerPath({ serverId, root, path: apiPath });
+            const resolved = { root: targetMount.root, ...resolveSafeChildPath(targetMount.rootDir, apiPath), rootDir: targetMount.rootDir };
             if (resolved.apiPath === '/') {
                 return res.status(400).json({ error: 'Cannot delete mount root' });
             }

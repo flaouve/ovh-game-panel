@@ -1,7 +1,8 @@
 import { Router, type Response } from 'express';
 import { type AuthenticatedRequest, requireServerPermission } from '../middleware/auth.js';
-import { resolveServerPath } from '../services/fileExplorer.js';
-import { ensureIsFile, getBasenameFromApiPath, guessContentTypeByName } from '../utils/fsBrowser.js';
+import { getServerMountTarget } from '../services/fileExplorer.js';
+import { readNamedVolumeFile, writeNamedVolumeFile } from '../services/volumeFileOps.js';
+import { ensureIsFile, getBasenameFromApiPath, guessContentTypeByName, resolveSafeChildPath } from '../utils/fsBrowser.js';
 import { promises as fs } from 'node:fs';
 import { sendRouteError } from '../utils/routeErrors.js';
 import { PERMISSIONS } from '../permissions.js';
@@ -30,9 +31,26 @@ router.get('/', requireServerPermission(PERMISSIONS.fs.read), async (req: Authen
         if (!apiPath) return res.status(400).json({ error: 'Missing path' });
 
         const root = getQueryRoot(req.query.root);
+        const target = await getServerMountTarget({ serverId, root });
 
-        const resolved = await resolveServerPath({ serverId, root, path: apiPath });
-        await ensureIsFile(resolved.absPath, resolved.rootDir);
+        if (target.kind === 'volume') {
+            const result = await readNamedVolumeFile({
+                serverId,
+                image: target.server.docker_image,
+                mountKey: target.mountKey,
+                apiPath,
+                maxBytes: MAX_INLINE_FILE_SIZE,
+            });
+            const filename = getBasenameFromApiPath(result.apiPath);
+            const headers = getSafeInlineFileHeaders(filename, guessContentTypeByName(filename));
+            for (const [key, value] of Object.entries(headers)) {
+                res.setHeader(key, value);
+            }
+            return res.send(result.buffer);
+        }
+
+        const resolved = resolveSafeChildPath(target.rootDir, apiPath);
+        await ensureIsFile(resolved.absPath, target.rootDir);
 
         const filename = getBasenameFromApiPath(resolved.apiPath);
 
@@ -72,9 +90,24 @@ router.put('/', requireServerPermission(PERMISSIONS.fs.write), async (req: Authe
         const body = requireBodyObject(req.body);
 
         const content = requireString(body.content, 'Missing content');
+        const target = await getServerMountTarget({ serverId, root });
 
-        const resolved = await resolveServerPath({ serverId, root, path: apiPath });
-        await ensureIsFile(resolved.absPath, resolved.rootDir);
+        if (target.kind === 'volume') {
+            if (content.length > 2_000_000) {
+                return res.status(413).json({ error: 'File too large' });
+            }
+            await writeNamedVolumeFile({
+                serverId,
+                image: target.server.docker_image,
+                mountKey: target.mountKey,
+                apiPath,
+                content,
+            });
+            return res.json({ ok: true });
+        }
+
+        const resolved = resolveSafeChildPath(target.rootDir, apiPath);
+        await ensureIsFile(resolved.absPath, target.rootDir);
 
         // Basic size guard (V1)
         if (content.length > 2_000_000) {
