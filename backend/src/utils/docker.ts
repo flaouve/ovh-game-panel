@@ -43,3 +43,15 @@ export {
 export {
   exportContainerImageSnapshot,
 } from './docker/images.js';
+
+export {
+  type ManagedVolumeInfo,
+  type ListedManagedVolume,
+  type VolumeDockerClient,
+  buildManagedVolumeName,
+  ensureVolume,
+  removeVolume,
+  listManagedVolumesForServer,
+  inspectVolumeMountpoint,
+  removeManagedVolumesForServer,
+} from './docker/volumes.js';
