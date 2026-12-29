@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## v1.14.7 — 2026-12-29
+
+Fixed **named volume** File Manager operations (`read`, `write`, `mkdir`, `touch`, `rename`, `delete`) when the panel backend runs inside a container without direct host access to Docker/Podman volume mountpoints.
+
+### 🐛 Fixed
+
+- **Named volume file operations (`backend/src/services/volumeFileOps.ts`, `fileExplorer.ts`, `routes/serverFile.ts`, `routes/serverFiles.ts`)** — added `getServerMountTarget` (`kind: 'host' | 'volume'`) and isolated one-shot container helpers (`entrypoint: []`, `user: '0:0'`, `networkMode: 'none'`, positional `argv` paths, `:ro` temp input dir for writes/touch, in-place overwrite preserving permissions) so reading, editing, creating, renaming, and deleting files/folders inside named volumes work seamlessly without host mountpoint access.
+- **Tests** — added 12 TDD unit tests in `backend/src/services/__tests__/volumeFileOps.test.ts` covering base64 reads, temp-dir cleanup, exit code mapping (`400`/`404`/`409`/`413`), traversal rejection, and root deletion guards.
+
 ## v1.14.6 — 2026-12-29
 
 Fixed file manager text editor and Ctrl+F search panel clipping inside `ServerSettingsModal`.
