@@ -1,5 +1,15 @@
 # 📋 Changelog
 
+## v1.14.8 — 2026-12-29
+
+Completed full **named volume** compatibility for all remaining File Manager operations (**upload, chunked upload sessions, download, and archive extraction**) when the panel backend runs inside a container without direct host access to Docker/Podman volume mountpoints.
+
+### 🐛 Fixed
+
+- **Named volume transfers (`backend/src/services/volumeFileOps.ts`, `fileTransfers.ts`, `routes/download.ts`)** — added `copyHostFileIntoNamedVolume`, `statNamedVolumePath`, `copyNamedVolumeFileToHost`, `archiveNamedVolumeDirToHost`, and `copyHostDirIntoNamedVolume` (all isolated with `entrypoint: []`, `user: '0:0'`, `networkMode: 'none'`, positional `argv`, and temp-dir cleanup in `finally`).
+- **Uploads, downloads & extraction** — `directUpload`, `createUploadSession`, `receiveUploadChunk`, `GET /download` (file or `.tar.gz` directory archive), and `startArchiveExtraction` (reusing existing safe `extractZipEntries`/`extractTarEntries` zip-slip, symlink, and cap guards) now work end-to-end on named volumes.
+- **Tests** — expanded `backend/src/services/__tests__/volumeFileOps.test.ts` to cover all transfer helpers (`234/234` backend tests passing).
+
 ## v1.14.7 — 2026-12-29
 
 Fixed **named volume** File Manager operations (`read`, `write`, `mkdir`, `touch`, `rename`, `delete`) when the panel backend runs inside a container without direct host access to Docker/Podman volume mountpoints.
