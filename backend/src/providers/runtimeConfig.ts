@@ -14,10 +14,19 @@ export function parseStoredPorts(server: GameServerRow): NormalizedPorts {
 export function parseStoredMounts(server: GameServerRow): NormalizedMount[] {
     return parseJsonArray<Record<string, unknown>>(server.mounts_json, [])
         .filter((mount) => typeof mount.key === 'string' && typeof mount.containerPath === 'string')
-        .map((mount) => ({
-            key: String(mount.key),
-            containerPath: String(mount.containerPath),
-        }));
+        .map((mount) => {
+            const mode: NormalizedMount['mode'] = mount.mode === 'volume' ? 'volume' : 'bind';
+            const hostPath = mode === 'bind' && typeof mount.hostPath === 'string' && mount.hostPath.trim().length > 0
+                ? mount.hostPath.trim()
+                : undefined;
+
+            return {
+                key: String(mount.key),
+                containerPath: String(mount.containerPath),
+                mode,
+                ...(hostPath ? { hostPath } : {}),
+            };
+        });
 }
 
 export function parseStoredEnv(server: GameServerRow): string[] {
