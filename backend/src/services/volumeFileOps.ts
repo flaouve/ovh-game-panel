@@ -5,10 +5,17 @@ import tar from 'tar-stream';
 import type { OneShotContainerSpec } from '../utils/docker/containers.js';
 import { buildManagedVolumeName } from '../utils/docker/volumes.js';
 import { logError } from '../utils/logger.js';
+import {
+    normalizeLiveContainerRoot,
+    resolveLiveContainerTargetPath,
+    type ExecInContainerFn,
+} from './volumeFileListing.js';
 
 export type RunOneShotFn = (
     spec: OneShotContainerSpec
 ) => Promise<{ exitCode: number; stdout: string; stderr: string }>;
+
+const READ_DOMAIN_EXIT_CODES = new Set([0, 21, 22, 23, 24]);
 
 const DEFAULT_MAX_INLINE_BYTES = 2 * 1024 * 1024; // 2 MB
 
@@ -24,7 +31,14 @@ const DEFAULT_MAX_INLINE_BYTES = 2 * 1024 * 1024; // 2 MB
 const READ_VOLUME_FILE_SCRIPT = [
     'p="$1"',
     'max="$2"',
-    '[ -L "$p" ] && exit 21',
+    'root="$3"',
+    'case "$p" in "$root"|"$root"/*) ;; *) exit 21 ;; esac',
+    'cur="$p"',
+    'while [ "$cur" != "$root" ] && [ "$cur" != "/" ]; do',
+    '  [ -L "$cur" ] && exit 21',
+    '  cur="$(dirname "$cur")"',
+    'done',
+    '[ -L "$root" ] && exit 21',
     '[ -e "$p" ] || exit 22',
     '[ -f "$p" ] || exit 23',
     'sz=$(stat -c "%s" "$p" 2>/dev/null || wc -c < "$p" 2>/dev/null || echo 0)',
@@ -413,6 +427,10 @@ export async function readNamedVolumeFile(params: {
     mountKey: string;
     apiPath: string;
     maxBytes?: number;
+    containerId?: string | null;
+    containerStatus?: string | null;
+    containerPath?: string | null;
+    execInContainer?: ExecInContainerFn;
     runOneShot?: RunOneShotFn;
 }): Promise<{ apiPath: string; buffer: Buffer }> {
     const apiPath = normalizeVolumeApiPath(params.apiPath);
@@ -420,28 +438,60 @@ export async function readNamedVolumeFile(params: {
         throw Object.assign(new Error('Path is not a file'), { statusCode: 400 });
     }
     const maxBytes = params.maxBytes ?? DEFAULT_MAX_INLINE_BYTES;
-    const targetPath = toContainerPath(apiPath);
-    const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
-    const runOneShot = resolveRunOneShot(params.runOneShot);
+    const liveContainerId = typeof params.containerId === 'string' ? params.containerId.trim() : '';
+    const liveRoot =
+        liveContainerId && params.containerStatus === 'running'
+            ? normalizeLiveContainerRoot(params.containerPath)
+            : null;
+    const liveTargetPath = liveRoot
+        ? resolveLiveContainerTargetPath(liveRoot, apiPath)
+        : null;
 
-    const result = await runOneShot({
-        image: params.image,
-        namePrefix: `read-vol-${params.serverId}`,
-        entrypoint: [],
-        user: '0:0',
-        networkMode: 'none',
-        cmd: ['sh', '-c', READ_VOLUME_FILE_SCRIPT, '--', targetPath, String(maxBytes)],
-        mounts: [
-            {
-                key: params.mountKey,
-                type: 'volume',
-                volumeName,
-                hostPath: '',
-                containerPath: '/src',
-                readOnly: true,
-            },
-        ],
-    });
+    let result: { exitCode: number; stdout: string; stderr: string } | null = null;
+
+    if (liveContainerId && liveRoot && liveTargetPath) {
+        const execFn: ExecInContainerFn = params.execInContainer ?? (async (cid, cmd, opts) => {
+            const { execInContainer } = await import('../utils/docker/exec.js');
+            return execInContainer(cid, cmd, opts);
+        });
+        try {
+            const execResult = await execFn(
+                liveContainerId,
+                ['sh', '-c', READ_VOLUME_FILE_SCRIPT, '--', liveTargetPath, String(maxBytes), liveRoot],
+                { user: '0:0' }
+            );
+            if (READ_DOMAIN_EXIT_CODES.has(execResult.exitCode)) {
+                result = execResult;
+            }
+        } catch {
+            // Container stopped mid-request or exec unavailable; fall back to one-shot.
+        }
+    }
+
+    if (!result) {
+        const targetPath = toContainerPath(apiPath);
+        const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
+        const runOneShot = resolveRunOneShot(params.runOneShot);
+
+        result = await runOneShot({
+            image: params.image,
+            namePrefix: `read-vol-${params.serverId}`,
+            entrypoint: [],
+            user: '0:0',
+            networkMode: 'none',
+            cmd: ['sh', '-c', READ_VOLUME_FILE_SCRIPT, '--', targetPath, String(maxBytes), '/src'],
+            mounts: [
+                {
+                    key: params.mountKey,
+                    type: 'volume',
+                    volumeName,
+                    hostPath: '',
+                    containerPath: '/src',
+                    readOnly: true,
+                },
+            ],
+        });
+    }
 
     if (result.exitCode !== 0) {
         mapVolumeExitError(result, {

@@ -40,6 +40,9 @@ router.get('/', requireServerPermission(PERMISSIONS.fs.read), async (req: Authen
                 mountKey: target.mountKey,
                 apiPath,
                 maxBytes: MAX_INLINE_FILE_SIZE,
+                containerId: target.server.docker_container_id,
+                containerStatus: target.server.container_status,
+                containerPath: target.containerPath,
             });
             const filename = getBasenameFromApiPath(result.apiPath);
             const headers = getSafeInlineFileHeaders(filename, guessContentTypeByName(filename));

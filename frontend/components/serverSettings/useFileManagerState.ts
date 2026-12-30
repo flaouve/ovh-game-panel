@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { apiClient } from '../../utils/api';
+import {
+  createFileListLoader,
+  createRequestGuard,
+  resolveRootSwitchPath,
+} from '../../utils/fileManagerRequests';
 import { formatBytes } from './utils';
-import type { FileItem } from './fileManagerHandlers';
+import { invalidatePendingFileRead, type FileItem } from './fileManagerHandlers';
 
 export interface FileRoot {
   key: string;
@@ -55,9 +60,9 @@ interface UseFileManagerStateArgs {
 
 export function useFileManagerState({ activeTab, isOpen, serverId, containerConfigSaveCount = 0 }: UseFileManagerStateArgs) {
   const [currentPath, setCurrentPath] = useState('/');
-  const [currentRoot, setCurrentRoot] = useState('data');
+  const [currentRoot, setCurrentRootState] = useState('data');
   const [availableRoots, setAvailableRoots] = useState<FileRoot[]>([]);
-  const [selectedFile, setSelectedFile] = useState<FileItem | null>(null);
+  const [selectedFile, setSelectedFileState] = useState<FileItem | null>(null);
   const [fileContent, setFileContent] = useState('');
   const [isFileDirty, setIsFileDirty] = useState(false);
   const [pendingFilePath, setPendingFilePath] = useState<string | null>(null);
@@ -83,81 +88,104 @@ export function useFileManagerState({ activeTab, isOpen, serverId, containerConf
   const [deleteMultiNames, setDeleteMultiNames] = useState<string[] | null>(null);
 
   const pendingRestoreRef = useRef<FileManagerPosition | null>(null);
-
-  const loadFiles = async (path: string) => {
-    if (!serverId) return;
-    setFilesLoading(true);
-    setFilesError(null);
-    try {
-      const result = await apiClient.listServerFiles(serverId, path, currentRoot);
-      const entries: FileItem[] = result.entries.map((entry) => {
-        const isDir = entry.type === 'dir';
-        const isSymlink = entry.type === 'symlink';
-        return {
-          name: entry.name,
-          type: isDir ? 'folder' : isSymlink ? 'symlink' : 'file',
-          size: isDir ? undefined : formatBytes(entry.size),
-          sizeBytes: isDir ? undefined : entry.size,
-          modified: entry.modifiedAt,
-        };
-      });
-
-      const withParent =
-        result.path !== '/' ? [{ name: '..', type: 'folder' as const }, ...entries] : entries;
-      setFiles(withParent);
-    } catch (error: any) {
-      setFilesError(error?.response?.data?.error || error?.message || 'Failed to load files');
-    } finally {
-      setFilesLoading(false);
-    }
-  };
+  const listGuardRef = useRef(createRequestGuard());
+  const currentRootRef = useRef(currentRoot);
 
   useEffect(() => {
-    if (!isOpen) return;
-    const saved = readSavedPosition(serverId);
-    if (saved.root === currentRoot) {
-      pendingRestoreRef.current = null;
-    } else {
-      pendingRestoreRef.current = saved;
-      setCurrentRoot(saved.root);
+    currentRootRef.current = currentRoot;
+  }, [currentRoot]);
+
+  const setSelectedFile = useCallback<Dispatch<SetStateAction<FileItem | null>>>((next) => {
+    if (next === null) {
+      invalidatePendingFileRead();
+      setFileLoading(false);
     }
+    setSelectedFileState(next);
+  }, []);
+
+  const setCurrentRoot = useCallback((nextRoot: string) => {
+    const nextPath = resolveRootSwitchPath({
+      nextRoot,
+      pendingRestore: pendingRestoreRef.current,
+    });
+    pendingRestoreRef.current = null;
+    listGuardRef.current.invalidate();
+    invalidatePendingFileRead();
+    setFileLoading(false);
+    setCurrentRootState(nextRoot);
+    setCurrentPath(nextPath);
+    setSelectedFileState(null);
+    setFileContent('');
+    setIsFileDirty(false);
+    setSelectedItems([]);
+  }, []);
+
+  const loadFiles = useCallback(
+    async (path: string, rootOverride?: string) => {
+      const targetRoot = rootOverride ?? currentRoot;
+      const loader = createFileListLoader<FileItem>({
+        guard: listGuardRef.current,
+        listServerFiles: apiClient.listServerFiles,
+        formatBytes,
+        setFilesLoading,
+        setFilesError,
+        setFiles,
+      });
+      await loader(serverId, path, targetRoot);
+    },
+    [serverId, currentRoot]
+  );
+
+  useEffect(() => {
+    if (!isOpen) {
+      listGuardRef.current.invalidate();
+      invalidatePendingFileRead();
+      setFilesLoading(false);
+      setFileLoading(false);
+      return;
+    }
+    const saved = readSavedPosition(serverId);
+    listGuardRef.current.invalidate();
+    invalidatePendingFileRead();
+    pendingRestoreRef.current = null;
+    setCurrentRootState(saved.root);
     setCurrentPath(saved.path);
-    setSelectedFile(null);
+    setSelectedFileState(null);
     setFileContent('');
     setIsFileDirty(false);
     setPendingFilePath(null);
     setFilesError(null);
     setFileError(null);
+    setFilesLoading(false);
+    setFileLoading(false);
     setSelectedItems([]);
     setDeleteMultiNames(null);
-    // currentRoot is read but intentionally omitted from deps to avoid re-restoring mid-navigation.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, serverId]);
 
   useEffect(() => {
     if (!isOpen || !serverId) return;
-    apiClient.listServerFileRoots(serverId).then((res) => {
-      setAvailableRoots(res.roots);
-      if (res.roots.length > 0 && !res.roots.find((r) => r.key === currentRoot)) {
-        setCurrentRoot(res.roots[0].key);
-      }
-    }).catch(() => {
-      setAvailableRoots([]);
-    });
-  }, [isOpen, serverId, containerConfigSaveCount]);
+    let cancelled = false;
+    apiClient
+      .listServerFileRoots(serverId)
+      .then((res) => {
+        if (cancelled) return;
+        setAvailableRoots(res.roots);
+        if (res.roots.length > 0 && !res.roots.find((r) => r.key === currentRootRef.current)) {
+          setCurrentRoot(res.roots[0].key);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setAvailableRoots([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, serverId, containerConfigSaveCount, setCurrentRoot]);
 
   useEffect(() => {
-    const pending = pendingRestoreRef.current;
-    const nextPath = pending && pending.root === currentRoot ? pending.path : '/';
-    pendingRestoreRef.current = null;
-    setCurrentPath(nextPath);
-    setSelectedFile(null);
-    setFileContent('');
-    setIsFileDirty(false);
-    setSelectedItems([]);
-  }, [currentRoot]);
-
-  useEffect(() => {
+    invalidatePendingFileRead();
+    setFileLoading(false);
     setSelectedItems([]);
   }, [currentPath]);
 
@@ -165,8 +193,8 @@ export function useFileManagerState({ activeTab, isOpen, serverId, containerConf
     if (!isOpen) return;
     if (activeTab !== 'filemanager') return;
     if (!serverId) return;
-    void loadFiles(currentPath);
-  }, [isOpen, activeTab, currentPath, currentRoot, serverId]);
+    void loadFiles(currentPath, currentRoot);
+  }, [isOpen, activeTab, currentPath, currentRoot, serverId, loadFiles]);
 
   useEffect(() => {
     if (!isOpen || serverId == null) return;

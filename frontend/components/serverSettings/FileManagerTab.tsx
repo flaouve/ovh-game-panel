@@ -22,7 +22,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { DragEvent, MouseEvent } from 'react';
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { AppButton, AppInput } from '../../src/ui/components';
 import { useCoarsePointer } from '../../src/ui/utils/useCoarsePointer';
@@ -215,6 +215,11 @@ export function FileManagerTab({
   const [dragSourceName, setDragSourceName] = useState<string | null>(null);
   const [dropTargetName, setDropTargetName] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
+
+  const visibleFiles = useMemo(
+    () => files.filter((file) => showHidden || file.name === '..' || !file.name.startsWith('.')),
+    [files, showHidden]
+  );
 
   const parentDir = '/' + currentPath.split('/').filter(Boolean).slice(0, -1).join('/');
 
@@ -423,9 +428,7 @@ export function FileManagerTab({
           {filesError && <div className="text-sm px-2 py-1 text-red-400">{filesError}</div>}
 
           {!filesLoading &&
-            files
-              .filter((file) => showHidden || file.name === '..' || !file.name.startsWith('.'))
-              .map((file, index) => {
+            visibleFiles.map((file) => {
               const isParentNav = file.name === '..';
               const isSelected = !isParentNav && selectedItems.includes(file.name);
 
@@ -433,7 +436,7 @@ export function FileManagerTab({
                 const isDropTarget = dropTargetName === '..';
                 return (
                   <div
-                    key={index}
+                    key={file.name}
                     className={`w-full flex h-9 items-center gap-2 px-2 rounded-md cursor-pointer select-none transition-colors ${
                       isDropTarget ? 'bg-[var(--pal-accent-soft)] border border-[var(--pal-primary)]' : hoverBg
                     }`}
@@ -455,7 +458,7 @@ export function FileManagerTab({
               const openOnClick = isFolder || isTouch;
               return (
                 <div
-                  key={index}
+                  key={file.name}
                   draggable={isDraggable}
                   className={`group w-full flex h-9 items-center gap-1.5 px-2 rounded-md select-none transition-colors ${
                     isDropTarget

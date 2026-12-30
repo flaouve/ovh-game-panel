@@ -99,8 +99,11 @@ describe('readNamedVolumeFile', () => {
         assert.equal(capturedSpec.user, '0:0');
         assert.equal(capturedSpec.networkMode, 'none');
         assertOnlyVolumeMount(capturedSpec, true, 'gp-s7-data');
-        assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 2], '/src/configs/server.cfg');
-        assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 1], '1024');
+        assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 3], '/src/configs/server.cfg');
+        assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 2], '1024');
+        assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 1], '/src');
+        assert.match(capturedSpec.cmd[2], /while \[ "\$cur" != "\$root" \]/);
+        assert.match(capturedSpec.cmd[2], /\[ -L "\$cur" \] && exit 21/);
     });
 
     it('maps container exit codes 21, 22, 23, 24 to 400/404/400/413', async () => {
@@ -174,6 +177,181 @@ describe('readNamedVolumeFile', () => {
             (err: any) => err.statusCode === 400 && /Invalid path/.test(err.message)
         );
     });
+
+    it('uses execInContainer fast path (not runOneShot) when container is running with valid containerPath', async () => {
+        const expected = 'fast read content\nline 2 🎮';
+        const encoded = Buffer.from(expected, 'utf8').toString('base64');
+        let oneShotCalled = false;
+        let capturedExec: { containerId: string; cmd: string[]; opts?: { user?: string } } | null = null;
+
+        const result = await readNamedVolumeFile({
+            serverId: 7,
+            image: 'ghcr.io/example/game:latest',
+            mountKey: 'data',
+            apiPath: '/configs/server.cfg',
+            maxBytes: 2048,
+            containerId: 'live-container-7',
+            containerStatus: 'running',
+            containerPath: '/data/',
+            execInContainer: async (containerId, cmd, opts) => {
+                capturedExec = { containerId, cmd, opts };
+                return { exitCode: 0, stdout: encoded + '\n', stderr: '' };
+            },
+            runOneShot: async () => {
+                oneShotCalled = true;
+                throw new Error('runOneShot should not be called');
+            },
+        });
+
+        assert.equal(oneShotCalled, false);
+        assert.equal(result.apiPath, '/configs/server.cfg');
+        assert.equal(result.buffer.toString('utf8'), expected);
+        assert.ok(capturedExec);
+        assert.equal(capturedExec!.containerId, 'live-container-7');
+        assert.deepEqual(capturedExec!.opts, { user: '0:0' });
+        assert.equal(capturedExec!.cmd[0], 'sh');
+        assert.equal(capturedExec!.cmd[1], '-c');
+        assert.equal(capturedExec!.cmd[3], '--');
+        assert.equal(capturedExec!.cmd[4], '/data/configs/server.cfg');
+        assert.equal(capturedExec!.cmd[5], '2048');
+        assert.equal(capturedExec!.cmd[6], '/data');
+        assert.match(capturedExec!.cmd[2], /case "\$p" in "\$root"\|"\$root"\/\*\) ;; \*\) exit 21 ;; esac/);
+        assert.match(capturedExec!.cmd[2], /\[ -L "\$cur" \] && exit 21/);
+    });
+
+    it('falls back to runOneShot when container is not running or containerId is null', async () => {
+        for (const [containerId, containerStatus] of [
+            ['cid7', 'exited'],
+            [null, 'running'],
+            ['', 'running'],
+        ] as const) {
+            let execCalled = false;
+            let oneShotCalled = false;
+            const result = await readNamedVolumeFile({
+                serverId: 7,
+                image: 'alpine',
+                mountKey: 'data',
+                apiPath: '/a.txt',
+                containerId,
+                containerStatus,
+                containerPath: '/data',
+                execInContainer: async () => {
+                    execCalled = true;
+                    return { exitCode: 0, stdout: '', stderr: '' };
+                },
+                runOneShot: async () => {
+                    oneShotCalled = true;
+                    return { exitCode: 0, stdout: Buffer.from('ok').toString('base64'), stderr: '' };
+                },
+            });
+
+            assert.equal(execCalled, false);
+            assert.equal(oneShotCalled, true);
+            assert.equal(result.buffer.toString('utf8'), 'ok');
+        }
+    });
+
+    it('falls back to runOneShot when execInContainer throws', async () => {
+        let oneShotCalled = false;
+        const result = await readNamedVolumeFile({
+            serverId: 7,
+            image: 'alpine',
+            mountKey: 'data',
+            apiPath: '/a.txt',
+            containerId: 'cid7',
+            containerStatus: 'running',
+            containerPath: '/data',
+            execInContainer: async () => {
+                throw new Error('exec failed');
+            },
+            runOneShot: async () => {
+                oneShotCalled = true;
+                return { exitCode: 0, stdout: Buffer.from('fallback').toString('base64'), stderr: '' };
+            },
+        });
+
+        assert.equal(oneShotCalled, true);
+        assert.equal(result.buffer.toString('utf8'), 'fallback');
+    });
+
+    it('falls back to runOneShot when execInContainer returns an unexpected exit code', async () => {
+        let oneShotCalled = false;
+        const result = await readNamedVolumeFile({
+            serverId: 7,
+            image: 'alpine',
+            mountKey: 'data',
+            apiPath: '/a.txt',
+            containerId: 'cid7',
+            containerStatus: 'running',
+            containerPath: '/data',
+            execInContainer: async () => ({ exitCode: 127, stdout: '', stderr: 'not found' }),
+            runOneShot: async () => {
+                oneShotCalled = true;
+                return { exitCode: 0, stdout: Buffer.from('fallback2').toString('base64'), stderr: '' };
+            },
+        });
+
+        assert.equal(oneShotCalled, true);
+        assert.equal(result.buffer.toString('utf8'), 'fallback2');
+    });
+
+    it('does not fall back on domain exit codes 21, 22, 23, 24 from execInContainer', async () => {
+        for (const [exitCode, statusCode, pattern] of [
+            [21, 400, /Symbolic links/],
+            [22, 404, /File not found/],
+            [23, 400, /not a file/],
+            [24, 413, /too large/i],
+        ] as const) {
+            let oneShotCalled = false;
+            await assert.rejects(
+                () =>
+                    readNamedVolumeFile({
+                        serverId: 7,
+                        image: 'alpine',
+                        mountKey: 'data',
+                        apiPath: '/target',
+                        containerId: 'cid7',
+                        containerStatus: 'running',
+                        containerPath: '/data',
+                        execInContainer: async () => ({ exitCode, stdout: '', stderr: '' }),
+                        runOneShot: async () => {
+                            oneShotCalled = true;
+                            return { exitCode: 0, stdout: '', stderr: '' };
+                        },
+                    }),
+                (err: any) => err.statusCode === statusCode && pattern.test(err.message)
+            );
+            assert.equal(oneShotCalled, false);
+        }
+    });
+
+    it('skips execInContainer and falls back to runOneShot when containerPath is invalid', async () => {
+        for (const badPath of ['relative', '/data/../etc', '/data\0bad', '/data\nbad', '/data\rbad']) {
+            let execCalled = false;
+            let oneShotCalled = false;
+
+            await readNamedVolumeFile({
+                serverId: 7,
+                image: 'alpine',
+                mountKey: 'data',
+                apiPath: '/a.txt',
+                containerId: 'cid7',
+                containerStatus: 'running',
+                containerPath: badPath,
+                execInContainer: async () => {
+                    execCalled = true;
+                    return { exitCode: 0, stdout: '', stderr: '' };
+                },
+                runOneShot: async () => {
+                    oneShotCalled = true;
+                    return { exitCode: 0, stdout: Buffer.from('ok').toString('base64'), stderr: '' };
+                },
+            });
+
+            assert.equal(execCalled, false);
+            assert.equal(oneShotCalled, true);
+        }
+    });
 });
 
 describe('writeNamedVolumeFile', () => {
@@ -235,7 +413,7 @@ describe('writeNamedVolumeFile', () => {
             mountKey: 'data',
             apiPath: '/cfg/test.txt',
             runOneShot: async (spec) => {
-                const target = spec.cmd[spec.cmd.length - 2];
+                const target = spec.cmd[spec.cmd.length - 3];
                 const buf = store.get(target);
                 if (!buf) return { exitCode: 22, stdout: '', stderr: '' };
                 return { exitCode: 0, stdout: buf.toString('base64'), stderr: '' };

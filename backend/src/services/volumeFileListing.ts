@@ -8,14 +8,59 @@ type RunOneShotFn = (
     spec: OneShotContainerSpec
 ) => Promise<{ exitCode: number; stdout: string; stderr: string }>;
 
-// POSIX shell script invoked with target path as $1 (never interpolated into shell text).
+export type ExecInContainerFn = (
+    containerId: string,
+    cmd: string[],
+    opts?: { user?: string }
+) => Promise<{ exitCode: number; stdout: string; stderr: string }>;
+
+const LIST_DOMAIN_EXIT_CODES = new Set([0, 21, 22, 23]);
+
+export function normalizeLiveContainerRoot(containerPath: string | null | undefined): string | null {
+    if (!containerPath || typeof containerPath !== 'string') return null;
+    if (
+        !containerPath.startsWith('/') ||
+        containerPath.includes('\0') ||
+        containerPath.includes('\n') ||
+        containerPath.includes('\r')
+    ) {
+        return null;
+    }
+    if (containerPath.split('/').includes('..')) {
+        return null;
+    }
+    return containerPath.length > 1
+        ? containerPath.replace(/\/+$/, '') || '/'
+        : '/';
+}
+
+export function resolveLiveContainerTargetPath(
+    containerPath: string | null | undefined,
+    apiPath: string
+): string | null {
+    const normalized = normalizeLiveContainerRoot(containerPath);
+    if (!normalized) return null;
+    if (!apiPath.startsWith('/')) return null;
+    if (apiPath === '/') return normalized;
+    return normalized === '/' ? apiPath : `${normalized}${apiPath}`;
+}
+
+// POSIX shell script invoked with target path as $1 and mount root as $2 (never interpolated).
+// Walks every ancestor component up to $root to prevent traversing symlink dirs inside a live container.
 // Exit codes:
-//   21 = target is a symlink
+//   21 = target or ancestor is a symlink / escapes root
 //   22 = target does not exist
 //   23 = target is not a directory
 const LIST_VOLUME_SCRIPT = [
     'p="$1"',
-    '[ -L "$p" ] && exit 21',
+    'root="$2"',
+    'case "$p" in "$root"|"$root"/*) ;; *) exit 21 ;; esac',
+    'cur="$p"',
+    'while [ "$cur" != "$root" ] && [ "$cur" != "/" ]; do',
+    '  [ -L "$cur" ] && exit 21',
+    '  cur="$(dirname "$cur")"',
+    'done',
+    '[ -L "$root" ] && exit 21',
     '[ -e "$p" ] || exit 22',
     '[ -d "$p" ] || exit 23',
     'if find "$p" -mindepth 0 -maxdepth 0 -printf "" >/dev/null 2>&1; then',
@@ -106,35 +151,71 @@ export async function listNamedVolumeDirectory(params: {
     image: string;
     mountKey: string;
     apiPath?: string;
+    containerId?: string | null;
+    containerStatus?: string | null;
+    containerPath?: string | null;
+    execInContainer?: ExecInContainerFn;
     runOneShot?: RunOneShotFn;
 }): Promise<{ apiPath: string; entries: FsEntry[] }> {
     const apiPath = normalizeVolumeApiPath(params.apiPath);
-    const targetPath = apiPath === '/' ? '/src' : `/src${apiPath}`;
-    const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
+    const liveContainerId = typeof params.containerId === 'string' ? params.containerId.trim() : '';
+    const liveRoot =
+        liveContainerId && params.containerStatus === 'running'
+            ? normalizeLiveContainerRoot(params.containerPath)
+            : null;
+    const liveTargetPath = liveRoot
+        ? resolveLiveContainerTargetPath(liveRoot, apiPath)
+        : null;
 
-    const runOneShot: RunOneShotFn = params.runOneShot ?? (async (spec) => {
-        const { runOneShotContainer } = await import('../utils/docker/containers.js');
-        return runOneShotContainer(spec);
-    });
+    let result: { exitCode: number; stdout: string; stderr: string } | null = null;
 
-    const result = await runOneShot({
-        image: params.image,
-        namePrefix: `list-vol-${params.serverId}`,
-        entrypoint: [],
-        user: '0:0',
-        networkMode: 'none',
-        cmd: ['sh', '-c', LIST_VOLUME_SCRIPT, '--', targetPath],
-        mounts: [
-            {
-                key: params.mountKey,
-                type: 'volume',
-                volumeName,
-                hostPath: '',
-                containerPath: '/src',
-                readOnly: true,
-            },
-        ],
-    });
+    if (liveContainerId && liveRoot && liveTargetPath) {
+        const execFn: ExecInContainerFn = params.execInContainer ?? (async (cid, cmd, opts) => {
+            const { execInContainer } = await import('../utils/docker/exec.js');
+            return execInContainer(cid, cmd, opts);
+        });
+        try {
+            const execResult = await execFn(
+                liveContainerId,
+                ['sh', '-c', LIST_VOLUME_SCRIPT, '--', liveTargetPath, liveRoot],
+                { user: '0:0' }
+            );
+            if (LIST_DOMAIN_EXIT_CODES.has(execResult.exitCode)) {
+                result = execResult;
+            }
+        } catch {
+            // Container stopped mid-request or exec unavailable; fall back to one-shot.
+        }
+    }
+
+    if (!result) {
+        const targetPath = apiPath === '/' ? '/src' : `/src${apiPath}`;
+        const volumeName = buildManagedVolumeName(params.serverId, params.mountKey);
+
+        const runOneShot: RunOneShotFn = params.runOneShot ?? (async (spec) => {
+            const { runOneShotContainer } = await import('../utils/docker/containers.js');
+            return runOneShotContainer(spec);
+        });
+
+        result = await runOneShot({
+            image: params.image,
+            namePrefix: `list-vol-${params.serverId}`,
+            entrypoint: [],
+            user: '0:0',
+            networkMode: 'none',
+            cmd: ['sh', '-c', LIST_VOLUME_SCRIPT, '--', targetPath, '/src'],
+            mounts: [
+                {
+                    key: params.mountKey,
+                    type: 'volume',
+                    volumeName,
+                    hostPath: '',
+                    containerPath: '/src',
+                    readOnly: true,
+                },
+            ],
+        });
+    }
 
     if (result.exitCode === 21) {
         throw Object.assign(new Error('Symbolic links are not allowed'), { statusCode: 400 });

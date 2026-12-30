@@ -28,7 +28,15 @@ type ServerFsRoot = string;
 
 export type ResolvedMountTarget =
     | { kind: 'host'; server: GameServerRow; root: string; rootDir: string; roots: FileRoot[] }
-    | { kind: 'volume'; server: GameServerRow; root: string; mountKey: string; volumeName: string; roots: FileRoot[] };
+    | {
+          kind: 'volume';
+          server: GameServerRow;
+          root: string;
+          mountKey: string;
+          volumeName: string;
+          containerPath: string;
+          roots: FileRoot[];
+      };
 
 export async function getServerMountTarget(params: {
     serverId: number;
@@ -63,6 +71,7 @@ export async function getServerMountTarget(params: {
             root,
             mountKey: mount.key,
             volumeName: buildManagedVolumeName(params.serverId, mount.key),
+            containerPath: mount.containerPath,
             roots,
         };
     }
@@ -144,6 +153,9 @@ export async function listServerFiles(params: {
                 image: server.docker_image,
                 mountKey: mount.key,
                 apiPath: params.path,
+                containerId: server.docker_container_id,
+                containerStatus: server.container_status,
+                containerPath: mount.containerPath,
             });
             return {
                 root,

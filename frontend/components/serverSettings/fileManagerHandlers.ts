@@ -1,7 +1,18 @@
 import type { Dispatch, MouseEvent, SetStateAction } from 'react';
 import { apiClient } from '../../utils/api';
+import {
+  createFileReadController,
+  createRequestGuard,
+  type RequestGuard,
+} from '../../utils/fileManagerRequests';
 import { isSymlinkEntry, joinPath, splitFilePath } from './utils';
 import type { SettingsTab } from './access';
+
+const sharedFileReadGuard = createRequestGuard();
+
+export function invalidatePendingFileRead(): void {
+  sharedFileReadGuard.invalidate();
+}
 
 export interface FileItem {
   name: string;
@@ -63,6 +74,7 @@ interface CreateFileManagerHandlersDeps {
   setCreateEntryLoading: Dispatch<SetStateAction<boolean>>;
   setSelectedItems: Dispatch<SetStateAction<string[]>>;
   setDeleteMultiNames: Dispatch<SetStateAction<string[] | null>>;
+  fileReadGuard?: RequestGuard;
 }
 
 export const createFileManagerHandlers = (deps: CreateFileManagerHandlersDeps) => {
@@ -105,7 +117,18 @@ export const createFileManagerHandlers = (deps: CreateFileManagerHandlersDeps) =
     setCreateEntryLoading,
     setSelectedItems,
     setDeleteMultiNames,
+    fileReadGuard = sharedFileReadGuard,
   } = deps;
+
+  const fileReadController = createFileReadController({
+    guard: fileReadGuard,
+    readServerFile: apiClient.readServerFile,
+    setFileContent,
+    setSelectedFile,
+    setFileError,
+    setFilesError,
+    setFileLoading,
+  });
 
   const handleFileClick = (file: FileItem) => {
     if (renamingFile || file.name === '..') return;
@@ -118,6 +141,8 @@ export const createFileManagerHandlers = (deps: CreateFileManagerHandlersDeps) =
     if (renamingFile) return;
 
     if (file.type === 'folder') {
+      fileReadController.invalidate();
+      setFileLoading(false);
       if (file.name === '..') {
         const pathParts = currentPath.split('/').filter((p) => p);
         pathParts.pop();
@@ -130,6 +155,8 @@ export const createFileManagerHandlers = (deps: CreateFileManagerHandlersDeps) =
       setIsFileDirty(false);
     } else {
       if (isSymlinkEntry(file)) {
+        fileReadController.invalidate();
+        setFileLoading(false);
         setSelectedFile(null);
         setFileContent('');
         setIsFileDirty(false);
@@ -142,6 +169,8 @@ export const createFileManagerHandlers = (deps: CreateFileManagerHandlersDeps) =
       const tooLargeMsg =
         'This file is too large to edit in the browser (over 2 MB). Download it, edit it locally, then upload it back.';
       if (typeof file.sizeBytes === 'number' && file.sizeBytes > MAX_INLINE_EDIT_BYTES) {
+        fileReadController.invalidate();
+        setFileLoading(false);
         setSelectedFile(null);
         setFilesError(tooLargeMsg);
         return;
@@ -151,21 +180,13 @@ export const createFileManagerHandlers = (deps: CreateFileManagerHandlersDeps) =
       setFileContent('');
       setIsFileDirty(false);
       setFileError(null);
-      setFileLoading(true);
-      try {
-        const filePath = joinPath(currentPath, file.name);
-        const content = await apiClient.readServerFile(serverId, filePath, currentRoot);
-        setFileContent(content ?? '');
-      } catch (error: any) {
-        if (error?.response?.status === 413) {
-          setSelectedFile(null);
-          setFilesError(tooLargeMsg);
-          return;
-        }
-        setFileError(error?.response?.data?.error || error?.message || 'Failed to load file');
-      } finally {
-        setFileLoading(false);
-      }
+      const filePath = joinPath(currentPath, file.name);
+      await fileReadController.loadFile({
+        serverId,
+        filePath,
+        root: currentRoot,
+        tooLargeMessage: tooLargeMsg,
+      });
     }
   };
 
@@ -219,6 +240,8 @@ export const createFileManagerHandlers = (deps: CreateFileManagerHandlersDeps) =
 
   const handleOpenFileManagerAtPath = (path: string) => {
     if (!canUseFileManager) return;
+    fileReadController.invalidate();
+    setFileLoading(false);
     const { normalized, directory } = splitFilePath(path);
     setPendingFilePath(normalized);
     setActiveTab('filemanager');

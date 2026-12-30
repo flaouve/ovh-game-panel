@@ -1,5 +1,24 @@
 # 📋 Changelog
 
+## v1.14.16 — 2026-12-30
+
+Fixed severe lag when browsing named-volume servers in the File Manager and eliminated stale-request race conditions and double-fetches in the frontend File Manager.
+
+### ⚡ Performance
+
+- **Named-volume live container fast path (`backend/src/services/volumeFileListing.ts`, `backend/src/services/volumeFileOps.ts`, `backend/src/services/fileExplorer.ts`, `backend/src/routes/serverFile.ts`)** — directory listing and inline file reads now execute directly inside the running server container via `execInContainer` instead of spawning and destroying a one-shot container on every click, with automatic fallback to `runOneShot` when the container is stopped or exec fails/returns an unexpected exit code.
+- **File Manager rendering & root switching (`frontend/components/serverSettings/FileManagerTab.tsx`, `frontend/components/serverSettings/useFileManagerState.ts`)** — memoized visible entries with `useMemo`, switched row keys from `index` to `file.name`, and made root switching update `currentRoot` and `currentPath` atomically to eliminate wasted `(newRoot, oldPath)` double-fetches.
+
+### 🐛 Fixed & Security
+
+- **Ancestor symlink containment check (`backend/src/services/volumeFileListing.ts`, `backend/src/services/volumeFileOps.ts`)** — passed the mount root as an explicit argv parameter and walked every ancestor directory up to the root checking `[ -L "$cur" ] && exit 21` and root prefix containment before listing/reading files, blocking symlink-directory traversal inside live running containers.
+- **Stale-request race conditions (`frontend/utils/fileManagerRequests.ts`, `frontend/components/serverSettings/useFileManagerState.ts`, `frontend/components/serverSettings/fileManagerHandlers.ts`)** — added sequence request guards for directory listing, root discovery, and inline file reads so slow earlier responses/errors never overwrite newer views or clear loading spinners prematurely; invalidated pending reads on modal close, server/root/path change (including Home/breadcrumb), editor close, symlink clicks, and >2 MB rejections.
+
+### 🧪 Testing
+
+- Added 13 backend unit tests in `volumeFileListing.test.ts` and `volumeFileOps.test.ts` covering the `execInContainer` fast path, fallback conditions, domain exit codes, and ancestor symlink checks.
+- Added 14 frontend unit tests in `frontend/utils/__tests__/fileManagerRequests.test.ts` covering request guards, list/read race conditions, invalidation, 413 handling, and root switch paths.
+
 ## v1.14.15 — 2026-12-30
 
 Fixed the in-panel **Update / Upgrade** button failing with `HTTP 404 manifest unknown` when pulling `ovhcom/gamepanel-updater:<fork-version>`.
