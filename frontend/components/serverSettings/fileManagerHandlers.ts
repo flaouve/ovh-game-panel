@@ -122,7 +122,7 @@ export const createFileManagerHandlers = (deps: CreateFileManagerHandlersDeps) =
 
   const fileReadController = createFileReadController({
     guard: fileReadGuard,
-    readServerFile: apiClient.readServerFile,
+    readServerFile: (sid, p, r) => apiClient.readServerFile(sid, p, r),
     setFileContent,
     setSelectedFile,
     setFileError,

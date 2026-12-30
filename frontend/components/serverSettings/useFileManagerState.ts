@@ -125,7 +125,7 @@ export function useFileManagerState({ activeTab, isOpen, serverId, containerConf
       const targetRoot = rootOverride ?? currentRoot;
       const loader = createFileListLoader<FileItem>({
         guard: listGuardRef.current,
-        listServerFiles: apiClient.listServerFiles,
+        listServerFiles: (sid, p, r) => apiClient.listServerFiles(sid, p, r),
         formatBytes,
         setFilesLoading,
         setFilesError,

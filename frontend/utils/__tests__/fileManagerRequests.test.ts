@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   createFileListLoader,
   createFileReadController,
@@ -404,5 +405,71 @@ describe('resolveRootSwitchPath', () => {
       }),
       '/'
     );
+  });
+});
+
+describe('apiClient method binding regression', () => {
+  it('preserves `this.client` when list/read wrappers call a class instance', async () => {
+    class FakeApiClient {
+      private client = { tag: 'ok' };
+      async listServerFiles(_serverId: number, path: string, _root: string) {
+        if (!this.client?.tag) throw new Error('missing client');
+        return { path, entries: [{ name: 'server.cfg', type: 'file', size: 10, modifiedAt: '2026-01-01T00:00:00Z' }] };
+      }
+      async readServerFile(_serverId: number, _filePath: string, _root: string) {
+        if (!this.client?.tag) throw new Error('missing client');
+        return 'hello';
+      }
+    }
+
+    const fake = new FakeApiClient();
+    const files = createState<FileItem[]>([]);
+    const filesError = createState<string | null>(null);
+    const filesLoading = createState(false);
+
+    const loader = createFileListLoader<FileItem>({
+      guard: createRequestGuard(),
+      listServerFiles: (sid, p, r) => fake.listServerFiles(sid, p, r),
+      formatBytes: (b) => `${b} B`,
+      setFilesLoading: filesLoading.setter,
+      setFilesError: filesError.setter,
+      setFiles: files.setter,
+    });
+    await loader(1, '/', 'data');
+    assert.equal(filesError.get(), null);
+    assert.deepEqual(files.get().map((f) => f.name), ['server.cfg']);
+
+    const content = createState('');
+    const selectedFile = createState<FileItem | null>({ name: 'server.cfg', type: 'file' });
+    const fileError = createState<string | null>(null);
+    const fileLoading = createState(false);
+
+    const reader = createFileReadController({
+      guard: createRequestGuard(),
+      readServerFile: (sid, p, r) => fake.readServerFile(sid, p, r),
+      setFileContent: content.setter,
+      setSelectedFile: selectedFile.setter,
+      setFileError: fileError.setter,
+      setFilesError: filesError.setter,
+      setFileLoading: fileLoading.setter,
+    });
+    await reader.loadFile({ serverId: 1, filePath: '/server.cfg', root: 'data', tooLargeMessage: 'too large' });
+    assert.equal(fileError.get(), null);
+    assert.equal(content.get(), 'hello');
+  });
+
+  it('does not pass unbound apiClient methods in useFileManagerState or fileManagerHandlers', () => {
+    const files = [
+      new URL('../../components/serverSettings/useFileManagerState.ts', import.meta.url),
+      new URL('../../components/serverSettings/fileManagerHandlers.ts', import.meta.url),
+    ];
+    for (const fileUrl of files) {
+      const source = readFileSync(fileUrl, 'utf8');
+      assert.doesNotMatch(
+        source,
+        /:\s*apiClient\.\w+\s*[,}]/,
+        `Found unbound apiClient method reference in ${fileUrl.pathname}`
+      );
+    }
   });
 });

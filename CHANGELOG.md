@@ -1,5 +1,17 @@
 # 📋 Changelog
 
+## v1.14.17 — 2026-12-30
+
+Fixed runtime `TypeError: can't access property "client", this is undefined` in the File Manager introduced in `v1.14.16`.
+
+### 🐛 Fixed
+
+- **Bound `apiClient` method calls (`frontend/components/serverSettings/useFileManagerState.ts`, `frontend/components/serverSettings/fileManagerHandlers.ts`)** — wrapped `apiClient.listServerFiles` and `apiClient.readServerFile` in arrow functions instead of passing unbound class method references to `createFileListLoader` / `createFileReadController`.
+
+### 🧪 Testing
+
+- Added regression tests in `frontend/utils/__tests__/fileManagerRequests.test.ts` verifying `this.client` binding with a class instance and checking that `useFileManagerState.ts` and `fileManagerHandlers.ts` never pass unbound `apiClient.<method>` references.
+
 ## v1.14.16 — 2026-12-30
 
 Fixed severe lag when browsing named-volume servers in the File Manager and eliminated stale-request race conditions and double-fetches in the frontend File Manager.
