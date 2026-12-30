@@ -6,6 +6,7 @@ import type { AuthenticatedWebSocket } from '../types.js';
 import { sendSafe } from '../auth.js';
 import { round2 } from '../../utils/number.js';
 import { logError } from '../../utils/logger.js';
+import { isContainerNotFoundOrStoppedError } from '../../utils/docker/labels.js';
 import { nowIso } from '../../utils/time.js';
 import { getCachedServerStorageDiskUsagePercent } from '../../utils/diskUsage.js';
 import {
@@ -75,7 +76,13 @@ export function startServerMetricsPoller(wss: WebSocketServer, opts?: ServerMetr
                 }
                 if (containerStatus !== 'running') continue;
 
-                const stats = await dockerUtils.getContainerStats(server.docker_container_id);
+                let stats;
+                try {
+                    stats = await dockerUtils.getContainerStats(server.docker_container_id);
+                } catch (e) {
+                    if (isContainerNotFoundOrStoppedError(e)) continue;
+                    throw e;
+                }
 
                 const diskUsage = await getCachedServerStorageDiskUsagePercent(server.id);
 

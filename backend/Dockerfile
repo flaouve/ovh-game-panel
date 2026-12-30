@@ -1,4 +1,4 @@
-ARG NODE_IMAGE=node:24-alpine3.24
+ARG NODE_IMAGE=docker.io/library/node:24-alpine3.24
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app/backend

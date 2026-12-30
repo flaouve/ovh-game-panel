@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     buildScpSlProviderMetadata,
     getOvhcloudScpSlImage,
+    hasScpSlBackupsMount,
     normalizeScpSlEnv,
     resolveScpSlContainerArchivePath,
     SCP_SL_EXILED_IMAGE_ID,
@@ -113,5 +114,12 @@ describe('SCP:SL metadata & backup archive path safety', () => {
         assert.throws(() => resolveScpSlContainerArchivePath('/'), /escapes \/backups/);
         assert.throws(() => resolveScpSlContainerArchivePath(''), /Invalid backup archive path/);
         assert.throws(() => resolveScpSlContainerArchivePath('bad\nname.tar.gz'), /Invalid backup archive path/);
+    });
+
+    it('accepts /backups mount with either backup or backups key (BUG-06)', () => {
+        assert.equal(hasScpSlBackupsMount([{ key: 'backup', containerPath: '/backups', mode: 'bind' }]), true);
+        assert.equal(hasScpSlBackupsMount([{ key: 'backups', containerPath: '/backups', mode: 'volume' }]), true);
+        assert.equal(hasScpSlBackupsMount([{ key: 'data', containerPath: '/data', mode: 'volume' }]), false);
+        assert.equal(hasScpSlBackupsMount([{ key: 'backups', containerPath: '/other', mode: 'volume' }]), false);
     });
 });

@@ -69,11 +69,18 @@ describe('Dockerfiles and ignore files', () => {
     assert.match(dockerfile, /HEALTHCHECK/);
   });
 
-  it('frontend Dockerfile provides default VITE_DB_API_BASE_URL and copies nginx.conf', () => {
+  it('frontend Dockerfile provides default VITE_DB_API_BASE_URL, FQDN base images, and copies nginx.conf', () => {
     const dockerfile = readRepoFile('frontend/Dockerfile');
+    assert.match(dockerfile, /ARG NODE_IMAGE=docker\.io\/library\/node:24-alpine3\.24/);
+    assert.match(dockerfile, /ARG NGINX_IMAGE=docker\.io\/nginxinc\/nginx-unprivileged:1\.31-alpine3\.24/);
     assert.match(dockerfile, /ARG VITE_DB_API_BASE_URL=https:\/\/db\.gamepanel\.ovh\//);
     assert.match(dockerfile, /COPY frontend\/nginx\.conf \/etc\/nginx\/conf\.d\/default\.conf/);
     assert.match(dockerfile, /HEALTHCHECK/);
+  });
+
+  it('backend Dockerfile uses FQDN docker.io base image for Podman short-name enforcing hosts', () => {
+    const dockerfile = readRepoFile('backend/Dockerfile');
+    assert.match(dockerfile, /ARG NODE_IMAGE=docker\.io\/library\/node:24-alpine3\.24/);
   });
 
   it('frontend/nginx.conf configures SPA fallback, server_tokens off, and security headers', () => {

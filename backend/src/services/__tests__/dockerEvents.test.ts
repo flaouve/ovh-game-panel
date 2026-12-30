@@ -179,4 +179,39 @@ describe('parseContainerEvent', () => {
         });
         assert.equal('healthStatus' in result!, false);
     });
+
+    it('ignores events from a different gamepanel.project (BUG-01)', () => {
+        const result = parseContainerEvent(
+            {
+                Type: 'container',
+                Action: 'die',
+                Actor: {
+                    ID: 'prod-container',
+                    Attributes: {
+                        'gamepanel.serverId': '1',
+                        'gamepanel.project': 'prod-panel',
+                    },
+                },
+            },
+            'qa-gamepanel',
+        );
+
+        assert.equal(result, null);
+    });
+
+    it('ignores unscoped events when project scoping is requested (BUG-01)', () => {
+        const result = parseContainerEvent(
+            {
+                Type: 'container',
+                Action: 'die',
+                Actor: {
+                    ID: 'legacy-container',
+                    Attributes: { 'gamepanel.serverId': '1' },
+                },
+            },
+            'qa-gamepanel',
+        );
+
+        assert.equal(result, null);
+    });
 });

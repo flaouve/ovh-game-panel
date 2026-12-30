@@ -1,5 +1,5 @@
-ARG NODE_IMAGE=node:24-alpine3.24
-ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.31-alpine3.24
+ARG NODE_IMAGE=docker.io/library/node:24-alpine3.24
+ARG NGINX_IMAGE=docker.io/nginxinc/nginx-unprivileged:1.31-alpine3.24
 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app

@@ -211,6 +211,41 @@ describe('writeNamedVolumeFile', () => {
         assert.equal(capturedSpec.cmd[capturedSpec.cmd.length - 1], '/src/server.properties');
     });
 
+    it('roundtrips UTF-8 content accurately from writeNamedVolumeFile to readNamedVolumeFile', async () => {
+        const store = new Map<string, Buffer>();
+        const payload = 'türkçe-satır-1\nline=2 "quoted"\nemoji=🎮\n';
+
+        await writeNamedVolumeFile({
+            serverId: 9,
+            image: 'alpine',
+            mountKey: 'data',
+            apiPath: '/cfg/test.txt',
+            content: payload,
+            runOneShot: async (spec) => {
+                const entries = await unpackTarStream(spec.inputArchives![0].stream);
+                const target = spec.cmd[spec.cmd.length - 1];
+                store.set(target, entries[0].content);
+                return { exitCode: 0, stdout: '', stderr: '' };
+            },
+        });
+
+        const readBack = await readNamedVolumeFile({
+            serverId: 9,
+            image: 'alpine',
+            mountKey: 'data',
+            apiPath: '/cfg/test.txt',
+            runOneShot: async (spec) => {
+                const target = spec.cmd[spec.cmd.length - 2];
+                const buf = store.get(target);
+                if (!buf) return { exitCode: 22, stdout: '', stderr: '' };
+                return { exitCode: 0, stdout: buf.toString('base64'), stderr: '' };
+            },
+        });
+
+        assert.equal(readBack.apiPath, '/cfg/test.txt');
+        assert.equal(readBack.buffer.toString('utf8'), payload);
+    });
+
     it('maps exit code 22 to 404', async () => {
         await assert.rejects(
             () =>

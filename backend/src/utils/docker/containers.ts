@@ -6,6 +6,7 @@ import {
     getCachedSelinuxEnabled,
     normalizeImageReference,
 } from './runtime.js';
+import { buildProjectScopedLabels, MANAGED_LABEL, matchesProjectLabels, PROJECT_LABEL, SERVER_ID_LABEL } from './labels.js';
 import { getConfig } from '../../config.js';
 import { randomUUID } from 'node:crypto';
 import { logInfo } from '../logger.js';
@@ -232,7 +233,7 @@ export async function createContainer(
         ? healthcheck.Test?.[0] !== 'NONE'
         : await imageHasHealthcheck(resolvedImage);
 
-    const { gamesNetwork, selinuxRelabel } = getConfig();
+    const { gamesNetwork, selinuxRelabel, composeProjectName } = getConfig();
     const binds = buildBinds(spec.mounts, {
         selinuxEnabled: getCachedSelinuxEnabled(),
         selinuxRelabel,
@@ -250,11 +251,12 @@ export async function createContainer(
             ...(spec.env ?? []),
         ],
         Labels: {
-            'gamepanel.serverId': String(serverId),
-            'gamepanel.provider': spec.provider,
-            'gamepanel.managed': 'true',
-            ...(spec.catalogId ? { 'gamepanel.catalogId': spec.catalogId } : {}),
             ...(spec.labels ?? {}),
+            [PROJECT_LABEL]: composeProjectName,
+            [SERVER_ID_LABEL]: String(serverId),
+            'gamepanel.provider': spec.provider,
+            [MANAGED_LABEL]: 'true',
+            ...(spec.catalogId ? { 'gamepanel.catalogId': spec.catalogId } : {}),
         },
         ExposedPorts: exposedPorts,
         ...(healthcheck ? { Healthcheck: healthcheck } : {}),
@@ -319,9 +321,10 @@ export async function runOneShotContainer(
         AttachStdout: true,
         AttachStderr: true,
         Labels: {
-            'gamepanel.managed': 'true',
-            'gamepanel.oneshot': 'true',
             ...(spec.labels ?? {}),
+            [MANAGED_LABEL]: 'true',
+            [PROJECT_LABEL]: getConfig().composeProjectName,
+            'gamepanel.oneshot': 'true',
         },
         HostConfig: {
             Binds: binds,
@@ -421,18 +424,20 @@ export async function renameContainer(containerId: string, name: string): Promis
 }
 
 export async function removeManagedContainersForServer(serverId: number): Promise<void> {
+    const { composeProjectName } = getConfig();
     const containers = await docker.listContainers({
         all: true,
         filters: {
-            label: [
-                'gamepanel.managed=true',
-                `gamepanel.serverId=${serverId}`,
-            ],
+            label: buildProjectScopedLabels(composeProjectName, [
+                `${MANAGED_LABEL}=true`,
+                `${SERVER_ID_LABEL}=${serverId}`,
+            ]),
         } as any,
     });
 
     await Promise.all(
         containers.map(async (container) => {
+            if (!matchesProjectLabels(container.Labels, composeProjectName)) return;
             try {
                 await removeContainer(container.Id);
             } catch {
@@ -448,6 +453,7 @@ export async function listPublishedHostPorts(params?: {
 }): Promise<PublishedHostPort[]> {
     const excludedContainerIds = new Set(params?.excludeContainerIds ?? []);
     const excludedServerIds = new Set((params?.excludeServerIds ?? []).map(String));
+    const { composeProjectName } = getConfig();
     const containers = await docker.listContainers({ all: true });
     const published: PublishedHostPort[] = [];
 
@@ -463,7 +469,12 @@ export async function listPublishedHostPorts(params?: {
             }
 
             const labels = (info?.Config?.Labels ?? {}) as Record<string, string>;
-            if (excludedServerIds.has(String(labels['gamepanel.serverId'] ?? ''))) return;
+            if (
+                matchesProjectLabels(labels, composeProjectName) &&
+                excludedServerIds.has(String(labels[SERVER_ID_LABEL] ?? ''))
+            ) {
+                return;
+            }
 
             const bindings = info?.HostConfig?.PortBindings;
             if (!bindings || typeof bindings !== 'object') return;

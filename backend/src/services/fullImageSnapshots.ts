@@ -4,7 +4,7 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
-import { pack as createTarPack, type Pack } from 'tar-stream';
+import { extract as createTarExtract, pack as createTarPack, type Pack } from 'tar-stream';
 import { getConfig } from '../config.js';
 import { parseStoredMounts } from '../providers/runtimeConfig.js';
 import type { GameServerRow } from '../types/gameServer.js';
@@ -341,6 +341,35 @@ export async function deleteFullImageSnapshot(
     await fs.rm(resolved.absPath, { recursive: true, force: true });
 }
 
+export async function consumeSnapshotArchiveStream(
+    archiveStream: NodeJS.ReadableStream,
+    outPath: string,
+    mountKey: string,
+): Promise<void> {
+    let found = false;
+    const extract = createTarExtract();
+    extract.on('entry', (header, entryStream, next) => {
+        if (header.type === 'file' && !found) {
+            found = true;
+            pipeline(entryStream, createWriteStream(outPath, { mode: 0o600 }))
+                .then(() => next(), next);
+            return;
+        }
+        entryStream.resume();
+        next();
+    });
+
+    try {
+        await pipeline(archiveStream, extract);
+        if (!found) {
+            throw new Error(`Snapshot archive missing from container output for volume "${mountKey}"`);
+        }
+    } catch (error) {
+        await fs.unlink(outPath).catch(() => undefined);
+        throw error;
+    }
+}
+
 export async function createFullImageSnapshot(
     server: GameServerRow & { docker_container_id: string },
     deps: CreateSnapshotDeps = {}
@@ -433,7 +462,7 @@ export async function createFullImageSnapshot(
                                 image: targetServer.docker_image,
                                 namePrefix: `snapshot-vol-${targetServer.id}`,
                                 entrypoint: [],
-                                cmd: ['tar', '-czf', `/out/${fileName}`, '-C', '/src', '.'],
+                                cmd: ['tar', '-czf', '/tmp/gp-snapshot.tar.gz', '-C', '/src', '.'],
                                 user: '0:0',
                                 networkMode: 'none',
                                 mounts: [
@@ -445,13 +474,16 @@ export async function createFullImageSnapshot(
                                         containerPath: '/src',
                                         readOnly: true,
                                     },
-                                    {
-                                        key: 'snapshot-out',
-                                        type: 'bind',
-                                        hostPath: outDir,
-                                        containerPath: '/out',
-                                    },
                                 ],
+                                outputArchive: {
+                                    path: '/tmp/gp-snapshot.tar.gz',
+                                    consume: (archiveStream) =>
+                                        consumeSnapshotArchiveStream(
+                                            archiveStream,
+                                            path.join(outDir, fileName),
+                                            mount.key,
+                                        ),
+                                },
                             });
                             if (result.exitCode !== 0) {
                                 logError(

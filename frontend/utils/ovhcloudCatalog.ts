@@ -1,5 +1,3 @@
-import { getAppVersion } from './appInfo.ts';
-
 export interface OvhcloudPort {
   port: number;
   label: string;
@@ -17,11 +15,11 @@ export interface OvhcloudImage {
   supportsHytaleOptions: boolean;
 }
 
-const REGISTRY = 'ovhcom';
-const VERSION = getAppVersion().replace(/^v/, '');
+const REGISTRY = 'docker.io/ovhcom';
+export const OVHCLOUD_IMAGE_VERSION = '1.6.0';
 
 function ovhImage(name: string): string {
-  return `${REGISTRY}/${name}:${VERSION}`;
+  return `${REGISTRY}/${name}:${OVHCLOUD_IMAGE_VERSION}`;
 }
 
 const MINECRAFT_COMMON_ENV: Record<string, string> = {

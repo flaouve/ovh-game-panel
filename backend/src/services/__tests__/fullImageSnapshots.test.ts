@@ -4,13 +4,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { createReadStream } from 'node:fs';
 import { createGunzip } from 'node:zlib';
-import { extract as createTarExtract } from 'tar-stream';
+import { extract as createTarExtract, pack as createTarPack } from 'tar-stream';
+import { Readable } from 'node:stream';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import {
     FULL_SNAPSHOT_NAME_RE,
     archiveMountDirectory,
     assertValidFullSnapshotName,
     buildSnapshotManifest,
+    consumeSnapshotArchiveStream,
     createFullImageSnapshot,
     deleteFullImageSnapshot,
     isFullSnapshotName,
@@ -384,6 +386,45 @@ describe('fullImageSnapshots', () => {
                 { key: 'data', containerPath: '/data', archive: 'mounts/data.tar.gz' },
             ]);
             assert.equal(await fs.readFile(path.join(snapDir, 'mounts', 'data.tar.gz'), 'utf8'), 'FAKE_TAR_GZ');
+        });
+    });
+
+    describe('consumeSnapshotArchiveStream', () => {
+        it('extracts the first file entry into outPath', async () => {
+            const outPath = path.join(tempRoot, 'data.tar.gz');
+            const pack = createTarPack();
+            pack.entry({ name: 'gp-snapshot.tar.gz' }, 'ARCHIVE_BYTES');
+            pack.finalize();
+
+            await consumeSnapshotArchiveStream(pack, outPath, 'data');
+
+            assert.equal(await fs.readFile(outPath, 'utf8'), 'ARCHIVE_BYTES');
+        });
+
+        it('throws when the tar stream contains no file entry', async () => {
+            const outPath = path.join(tempRoot, 'missing.tar.gz');
+            const pack = createTarPack();
+            pack.entry({ name: 'empty-dir/', type: 'directory' });
+            pack.finalize();
+
+            await assert.rejects(
+                () => consumeSnapshotArchiveStream(pack, outPath, 'data'),
+                /Snapshot archive missing/,
+            );
+            await assert.rejects(() => fs.access(outPath));
+        });
+
+        it('removes partial outPath when archive stream errors mid-transfer', async () => {
+            const outPath = path.join(tempRoot, 'partial.tar.gz');
+            const failing = new Readable({
+                read() {
+                    this.push(Buffer.from('not-a-valid-tar-header'));
+                    this.destroy(new Error('stream interrupted'));
+                },
+            });
+
+            await assert.rejects(() => consumeSnapshotArchiveStream(failing, outPath, 'data'));
+            await assert.rejects(() => fs.access(outPath));
         });
     });
 });

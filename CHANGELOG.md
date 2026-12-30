@@ -1,5 +1,27 @@
 # 📋 Changelog
 
+## v1.14.14 — 2026-12-30
+
+Fixed all issues discovered during live rootless Podman E2E testing (`BUG-01` through `BUG-09`), added multi-instance project scoping, streamed named-volume full-image snapshots via `outputArchive`, and expanded regression unit test coverage.
+
+### 🐛 Fixed
+
+- **Multi-instance container/network/volume isolation (`BUG-01`)** — added shared `gamepanel.project` label scoping helpers (`backend/src/utils/docker/labels.ts`) and enforced `COMPOSE_PROJECT_NAME` matching across container creation, `runOneShotContainer`, `removeManagedContainersForServer`, `listPublishedHostPorts`, `attachServerContainers`, `ensureGamesNetwork`, `listManagedVolumesForServer`, `storage.ts`, and `dockerEvents.ts`. Core scoping labels are now applied after user-supplied `spec.labels` to prevent accidental overrides.
+- **Podman short-name build failure (`BUG-02`)** — switched default base images in `backend/Dockerfile` and `frontend/Dockerfile` to FQDN `docker.io/library/node:24-alpine3.24` and `docker.io/nginxinc/nginx-unprivileged:1.31-alpine3.24`.
+- **OVHcloud catalog image tag drift (`BUG-03`)** — pinned `OVHCLOUD_IMAGE_VERSION = '1.6.0'` and switched registry to `docker.io/ovhcom` in `frontend/utils/ovhcloudCatalog.ts` instead of coupling upstream image tags to the fork's `package.json` version.
+- **Silent drop of malformed `ports` payloads (`BUG-04`)** — updated `buildAndValidateOpenPortMappings` (`backend/src/utils/ports.ts`) to reject arrays, primitives, and unexpected keys instead of silently returning empty `{ tcp: [], udp: [] }`.
+- **Named-volume full-image snapshots on rootless Podman (`BUG-05`)** — replaced the `/out` host bind mount in `backend/src/services/fullImageSnapshots.ts` with `runOneShotContainer` `outputArchive` streaming (`consumeSnapshotArchiveStream`) with automatic partial-file cleanup on error.
+- **SCP:SL backup mount key mismatch (`BUG-06`)** — added `hasScpSlBackupsMount` (`backend/src/providers/ovhcloud/images/scpSl.ts`) so `/backups` mounts are accepted with either singular `backup` or plural `backups` keys.
+- **Misleading `501` error on backup settings (`BUG-07`)** — marked `getLinuxGsmMetadata` (`backend/src/providers/serverMetadata.ts`) `501` error with `publicMessage: true` so API callers see `"Feature is only available for LinuxGSM servers"`.
+- **Benign Podman `404`/`409` log noise (`BUG-08` & `BUG-09`)** — ignored expected stopped/removed container errors in `serverMetricsPoller.ts` and `dockerEvents.ts` via `isContainerNotFoundOrStoppedError`.
+
+### 🧪 Testing
+
+- Added unit tests for `labels.ts`, `dockerEvents.ts` project scoping, `volumes.ts` project scoping & empty project guard, `ovhcloudCatalog.ts` FQDN & pinned tag, `ports.ts` strict payload validation, `scpSl.ts` backup mount matching, `fullImageSnapshots.ts` `consumeSnapshotArchiveStream` (happy path, missing entry, stream failure cleanup), `volumeFileOps.ts` UTF-8 write→read roundtrip, `zip.ts` nested UTF-8 extraction, and `terminalWs.ts` auth/session guards.
+- Verified live on isolated rootless Podman `6.2.1` (SELinux enforcing): foreign container isolation, zero-override frontend build, malformed port rejection (`400`), named-volume write→read, `.zip` upload/extract/read, raw container terminal WebSocket I/O, SCP:SL native backup (`200`), and named-volume full-image snapshot (`200`).
+
+> **Upgrade note:** Because resources are now scoped by `gamepanel.project`, pre-`v1.14.14` containers/volumes without a `gamepanel.project` label will not match project-scoped `attachServerContainers`, `removeManagedContainersForServer`, `listManagedVolumesForServer`, or `dockerEvents` lookups.
+
 ## v1.14.13 — 2026-12-29
 
 Reset SELinux MCS context to shared `system_u:object_r:container_file_t:s0` after copying files/archives into named volumes so Podman `putArchive` + `cp -a` can never leave private `:s0:c1022,c1023` labels behind.

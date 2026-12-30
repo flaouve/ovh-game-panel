@@ -53,7 +53,7 @@ export type OvhcloudScpSlMetadata = OvhcloudProviderMetadata & {
 
 export function getLinuxGsmMetadata(server: GameServerRow): LinuxGsmProviderMetadata {
     if (server.provider !== 'linuxgsm') {
-        throw Object.assign(new Error('Feature is only available for LinuxGSM servers'), { statusCode: 501 });
+        throw Object.assign(new Error('Feature is only available for LinuxGSM servers'), { statusCode: 501, publicMessage: true });
     }
 
     const metadata = parseJsonObject<Record<string, unknown>>(server.provider_metadata_json, {});

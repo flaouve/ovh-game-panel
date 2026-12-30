@@ -110,4 +110,21 @@ describe('zip extraction security', () => {
             await assert.rejects(() => fs.access(path.join(outside, 'deep')));
         });
     });
+
+    it('extracts nested UTF-8 files and preserves exact content on write-then-read', async () => {
+        await withTempDir(async (tmp) => {
+            const zipPath = path.join(tmp, 'roundtrip.zip');
+            const dest = path.join(tmp, 'dest');
+            const payload = 'türkçe-içerik-🎮\nline-2\tvalue=1\n';
+            await createZipFile(zipPath, [
+                { name: 'configs/server.cfg', content: payload },
+                { name: 'configs/nested/data.json', content: '{"ok":true}' },
+            ]);
+
+            await extractZip(zipPath, dest);
+
+            assert.equal(await fs.readFile(path.join(dest, 'configs/server.cfg'), 'utf8'), payload);
+            assert.equal(await fs.readFile(path.join(dest, 'configs/nested/data.json'), 'utf8'), '{"ok":true}');
+        });
+    });
 });

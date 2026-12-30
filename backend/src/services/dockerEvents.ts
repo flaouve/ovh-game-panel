@@ -1,5 +1,13 @@
+import { getConfig } from '../config.js';
 import { docker } from '../utils/docker/client.js';
 import { getCachedRuntime } from '../utils/docker/runtime.js';
+import {
+    buildProjectScopedLabels,
+    isContainerNotFoundOrStoppedError,
+    MANAGED_LABEL,
+    matchesProjectLabels,
+    SERVER_ID_LABEL,
+} from '../utils/docker/labels.js';
 import { serverRepository } from '../database/index.js';
 import type { ServerStatus } from '../types/gameServer.js';
 import { inspectContainerRuntime } from '../utils/docker.js';
@@ -29,7 +37,7 @@ function parseHealthStatus(value: unknown): HealthStatus | undefined {
     return undefined;
 }
 
-export function parseContainerEvent(evt: any): ParsedContainerEvent | null {
+export function parseContainerEvent(evt: any, expectedProjectName?: string): ParsedContainerEvent | null {
     if (!evt || typeof evt !== 'object') return null;
     if (evt.Type !== 'container') return null;
 
@@ -42,8 +50,9 @@ export function parseContainerEvent(evt: any): ParsedContainerEvent | null {
 
     const attrs = evt.Actor?.Attributes ?? {};
     if (attrs['gamepanel.oneshot'] === 'true') return null;
+    if (expectedProjectName && !matchesProjectLabels(attrs, expectedProjectName)) return null;
 
-    const serverIdStr = attrs['gamepanel.serverId'];
+    const serverIdStr = attrs[SERVER_ID_LABEL];
     const serverId = serverIdStr ? Number(serverIdStr) : NaN;
     if (!Number.isInteger(serverId) || serverId <= 0) return null;
 
@@ -162,19 +171,21 @@ export function startPeriodicHealthReconcile(intervalMs = 20_000): { stop: () =>
 
 // One-shot sync at boot: reads current container health and updates DB.
 export async function reconcileDockerHealthToDb(): Promise<void> {
+    const { composeProjectName } = getConfig();
     const containers = await docker.listContainers({
         all: true,
         filters: {
-            label: ['gamepanel.managed=true'],
+            label: buildProjectScopedLabels(composeProjectName, [`${MANAGED_LABEL}=true`]),
         } as any,
     });
 
     for (const c of containers) {
         const containerId = c.Id;
         const labels = c.Labels ?? {};
+        if (!matchesProjectLabels(labels, composeProjectName)) continue;
         if (labels['gamepanel.oneshot'] === 'true') continue;
 
-        const serverIdStr = labels['gamepanel.serverId'];
+        const serverIdStr = labels[SERVER_ID_LABEL];
         const serverId = serverIdStr ? Number(serverIdStr) : null;
 
         if (!serverId || !Number.isFinite(serverId)) continue;
@@ -182,6 +193,7 @@ export async function reconcileDockerHealthToDb(): Promise<void> {
         try {
             await applyDockerContainerState(serverId, containerId);
         } catch (e) {
+            if (isContainerNotFoundOrStoppedError(e)) continue;
             logError('SERVICE:DOCKER_EVENTS:RECONCILE', e, { containerId });
         }
     }
@@ -243,7 +255,7 @@ export function startDockerHealthEventListener(): { stop: () => void } {
                     if (!line) continue;
 
                     const evt = safeJsonParse(line);
-                    const parsed = parseContainerEvent(evt);
+                    const parsed = parseContainerEvent(evt, getConfig().composeProjectName);
                     if (!parsed) continue;
 
                     const { serverId, containerId, action, healthStatus } = parsed;
@@ -258,6 +270,7 @@ export function startDockerHealthEventListener(): { stop: () => void } {
                             await applyDockerContainerState(serverId, containerId);
                         }
                     } catch (e) {
+                        if (isContainerNotFoundOrStoppedError(e)) continue;
                         logError('SERVICE:DOCKER_EVENTS:STATUS', e, { serverId, action });
                     }
                 }

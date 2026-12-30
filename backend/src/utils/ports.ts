@@ -86,8 +86,19 @@ export function buildAndValidateOpenPortMappings(params: {
 }): { ports: NormalizedPorts } {
     const { portsPayload } = params;
 
-    if (!portsPayload || (portsPayload.tcp === undefined && portsPayload.udp === undefined)) {
+    if (portsPayload === undefined || portsPayload === null) {
         return { ports: { tcp: [], udp: [] } };
+    }
+
+    if (typeof portsPayload !== 'object' || Array.isArray(portsPayload)) {
+        throw new Error('Invalid ports payload (must be an object with tcp/udp arrays)');
+    }
+
+    const keys = Object.keys(portsPayload);
+    for (const key of keys) {
+        if (key !== 'tcp' && key !== 'udp') {
+            throw new Error(`Invalid ports payload (unexpected key "${key}")`);
+        }
     }
 
     const tcp = normalizeEntries(portsPayload.tcp);

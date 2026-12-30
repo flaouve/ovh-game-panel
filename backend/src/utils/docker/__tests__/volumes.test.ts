@@ -216,11 +216,11 @@ describe('docker managed named volume helpers', () => {
                 },
             });
 
-            const volumes = await listManagedVolumesForServer(7, client);
+            const volumes = await listManagedVolumesForServer(7, client, 'qa-gamepanel');
             assert.deepEqual(filterCalls, [
                 {
                     filters: {
-                        label: ['gamepanel.managed=true', 'gamepanel.serverId=7'],
+                        label: ['gamepanel.project=qa-gamepanel', 'gamepanel.managed=true', 'gamepanel.serverId=7'],
                     },
                 },
             ]);
@@ -243,6 +243,7 @@ describe('docker managed named volume helpers', () => {
             await assert.rejects(() => listManagedVolumesForServer(0, client));
             await assert.rejects(() => listManagedVolumesForServer(-3, client));
             await assert.rejects(() => listManagedVolumesForServer(1.2, client));
+            await assert.rejects(() => listManagedVolumesForServer(7, client, '   '), /non-empty/);
         });
     });
 
@@ -320,7 +321,7 @@ describe('docker managed named volume helpers', () => {
                 }),
             });
 
-            const names = await removeManagedVolumesForServer(7, client);
+            const names = await removeManagedVolumesForServer(7, client, 'qa-gamepanel');
             assert.deepEqual(names, ['gp-s7-data']);
             assert.deepEqual(removed, [{ name: 'gp-s7-data', opts: { force: true } }]);
         });
@@ -350,7 +351,7 @@ describe('docker managed named volume helpers', () => {
                 }),
             });
 
-            const names = await removeManagedVolumesForServer(7, client);
+            const names = await removeManagedVolumesForServer(7, client, 'qa-gamepanel');
             assert.deepEqual(names, ['gp-s7-data', 'gp-s7-cfg']);
             assert.deepEqual(removed, [
                 { name: 'gp-s7-data', opts: { force: true } },

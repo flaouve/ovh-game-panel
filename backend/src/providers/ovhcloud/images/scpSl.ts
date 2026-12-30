@@ -78,6 +78,12 @@ export function normalizeScpSlEnv(payload: unknown): string[] {
     return entries;
 }
 
+export function hasScpSlBackupsMount(
+    mounts: ReadonlyArray<{ key?: string; containerPath?: string }>,
+): boolean {
+    return mounts.some((mount) => mount.containerPath === '/backups');
+}
+
 export function resolveScpSlContainerArchivePath(resolvedApiPath: string): string {
     const trimmed = resolvedApiPath.trim();
     if (!trimmed || /[\0\r\n]/.test(trimmed)) {

@@ -9,11 +9,11 @@ import type {
     OvhcloudBackupRestoreInput,
     OvhcloudBackupRestoreResult,
 } from '../../adapters/types.js';
-import { getRuntimeOwnership, hasStoredMount, parseStoredMounts } from '../../../runtimeConfig.js';
-import { resolveScpSlContainerArchivePath } from '../scpSl.js';
+import { getRuntimeOwnership, parseStoredMounts } from '../../../runtimeConfig.js';
+import { hasScpSlBackupsMount, resolveScpSlContainerArchivePath } from '../scpSl.js';
 
 function hasBackupsMount(mounts: NormalizedMount[]): boolean {
-    return hasStoredMount(mounts, 'backup', '/backups');
+    return hasScpSlBackupsMount(mounts);
 }
 
 function resolveServerImage(server: GameServerRow): string {

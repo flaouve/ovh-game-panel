@@ -1,4 +1,5 @@
 import type Docker from 'dockerode';
+import { buildProjectScopedLabels, MANAGED_LABEL, SERVER_ID_LABEL } from './labels.js';
 
 export type ManagedVolumeInfo = { name: string; mountpoint: string; created: boolean };
 export type ListedManagedVolume = { name: string; key: string; mountpoint: string };
@@ -105,17 +106,30 @@ export async function removeVolume(
     }
 }
 
+async function resolveProjectName(explicit?: string): Promise<string> {
+    if (explicit !== undefined) {
+        if (!explicit.trim()) {
+            throw new Error('Project name must be a non-empty string');
+        }
+        return explicit;
+    }
+    const { getConfig } = await import('../../config.js');
+    return getConfig().composeProjectName;
+}
+
 /** Lists all gamepanel-managed named volumes belonging to a server. */
 export async function listManagedVolumesForServer(
     serverId: number,
     client?: VolumeDockerClient,
+    projectName?: string,
 ): Promise<ListedManagedVolume[]> {
     assertPositiveServerId(serverId);
 
     const activeClient = await resolveDockerClient(client);
+    const activeProject = await resolveProjectName(projectName);
     const res = await activeClient.listVolumes({
         filters: {
-            label: ['gamepanel.managed=true', `gamepanel.serverId=${serverId}`],
+            label: buildProjectScopedLabels(activeProject, [`${MANAGED_LABEL}=true`, `${SERVER_ID_LABEL}=${serverId}`]),
         },
     });
 
@@ -150,9 +164,10 @@ export async function inspectVolumeMountpoint(
 export async function removeManagedVolumesForServer(
     serverId: number,
     client?: VolumeDockerClient,
+    projectName?: string,
 ): Promise<string[]> {
     const activeClient = await resolveDockerClient(client);
-    const volumes = await listManagedVolumesForServer(serverId, activeClient);
+    const volumes = await listManagedVolumesForServer(serverId, activeClient, projectName);
     const expectedPrefix = `gp-s${serverId}-`;
     const removed: string[] = [];
 

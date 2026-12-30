@@ -1,8 +1,7 @@
 import { docker } from './client.js';
 import { getConfig } from '../../config.js';
 import { logError, logInfo, logWarn } from '../logger.js';
-
-const SERVER_ID_LABEL = 'gamepanel.serverId';
+import { buildProjectScopedLabels, MANAGED_LABEL, matchesProjectLabels, PROJECT_LABEL, SERVER_ID_LABEL } from './labels.js';
 
 export function buildServerNetworkAlias(serverId: number): string {
     return `gamepanel-server-${serverId}`;
@@ -14,7 +13,7 @@ async function findNetworkByName(name: string) {
 }
 
 export async function ensureGamesNetwork(): Promise<string | null> {
-    const { gamesNetwork } = getConfig();
+    const { gamesNetwork, composeProjectName } = getConfig();
 
     const existing = await findNetworkByName(gamesNetwork);
     if (existing) return existing.Id;
@@ -23,7 +22,7 @@ export async function ensureGamesNetwork(): Promise<string | null> {
         const created = await docker.createNetwork({
             Name: gamesNetwork,
             Driver: 'bridge',
-            Labels: { 'gamepanel.managed': 'true' },
+            Labels: { [MANAGED_LABEL]: 'true', [PROJECT_LABEL]: composeProjectName },
         });
         logInfo('DOCKER:NETWORK', `Created network ${gamesNetwork}`);
         return created.id;
@@ -36,13 +35,14 @@ export async function ensureGamesNetwork(): Promise<string | null> {
     }
 }
 
-async function attachServerContainers(networkName: string, networkId: string): Promise<void> {
+async function attachServerContainers(networkName: string, networkId: string, projectName: string): Promise<void> {
     const containers = await docker.listContainers({
         all: true,
-        filters: { label: [SERVER_ID_LABEL] },
+        filters: { label: buildProjectScopedLabels(projectName, [SERVER_ID_LABEL]) },
     });
 
     for (const container of containers) {
+        if (!matchesProjectLabels(container.Labels, projectName)) continue;
         const serverId = Number(container.Labels?.[SERVER_ID_LABEL]);
         if (!Number.isInteger(serverId) || serverId <= 0) continue;
 
@@ -102,7 +102,7 @@ export async function reconcileGamesNetwork(): Promise<void> {
     const networkId = await ensureGamesNetwork();
     if (!networkId) return;
 
-    await attachServerContainers(gamesNetwork, networkId);
+    await attachServerContainers(gamesNetwork, networkId, composeProjectName);
     await warnIfBackendNotAttached(gamesNetwork, composeProjectName);
     await removeLegacyWebNetwork(composeProjectName);
 }

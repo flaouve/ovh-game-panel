@@ -27,6 +27,13 @@ describe('buildAndValidateOpenPortMappings', () => {
         });
     });
 
+    it('rejects non-object, array, primitive, and unknown-key ports payloads (BUG-04)', () => {
+        assert.throws(() => buildAndValidateOpenPortMappings({ portsPayload: [{ host: 80, container: 7777 }] as any }));
+        assert.throws(() => buildAndValidateOpenPortMappings({ portsPayload: '8080:80' as any }));
+        assert.throws(() => buildAndValidateOpenPortMappings({ portsPayload: 8080 as any }));
+        assert.throws(() => buildAndValidateOpenPortMappings({ portsPayload: { tcpPorts: [{ host: 8080, container: 80 }] } as any }));
+    });
+
     it('rejects out-of-range ports and non-integer values', () => {
         assert.throws(() => buildAndValidateOpenPortMappings({ portsPayload: { tcp: [{ host: 0, container: 80 }] } }));
         assert.throws(() => buildAndValidateOpenPortMappings({ portsPayload: { tcp: [{ host: 70000, container: 80 }] } }));

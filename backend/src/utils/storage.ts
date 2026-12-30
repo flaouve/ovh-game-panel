@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { getConfig } from '../config.js';
+import { MANAGED_LABEL, PROJECT_LABEL, SERVER_ID_LABEL } from './docker/labels.js';
 import {
   buildManagedVolumeName,
   ensureVolume,
@@ -101,11 +102,13 @@ export async function ensureServerMountDirs(
   for (const mount of mounts) {
     if (mount.mode === 'volume') {
       const volumeName = buildManagedVolumeName(id, mount.key);
+      const { composeProjectName } = getConfig();
       const vol = await ensureVolume({
         name: volumeName,
         labels: {
-          'gamepanel.managed': 'true',
-          'gamepanel.serverId': String(id),
+          [MANAGED_LABEL]: 'true',
+          [PROJECT_LABEL]: composeProjectName,
+          [SERVER_ID_LABEL]: String(id),
           'gamepanel.mountKey': mount.key,
         },
       });
