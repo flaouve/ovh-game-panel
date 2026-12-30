@@ -3,6 +3,7 @@ import { getAppVersion } from '../utils/appInfo.js';
 import { docker } from '../utils/docker/client.js';
 import { pullImageByName } from '../utils/docker/containers.js';
 import { appendSelinuxLabel, buildSocketSecurityOpts } from '../utils/docker/binds.js';
+import { MANAGED_LABEL, PROJECT_LABEL } from '../utils/docker/labels.js';
 import { getCachedRuntime, getCachedSelinuxEnabled, normalizeImageReference } from '../utils/docker/runtime.js';
 import { getConfig } from '../config.js';
 import { logError } from '../utils/logger.js';
@@ -319,7 +320,8 @@ export async function startPanelUpdate(input: {
         `GP_UPDATER_IMAGE=${config.updaterImage}`,
       ],
       Labels: {
-        'gamepanel.managed': 'true',
+        [MANAGED_LABEL]: 'true',
+        [PROJECT_LABEL]: config.composeProjectName,
         'gamepanel.oneshot': 'true',
         'gamepanel.role': 'updater',
         'gamepanel.update.job_id': String(jobId),

@@ -108,7 +108,7 @@ main() {
   run_deploy_migrations
 
   log "Pulling updater image..."
-  pull_updater_image_best_effort "ovhcom/gamepanel-updater:$(read_app_version "$APP_SOURCE_DIR")"
+  pull_updater_image_best_effort "${GP_UPDATER_IMAGE:-docker.io/ovhcom/gamepanel-updater:1.6.0}"
 
   log "Rebuilding and starting updated GamePanel stack..."
   compose_cmd build --pull

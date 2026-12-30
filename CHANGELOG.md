@@ -1,5 +1,18 @@
 # 📋 Changelog
 
+## v1.14.15 — 2026-12-30
+
+Fixed the in-panel **Update / Upgrade** button failing with `HTTP 404 manifest unknown` when pulling `ovhcom/gamepanel-updater:<fork-version>`.
+
+### 🐛 Fixed
+
+- **Pinned updater image tag (`backend/src/utils/images.ts`, `deploy/install.sh`, `deploy/update.sh`)** — pinned the default updater image to `docker.io/ovhcom/gamepanel-updater:1.6.0` (the latest published upstream tag on Docker Hub) instead of coupling it to the fork's `package.json` version (`1.14.x`). Both shell scripts honor `GP_UPDATER_IMAGE` overrides.
+- **Updater container project label (`backend/src/services/panelUpdates.ts`)** — stamped `MANAGED_LABEL` and `PROJECT_LABEL` (`config.composeProjectName`) on updater containers to match `v1.14.14` multi-instance isolation.
+
+### 🧪 Testing
+
+- Added `backend/src/utils/__tests__/images.test.ts` and a deploy script check in `deploy/tests/compose-validation.test.mjs`.
+
 ## v1.14.14 — 2026-12-30
 
 Fixed all issues discovered during live rootless Podman E2E testing (`BUG-01` through `BUG-09`), added multi-instance project scoping, streamed named-volume full-image snapshots via `outputArchive`, and expanded regression unit test coverage.

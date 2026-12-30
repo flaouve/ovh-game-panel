@@ -126,4 +126,13 @@ describe('deploy shell scripts syntax', () => {
     assert.match(topLevelPerms[1], /contents:\s*read/);
     assert.doesNotMatch(topLevelPerms[1], /packages:\s*write/);
   });
+
+  it('pins updater image tag in install.sh and update.sh instead of coupling to fork APP_VERSION', () => {
+    const installSh = readRepoFile('deploy/install.sh');
+    const updateSh = readRepoFile('deploy/update.sh');
+    assert.match(installSh, /docker\.io\/ovhcom\/gamepanel-updater:1\.6\.0/);
+    assert.doesNotMatch(installSh, /updater_image="ovhcom\/gamepanel-updater:\$\{APP_VERSION\}"/);
+    assert.match(updateSh, /docker\.io\/ovhcom\/gamepanel-updater:1\.6\.0/);
+    assert.doesNotMatch(updateSh, /ovhcom\/gamepanel-updater:\$\(read_app_version/);
+  });
 });

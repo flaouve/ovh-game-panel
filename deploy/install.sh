@@ -721,7 +721,7 @@ main() {
   write_compose_file
 
   log "Pulling updater image..."
-  updater_image="ovhcom/gamepanel-updater:${APP_VERSION}"
+  updater_image="${GP_UPDATER_IMAGE:-docker.io/ovhcom/gamepanel-updater:1.6.0}"
   if docker pull "$updater_image"; then
     log "Updater image is available: $updater_image"
   else

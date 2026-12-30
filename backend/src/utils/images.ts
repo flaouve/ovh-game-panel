@@ -1,9 +1,8 @@
-import { getAppVersion } from './appInfo.js';
-
-const GAMEPANEL_IMAGE_REGISTRY = 'ovhcom';
+const GAMEPANEL_IMAGE_REGISTRY = 'docker.io/ovhcom';
+export const GAMEPANEL_UPDATER_IMAGE_VERSION = '1.6.0';
 
 export function gamePanelImageTag(): string {
-    return getAppVersion().replace(/^v/, '');
+    return GAMEPANEL_UPDATER_IMAGE_VERSION;
 }
 
 export function gamePanelImage(name: string): string {
