@@ -1158,7 +1158,7 @@ html:not(.dark) .gp-console-panel {
    * Badge on "Gamepanel logs" tab: override accent-secondary to a bright blue
    * so it stays visible against the dark navy console header.
    */
-  --gp-ods-accent-secondary: #63cf2f;
+  --gp-ods-accent-secondary: var(--pal-primary-hover);
 }
 
 /* Header + footer bars — botanical forest header */
@@ -1243,13 +1243,14 @@ html:not(.dark) .gp-game-servers-table .gp-btn-logs[data-ods='button']:not([disa
 
 /* ══ CONSOLE button ══ */
 html:not(.dark) .gp-game-servers-table .gp-btn-console[data-ods='button']:not([disabled]) {
-  background: #4da820 !important;
-  border-color: #3f8f18 !important;
-  color: #ffffff !important;
+  background: var(--pal-primary) !important;
+  border-color: var(--pal-primary) !important;
+  color: var(--pal-primary-foreground) !important;
 }
 html:not(.dark) .gp-game-servers-table .gp-btn-console[data-ods='button']:not([disabled]):hover {
-  background: #3f8f18 !important;
-  color: #ffffff !important;
+  background: var(--pal-primary-hover) !important;
+  border-color: var(--pal-primary-hover) !important;
+  color: var(--pal-primary-foreground) !important;
 }
 
 /* ══ SETTINGS button ══ */

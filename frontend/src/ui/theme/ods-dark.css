@@ -3,11 +3,11 @@
     --gp-primary-100: var(--color-cyan-400);
     --gp-primary-200: var(--color-cyan-400);
     --gp-primary-300: var(--color-cyan-400);
-    --gp-tab-active-text: #0c1a0a;
-    --gp-primary-400: #7ee04b;
-    --gp-primary-500: #4da820;
-    --gp-primary-600: #2b6e19;
-    --gp-primary-700: #225813;
+    --gp-tab-active-text: var(--pal-primary-foreground);
+    --gp-primary-400: var(--pal-primary-hover);
+    --gp-primary-500: var(--pal-primary);
+    --gp-primary-600: var(--pal-primary-hover);
+    --gp-primary-700: var(--pal-primary);
     --gp-ods-accent-primary: var(--pal-primary);
     --gp-ods-accent-secondary: var(--pal-primary-hover);
   }
@@ -529,8 +529,8 @@
     --ods-toggle-control-thumb-background-color: #f1f5f9;
     --ods-theme-input-background-color-checked: var(--gp-ods-accent-primary);
     --ods-theme-input-border-color-checked: var(--gp-ods-accent-primary);
-    --ods-theme-input-background-color-checked-hover: var(--gp-primary-400);
-    --ods-theme-input-border-color-checked-hover: var(--gp-primary-400);
+    --ods-theme-input-background-color-checked-hover: var(--gp-ods-accent-secondary);
+    --ods-theme-input-border-color-checked-hover: var(--gp-ods-accent-secondary);
     position: relative;
     display: inline-block;
     border: 1px solid var(--ods-toggle-control-border-color);

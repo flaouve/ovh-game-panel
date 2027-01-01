@@ -1,5 +1,13 @@
 # 📋 Changelog
 
+## v1.14.19 — 2027-01-01
+
+Fixed checked toggle switches turning bright Pal green on hover in the **Catppuccin** theme and bound the remaining hardcoded `--gp-primary-*` theme variables to active `--pal-*` tokens.
+
+### 🐛 Fixed
+
+- **Dynamic toggle switch & accent hover colors (`frontend/src/ui/theme/ods-dark.css`, `frontend/styles/globals.css`)** — replaced hardcoded Pal green hex values on `--gp-primary-400`/`500`/`600`/`700`, `--gp-tab-active-text`, toggle checked-hover variables, `--gp-ods-accent-secondary`, and the light-mode `.gp-btn-console` button with dynamic `var(--pal-*)` tokens so hover states follow the active theme (Pal / Catppuccin).
+
 ## v1.14.18 — 2027-01-01
 
 Fixed **Project Zomboid** Mods and Settings tabs failing with `Named volume "data" is not directly accessible from the panel backend container.` on named-volume servers.
