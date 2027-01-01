@@ -1,5 +1,13 @@
 # 📋 Changelog
 
+## v1.14.18 — 2027-01-01
+
+Fixed **Project Zomboid** Mods and Settings tabs failing with `Named volume "data" is not directly accessible from the panel backend container.` on named-volume servers.
+
+### 🐛 Fixed
+
+- **Project Zomboid named volume support (`backend/src/providers/ovhcloud/images/projectZomboid/mods.ts`, `settings.ts`)** — updated `readSidecar`, `writeSidecar`, `readConfigFile`, and `writeConfigFile` to route named volume targets (`kind: 'volume'`) through the existing socket-streamed `volumeFileOps` helpers (`readNamedVolumeFile`, `writeNamedVolumeFile`, `copyHostFileIntoNamedVolume`) while keeping the direct host-fs fast path for bind mounts.
+
 ## v1.14.17 — 2026-12-30
 
 Fixed runtime `TypeError: can't access property "client", this is undefined` in the File Manager introduced in `v1.14.16`.

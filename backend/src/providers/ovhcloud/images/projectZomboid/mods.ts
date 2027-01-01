@@ -1,7 +1,10 @@
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { GameServerRow } from '../../../../types/gameServer.js';
-import { resolveServerPath } from '../../../../services/fileExplorer.js';
+import { getServerMountTarget } from '../../../../services/fileExplorer.js';
+import { copyHostFileIntoNamedVolume, readNamedVolumeFile } from '../../../../services/volumeFileOps.js';
+import { resolveSafeChildPath } from '../../../../utils/fsBrowser.js';
 import * as dockerUtils from '../../../../utils/docker.js';
 import { ensureServerMountDirs } from '../../../../utils/storage.js';
 import { getRuntimeOwnership, parseStoredMounts } from '../../../runtimeConfig.js';
@@ -148,19 +151,31 @@ function sanitizeStoredMod(entry: unknown): PzMod | null {
     };
 }
 
-async function sidecarAbsPath(serverId: number): Promise<{ absPath: string }> {
-    const resolved = await resolveServerPath({ serverId, root: 'data', path: SIDECAR_API_PATH });
-    return { absPath: resolved.absPath };
-}
-
 async function readSidecar(serverId: number): Promise<PzModStore> {
-    const { absPath } = await sidecarAbsPath(serverId);
+    const target = await getServerMountTarget({ serverId, root: 'data' });
     let raw: string;
-    try {
-        raw = await fs.readFile(absPath, 'utf8');
-    } catch (error) {
-        if ((error as { code?: string }).code === 'ENOENT') return { mods: [] };
-        throw error;
+
+    if (target.kind === 'volume') {
+        try {
+            const file = await readNamedVolumeFile({
+                serverId,
+                image: target.server.docker_image,
+                mountKey: target.mountKey,
+                apiPath: SIDECAR_API_PATH,
+            });
+            raw = file.buffer.toString('utf8');
+        } catch (error) {
+            if ((error as { statusCode?: number }).statusCode === 404) return { mods: [] };
+            throw error;
+        }
+    } else {
+        const { absPath } = resolveSafeChildPath(target.rootDir, SIDECAR_API_PATH);
+        try {
+            raw = await fs.readFile(absPath, 'utf8');
+        } catch (error) {
+            if ((error as { code?: string }).code === 'ENOENT') return { mods: [] };
+            throw error;
+        }
     }
 
     const parsed = JSON.parse(raw) as { mods?: unknown };
@@ -171,9 +186,32 @@ async function readSidecar(serverId: number): Promise<PzModStore> {
 }
 
 async function writeSidecar(server: GameServerRow, store: PzModStore): Promise<void> {
-    const { absPath } = await sidecarAbsPath(server.id);
+    const target = await getServerMountTarget({ serverId: server.id, root: 'data' });
+    const serialized = `${JSON.stringify(store, null, 2)}\n`;
+
+    if (target.kind === 'volume') {
+        const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'gp-pz-mods-'));
+        try {
+            const tempFile = path.join(tempDir, 'pz-mods.json');
+            await fs.writeFile(tempFile, serialized, { encoding: 'utf8', mode: 0o600 });
+            await copyHostFileIntoNamedVolume({
+                serverId: server.id,
+                image: target.server.docker_image,
+                mountKey: target.mountKey,
+                apiPath: SIDECAR_API_PATH,
+                hostFilePath: tempFile,
+                overwrite: true,
+                ownership: getRuntimeOwnership(server),
+            });
+        } finally {
+            await fs.rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
+        }
+        return;
+    }
+
+    const { absPath } = resolveSafeChildPath(target.rootDir, SIDECAR_API_PATH);
     await fs.mkdir(path.dirname(absPath), { recursive: true });
-    await fs.writeFile(absPath, `${JSON.stringify(store, null, 2)}\n`, 'utf8');
+    await fs.writeFile(absPath, serialized, 'utf8');
 
     const ownership = getRuntimeOwnership(server);
     if (ownership) {

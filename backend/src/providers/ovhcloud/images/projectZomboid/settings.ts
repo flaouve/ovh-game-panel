@@ -1,7 +1,8 @@
 import { promises as fs } from 'node:fs';
 import type { GameServerRow } from '../../../../types/gameServer.js';
-import { resolveServerPath } from '../../../../services/fileExplorer.js';
-import { ensureIsFile } from '../../../../utils/fsBrowser.js';
+import { getServerMountTarget } from '../../../../services/fileExplorer.js';
+import { readNamedVolumeFile, writeNamedVolumeFile } from '../../../../services/volumeFileOps.js';
+import { ensureIsFile, resolveSafeChildPath } from '../../../../utils/fsBrowser.js';
 import { parseStoredEnv } from '../../../runtimeConfig.js';
 import type {
     FileSettingsAccessor,
@@ -184,8 +185,18 @@ export function sandboxFilePath(serverName: string): string {
 
 export async function readConfigFile(serverId: number, filePath: string, mustExist: boolean): Promise<string | null> {
     try {
-        const resolved = await resolveServerPath({ serverId, root: 'data', path: filePath });
-        if (mustExist) await ensureIsFile(resolved.absPath, resolved.rootDir);
+        const target = await getServerMountTarget({ serverId, root: 'data' });
+        if (target.kind === 'volume') {
+            const file = await readNamedVolumeFile({
+                serverId,
+                image: target.server.docker_image,
+                mountKey: target.mountKey,
+                apiPath: filePath,
+            });
+            return file.buffer.toString('utf8');
+        }
+        const resolved = resolveSafeChildPath(target.rootDir, filePath);
+        if (mustExist) await ensureIsFile(resolved.absPath, target.rootDir);
         return await fs.readFile(resolved.absPath, 'utf8');
     } catch (error) {
         if (mustExist) throw error;
@@ -194,8 +205,19 @@ export async function readConfigFile(serverId: number, filePath: string, mustExi
 }
 
 export async function writeConfigFile(serverId: number, filePath: string, content: string): Promise<void> {
-    const resolved = await resolveServerPath({ serverId, root: 'data', path: filePath });
-    await ensureIsFile(resolved.absPath, resolved.rootDir);
+    const target = await getServerMountTarget({ serverId, root: 'data' });
+    if (target.kind === 'volume') {
+        await writeNamedVolumeFile({
+            serverId,
+            image: target.server.docker_image,
+            mountKey: target.mountKey,
+            apiPath: filePath,
+            content,
+        });
+        return;
+    }
+    const resolved = resolveSafeChildPath(target.rootDir, filePath);
+    await ensureIsFile(resolved.absPath, target.rootDir);
     await fs.writeFile(resolved.absPath, content, 'utf8');
 }
 
