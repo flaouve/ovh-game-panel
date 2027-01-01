@@ -1,5 +1,13 @@
 # 📋 Changelog
 
+## v1.14.20 — 2027-01-01
+
+Made the console **Date/Time** toggle independent per open console tab.
+
+### ✨ Improved
+
+- **Per-tab console Date/Time toggle (`frontend/components/ServerConsoleTabs.tsx`)** — replaced the single global `showTimestamps` boolean with a `showTimestampsByTab` map keyed by `activeTab` (`cli-console` or each open server ID) so enabling timestamps on one server does not affect others, including copy-to-clipboard output. Closed tabs are pruned automatically when `openTabs` changes.
+
 ## v1.14.19 — 2027-01-01
 
 Fixed checked toggle switches turning bright Pal green on hover in the **Catppuccin** theme and bound the remaining hardcoded `--gp-primary-*` theme variables to active `--pal-*` tokens.

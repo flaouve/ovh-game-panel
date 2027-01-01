@@ -104,7 +104,15 @@ export function ServerConsoleTabs({
     const timer = window.setTimeout(() => setShowServerJump(true), 250);
     return () => window.clearTimeout(timer);
   }, [autoScrollServer]);
-  const [showTimestamps, setShowTimestamps] = useState(false);
+  const [showTimestampsByTab, setShowTimestampsByTab] = useState<Record<string, boolean>>({});
+  const showTimestamps = activeTab ? Boolean(showTimestampsByTab[activeTab]) : false;
+  const handleToggleTimestamps = (checked: boolean) => {
+    if (!activeTab) return;
+    setShowTimestampsByTab((prev) => {
+      if (Boolean(prev[activeTab]) === checked) return prev;
+      return { ...prev, [activeTab]: checked };
+    });
+  };
   const cliContainerRef = useRef<HTMLDivElement>(null);
   const serverContainerRef = useRef<HTMLDivElement>(null);
   const isProgrammaticCliScrollRef = useRef(false);
@@ -208,6 +216,15 @@ export function ServerConsoleTabs({
       if (!validTabs.has(tabId)) {
         delete scrollPositionsByTabRef.current[tabId];
       }
+    });
+
+    setShowTimestampsByTab((prev) => {
+      const prevKeys = Object.keys(prev);
+      const nextKeys = prevKeys.filter((tabId) => validTabs.has(tabId));
+      if (nextKeys.length === prevKeys.length) return prev;
+      const next: Record<string, boolean> = {};
+      for (const key of nextKeys) next[key] = prev[key];
+      return next;
     });
   }, [openTabs]);
 
@@ -638,7 +655,7 @@ export function ServerConsoleTabs({
             <span className={`hidden sm:inline text-xs ${textSecondary}`}>Date/Time</span>
             <AppToggle
               checked={showTimestamps}
-              onChange={setShowTimestamps}
+              onChange={handleToggleTimestamps}
               ariaLabel="Toggle timestamps"
               size="compact"
             />
