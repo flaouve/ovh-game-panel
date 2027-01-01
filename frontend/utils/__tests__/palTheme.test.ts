@@ -7,6 +7,7 @@ import {
   contrastRatio,
   resolveInitialTheme,
   resolveInitialThemeFamily,
+  resolveInitialConsoleLayout,
   getChartColors,
 } from '../palTheme.ts';
 
@@ -76,6 +77,13 @@ describe('resolveInitialTheme & resolveInitialThemeFamily', () => {
     assert.equal(resolveInitialThemeFamily('pal'), 'pal');
     assert.equal(resolveInitialThemeFamily(null), 'pal');
     assert.equal(resolveInitialThemeFamily('unknown'), 'pal');
+  });
+
+  it('returns stored console layout when valid and defaults to panel', () => {
+    assert.equal(resolveInitialConsoleLayout('modal'), 'modal');
+    assert.equal(resolveInitialConsoleLayout('panel'), 'panel');
+    assert.equal(resolveInitialConsoleLayout(null), 'panel');
+    assert.equal(resolveInitialConsoleLayout('floating'), 'panel');
   });
 });
 

@@ -1,10 +1,12 @@
 import { Terminal, Trash2, X, Copy, ArrowDown, CornerDownLeft, Maximize2, Minimize2 } from 'lucide-react';
 import { memo, useState, useRef, useEffect, useLayoutEffect, useMemo, Fragment } from 'react';
+import { createPortal } from 'react-dom';
 import { AppButton, AppToggle } from '../src/ui/components';
 import { useBodyScrollLock } from '../src/ui/utils/useBodyScrollLock';
 import { ansiToHtml, stripAnsi } from '../utils/ansi';
 import { isServerDownLike, formatLogDisplayTime } from '../utils/serverRuntime';
 import { supportsConsoleCommand } from '../utils/providerCapabilities';
+import type { ConsoleLayoutMode } from '../utils/palTheme';
 import type { GameServer } from '../types/gameServer';
 import type { CLIMessage } from '../types/cli';
 
@@ -49,6 +51,9 @@ interface ServerConsoleTabsProps {
   openTabs: string[];
   canSendCommandByServer?: Record<string, boolean>;
   onSendCommand?: (serverId: string, command: string) => Promise<void>;
+  consoleLayout?: ConsoleLayoutMode;
+  isModalOpen?: boolean;
+  onCloseModal?: () => void;
 }
 
 export function ServerConsoleTabs({
@@ -63,9 +68,14 @@ export function ServerConsoleTabs({
   openTabs,
   canSendCommandByServer,
   onSendCommand,
+  consoleLayout = 'panel',
+  isModalOpen = false,
+  onCloseModal,
 }: ServerConsoleTabsProps) {
   const [isMinimized] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const isModalMode = consoleLayout === 'modal';
+  const isModalVisible = isModalMode && Boolean(isModalOpen) && Boolean(activeTab);
   const [panelHeight, setPanelHeight] = useState(() => {
     let stored = DEFAULT_CONSOLE_HEIGHT;
     try {
@@ -565,7 +575,12 @@ export function ServerConsoleTabs({
   };
 
   useEffect(() => {
+    const handleWindowResize = () => {
+      setPanelHeight((prev) => clampConsoleHeight(prev));
+    };
+    window.addEventListener('resize', handleWindowResize);
     return () => {
+      window.removeEventListener('resize', handleWindowResize);
       cancelAnimationFrame(resizeAutoScrollRef.current);
       if (typeof document !== 'undefined') {
         document.body.style.userSelect = '';
@@ -573,126 +588,24 @@ export function ServerConsoleTabs({
     };
   }, []);
 
-  return (
+  useBodyScrollLock(isFullscreen || isModalVisible);
+
+  useEffect(() => {
+    if (!isModalVisible) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseModal?.();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isModalVisible, onCloseModal]);
+
+  const terminalBody = activeTab ? (
     <div
-      className={`gp-console-panel ${cardBg} overflow-hidden ${
-        isFullscreen
-          ? 'fixed inset-0 z-[70] flex flex-col rounded-none border-0 shadow-none'
-          : `rounded-lg border ${borderColor} shadow-lg`
-      }`}
+      className={`flex flex-col min-h-0 ${isFullscreen || isModalVisible ? 'flex-1' : ''}`}
+      style={isFullscreen || isModalVisible ? undefined : { height: panelHeight }}
     >
-      <div
-        className={`flex min-h-[44px] shrink-0 items-stretch justify-between border-b ${borderColor} ${isFullscreen ? '' : 'rounded-t-lg'} overflow-hidden bg-gp-surface-input`}
-      >
-        <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto hide-scrollbar">
-          <div
-            className={`flex h-full shrink-0 items-center gap-2 border-l px-4 transition-colors cursor-pointer select-none ${
-              activeTab === 'cli-console'
-                ? `${tabActiveBg} ${tabActiveText}`
-                : `${borderColor} ${tabBg} ${textSecondary} ${tabHoverBg}`
-            } ${openTabServers.length > 0 ? 'border-r' : ''}`}
-            onClick={() => onSetActiveTab('cli-console')}
-          >
-            <Terminal className="w-4 h-4" />
-            <span
-              className={`text-sm font-bold whitespace-nowrap ${
-                activeTab === 'cli-console' ? tabActiveText : 'text-[var(--gp-primary-300)]'
-              }`}
-            >
-              Activity
-            </span>
-            {cliMessages && cliMessages.length > 0 && (
-              <span
-                className={`ml-2 rounded-full px-2 py-0.5 text-xs font-bold ${
-                  activeTab === 'cli-console'
-                    ? 'bg-[#031126]/15 text-[#031126]'
-                    : 'bg-[var(--gp-ods-accent-secondary)] text-white'
-                }`}
-              >
-                {cliMessages.length}
-              </span>
-            )}
-          </div>
-
-          {openTabServers.map((server, index) => {
-              const isLastOpenTab = index === openTabServers.length - 1;
-              const isActiveServerTab = activeTab === server.id;
-              return (
-                <div
-                  key={server.id}
-                  onClick={() => onSetActiveTab(server.id)}
-                  className={`relative flex h-full shrink-0 items-center gap-2 px-4 transition-colors group cursor-pointer select-none ${
-                    isActiveServerTab
-                      ? `${tabActiveBg} ${tabActiveText}`
-                      : `${borderColor} ${tabBg} ${textSecondary} ${tabHoverBg}`
-                  } ${isLastOpenTab ? '' : 'border-r'}`}
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <Terminal className="w-4 h-4" />
-                    <span className="text-sm font-medium whitespace-nowrap">{server.name}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onCloseTab(server.id);
-                    }}
-                    aria-label={`Close ${server.name} tab`}
-                    className={`ml-2 inline-flex h-7 w-7 items-center justify-center rounded-md transition-all ${
-                      isActiveServerTab
-                        ? 'bg-transparent text-[#031126] opacity-60 hover:opacity-100 hover:bg-[#031126]/10'
-                        : 'bg-transparent opacity-0 text-slate-400 group-hover:opacity-100 hover:bg-red-500/10 hover:text-red-400'
-                    }`}
-                  >
-                    <X className="h-4 w-4" strokeWidth={2.2} />
-                  </button>
-                </div>
-              );
-            })}
-        </div>
-        <div className="flex min-h-full self-stretch flex-shrink-0 items-center gap-1 sm:gap-2 bg-gp-surface-input px-2 sm:px-4 py-0">
-          <div className="flex h-full items-center justify-center gap-2">
-            <span className={`hidden sm:inline text-xs ${textSecondary}`}>Date/Time</span>
-            <AppToggle
-              checked={showTimestamps}
-              onChange={handleToggleTimestamps}
-              ariaLabel="Toggle timestamps"
-              size="compact"
-            />
-          </div>
-          <AppButton
-            tone="ghost"
-            onClick={handleCopyActiveLogs}
-            className={`inline-flex h-8 items-center gap-2 px-2 sm:px-3 rounded ${tabHoverBg} transition-colors ${textSecondary} hover:text-[var(--color-cyan-400)] text-sm`}
-          >
-            <Copy className="w-3 h-3" />
-            <span className="hidden sm:inline">Copy</span>
-          </AppButton>
-          <AppButton
-            tone="ghost"
-            onClick={handleClearActiveLogs}
-            className={`inline-flex h-8 items-center gap-2 px-2 sm:px-3 rounded ${tabHoverBg} transition-colors ${textSecondary} hover:text-orange-400 text-sm`}
-          >
-            <Trash2 className="w-3 h-3" />
-            <span className="hidden sm:inline">Clear</span>
-          </AppButton>
-          <AppButton
-            tone="ghost"
-            onClick={() => setIsFullscreen((v) => !v)}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-            className={`inline-flex h-8 items-center gap-2 px-2 sm:px-3 rounded ${tabHoverBg} transition-colors ${textSecondary} hover:text-[var(--color-cyan-400)] text-sm`}
-          >
-            {isFullscreen ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
-            <span className="hidden sm:inline">{isFullscreen ? 'Reduce' : 'Full screen'}</span>
-          </AppButton>
-        </div>
-      </div>
-
-      {!isMinimized && activeTab && (
-        <div
-          className={`flex flex-col min-h-0 ${isFullscreen ? 'flex-1' : ''}`}
-          style={isFullscreen ? undefined : { height: panelHeight }}
-        >
           {isCLIConsoleActive && (
             <>
               <div className="gp-console-terminal-wrapper relative flex-1 min-h-0">
@@ -861,8 +774,213 @@ export function ServerConsoleTabs({
             </>
           )}
 
+    </div>
+  ) : null;
+
+  if (isModalMode) {
+    if (!isModalVisible) return null;
+    const modalTitle = isCLIConsoleActive ? 'Activity' : activeServer?.name ?? 'Console';
+    const isStopped = activeServer ? isServerDownLike(activeServer.status) : true;
+    const statusDotClass = isStopped
+      ? 'bg-[var(--pal-text-muted)]'
+      : 'bg-emerald-400';
+
+    return createPortal(
+      <div
+        className="fixed inset-0 z-[130] flex items-center justify-center bg-black/55 p-3 sm:p-6 backdrop-blur-[2px]"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            onCloseModal?.();
+          }
+        }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${modalTitle} console`}
+      >
+        <div
+          className={`gp-console-panel pal-modal-pop flex w-[min(92vw,760px)] h-[min(78dvh,560px)] max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-3xl border border-[var(--pal-border)] ${cardBg} shadow-[var(--pal-shadow-modal)]`}
+        >
+          <div className="flex min-h-[52px] shrink-0 items-center justify-between gap-2 border-b border-[var(--pal-border)] bg-gp-surface-input px-4 py-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--pal-elevated)] text-[var(--pal-primary)]">
+                <Terminal className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold leading-tight text-white">
+                  {modalTitle}
+                </p>
+                {!isCLIConsoleActive && activeServer && (
+                  <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium leading-none text-gray-400">
+                    <span className={`inline-block h-1.5 w-1.5 rounded-full ${statusDotClass}`} />
+                    <span className="capitalize">{activeServer.status}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <div className="mr-1 flex items-center gap-1.5">
+                <span className={`hidden sm:inline text-xs ${textSecondary}`}>Date/Time</span>
+                <AppToggle
+                  checked={showTimestamps}
+                  onChange={handleToggleTimestamps}
+                  ariaLabel="Toggle timestamps"
+                  size="compact"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyActiveLogs}
+                title="Copy logs"
+                aria-label="Copy logs"
+                className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent ${textSecondary} transition-colors ${tabHoverBg} hover:text-[var(--color-cyan-400)]`}
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleClearActiveLogs}
+                title="Clear logs"
+                aria-label="Clear logs"
+                className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent ${textSecondary} transition-colors ${tabHoverBg} hover:text-orange-400`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onCloseModal?.()}
+                title="Close console (Esc)"
+                aria-label="Close console"
+                className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent ${textSecondary} transition-colors hover:bg-red-500/15 hover:text-red-400`}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {terminalBody}
         </div>
-      )}
+      </div>,
+      document.body
+    );
+  }
+
+  return (
+    <div
+      className={`gp-console-panel ${cardBg} overflow-hidden ${
+        isFullscreen
+          ? 'fixed inset-0 z-[70] flex flex-col rounded-none border-0 shadow-none'
+          : `rounded-lg border ${borderColor} shadow-lg`
+      }`}
+    >
+      <div
+        className={`flex min-h-[44px] shrink-0 items-stretch justify-between border-b ${borderColor} ${isFullscreen ? '' : 'rounded-t-lg'} overflow-hidden bg-gp-surface-input`}
+      >
+        <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto hide-scrollbar">
+          <div
+            className={`flex h-full shrink-0 items-center gap-2 border-l px-4 transition-colors cursor-pointer select-none ${
+              activeTab === 'cli-console'
+                ? `${tabActiveBg} ${tabActiveText}`
+                : `${borderColor} ${tabBg} ${textSecondary} ${tabHoverBg}`
+            } ${openTabServers.length > 0 ? 'border-r' : ''}`}
+            onClick={() => onSetActiveTab('cli-console')}
+          >
+            <Terminal className="w-4 h-4" />
+            <span
+              className={`text-sm font-bold whitespace-nowrap ${
+                activeTab === 'cli-console' ? tabActiveText : 'text-[var(--gp-primary-300)]'
+              }`}
+            >
+              Activity
+            </span>
+            {cliMessages && cliMessages.length > 0 && (
+              <span
+                className={`ml-2 rounded-full px-2 py-0.5 text-xs font-bold ${
+                  activeTab === 'cli-console'
+                    ? 'bg-[#031126]/15 text-[#031126]'
+                    : 'bg-[var(--gp-ods-accent-secondary)] text-white'
+                }`}
+              >
+                {cliMessages.length}
+              </span>
+            )}
+          </div>
+
+          {openTabServers.map((server, index) => {
+            const isLastOpenTab = index === openTabServers.length - 1;
+            const isActiveServerTab = activeTab === server.id;
+            return (
+              <div
+                key={server.id}
+                onClick={() => onSetActiveTab(server.id)}
+                className={`relative flex h-full shrink-0 items-center gap-2 px-4 transition-colors group cursor-pointer select-none ${
+                  isActiveServerTab
+                    ? `${tabActiveBg} ${tabActiveText}`
+                    : `${borderColor} ${tabBg} ${textSecondary} ${tabHoverBg}`
+                } ${isLastOpenTab ? '' : 'border-r'}`}
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <Terminal className="w-4 h-4" />
+                  <span className="text-sm font-medium whitespace-nowrap">{server.name}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onCloseTab(server.id);
+                  }}
+                  aria-label={`Close ${server.name} tab`}
+                  className={`ml-2 inline-flex h-7 w-7 items-center justify-center rounded-md transition-all ${
+                    isActiveServerTab
+                      ? 'bg-transparent text-[#031126] opacity-60 hover:opacity-100 hover:bg-[#031126]/10'
+                      : 'bg-transparent opacity-0 text-slate-400 group-hover:opacity-100 hover:bg-red-500/10 hover:text-red-400'
+                  }`}
+                >
+                  <X className="h-4 w-4" strokeWidth={2.2} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex min-h-full self-stretch flex-shrink-0 items-center gap-1 sm:gap-2 bg-gp-surface-input px-2 sm:px-4 py-0">
+          <div className="flex h-full items-center justify-center gap-2">
+            <span className={`hidden sm:inline text-xs ${textSecondary}`}>Date/Time</span>
+            <AppToggle
+              checked={showTimestamps}
+              onChange={handleToggleTimestamps}
+              ariaLabel="Toggle timestamps"
+              size="compact"
+            />
+          </div>
+          <AppButton
+            tone="ghost"
+            onClick={handleCopyActiveLogs}
+            className={`inline-flex h-8 items-center gap-2 px-2 sm:px-3 rounded ${tabHoverBg} transition-colors ${textSecondary} hover:text-[var(--color-cyan-400)] text-sm`}
+          >
+            <Copy className="w-3 h-3" />
+            <span className="hidden sm:inline">Copy</span>
+          </AppButton>
+          <AppButton
+            tone="ghost"
+            onClick={handleClearActiveLogs}
+            className={`inline-flex h-8 items-center gap-2 px-2 sm:px-3 rounded ${tabHoverBg} transition-colors ${textSecondary} hover:text-orange-400 text-sm`}
+          >
+            <Trash2 className="w-3 h-3" />
+            <span className="hidden sm:inline">Clear</span>
+          </AppButton>
+          <AppButton
+            tone="ghost"
+            onClick={() => setIsFullscreen((v) => !v)}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            className={`inline-flex h-8 items-center gap-2 px-2 sm:px-3 rounded ${tabHoverBg} transition-colors ${textSecondary} hover:text-[var(--color-cyan-400)] text-sm`}
+          >
+            {isFullscreen ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+            <span className="hidden sm:inline">{isFullscreen ? 'Reduce' : 'Full screen'}</span>
+          </AppButton>
+        </div>
+      </div>
+
+      {!isMinimized && terminalBody}
 
       {!isFullscreen && activeTab && (
         <div

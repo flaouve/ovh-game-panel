@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   THEME_PALETTES,
+  resolveInitialConsoleLayout,
   resolveInitialTheme,
   resolveInitialThemeFamily,
+  type ConsoleLayoutMode,
   type ThemeFamily,
   type ThemeMode,
 } from '../utils/palTheme';
@@ -10,15 +12,19 @@ import {
 interface ThemeContextValue {
   theme: ThemeMode;
   themeFamily: ThemeFamily;
+  consoleLayout: ConsoleLayoutMode;
   toggleTheme: () => void;
   setThemeFamily: (family: ThemeFamily) => void;
+  setConsoleLayout: (layout: ConsoleLayoutMode) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: 'light',
   themeFamily: 'pal',
+  consoleLayout: 'panel',
   toggleTheme: () => {},
   setThemeFamily: () => {},
+  setConsoleLayout: () => {},
 });
 
 export function useTheme() {
@@ -39,9 +45,16 @@ function getInitialThemeFamily(): ThemeFamily {
   return resolveInitialThemeFamily(stored);
 }
 
+function getInitialConsoleLayout(): ConsoleLayoutMode {
+  const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('consoleLayout') : null;
+  return resolveInitialConsoleLayout(stored);
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [themeFamily, setThemeFamilyState] = useState<ThemeFamily>(getInitialThemeFamily);
+  const [consoleLayout, setConsoleLayoutState] =
+    useState<ConsoleLayoutMode>(getInitialConsoleLayout);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -59,11 +72,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [theme, themeFamily]);
 
+  useEffect(() => {
+    localStorage.setItem('consoleLayout', consoleLayout);
+  }, [consoleLayout]);
+
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   const setThemeFamily = (family: ThemeFamily) => setThemeFamilyState(family);
+  const setConsoleLayout = (layout: ConsoleLayoutMode) => setConsoleLayoutState(layout);
 
   return (
-    <ThemeContext.Provider value={{ theme, themeFamily, toggleTheme, setThemeFamily }}>
+    <ThemeContext.Provider
+      value={{ theme, themeFamily, consoleLayout, toggleTheme, setThemeFamily, setConsoleLayout }}
+    >
       {children}
     </ThemeContext.Provider>
   );

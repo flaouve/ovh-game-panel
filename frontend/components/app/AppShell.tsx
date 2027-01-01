@@ -1,5 +1,6 @@
-import { useRef, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { Menu } from 'lucide-react';
+import { useTheme } from '../../contexts/ThemeContext';
 import { useFocusTrap } from '../../src/ui/utils/useFocusTrap';
 import { Sidebar } from '../Sidebar';
 import { GameServersTable } from '../GameServersTable';
@@ -78,6 +79,7 @@ interface AppShellProps {
   setActiveConsoleTab: (tab: string | null) => void;
   handleCloseConsoleTab: (serverId: string) => void;
   openConsoleTabs: string[];
+  consoleOpenRequestId: number;
   consoleTerminalTarget: ConsoleTerminalTarget | null;
   setConsoleTerminalTarget: (target: ConsoleTerminalTarget | null) => void;
   activeLogPromptToasts: ActiveLogPromptToast[];
@@ -138,6 +140,7 @@ export function AppShell({
   setActiveConsoleTab,
   handleCloseConsoleTab,
   openConsoleTabs,
+  consoleOpenRequestId,
   activeLogPromptToasts,
   removeLogPromptToast,
   logoutConfirmOpen,
@@ -149,6 +152,21 @@ export function AppShell({
 }: AppShellProps) {
   const mobileNavRef = useRef<HTMLDivElement>(null);
   useFocusTrap(mobileMenuOpen, mobileNavRef, { onEscape: () => setMobileMenuOpen(false) });
+
+  const { consoleLayout } = useTheme();
+  const [consoleModalOpen, setConsoleModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (consoleOpenRequestId > 0 && consoleLayout === 'modal') {
+      setConsoleModalOpen(true);
+    }
+  }, [consoleOpenRequestId, consoleLayout]);
+
+  useEffect(() => {
+    if (consoleLayout === 'panel') {
+      setConsoleModalOpen(false);
+    }
+  }, [consoleLayout]);
 
   const canSendCommandByServer: Record<string, boolean> = {};
   for (const server of gameServers) {
@@ -332,7 +350,10 @@ export function AppShell({
               onOpenConsole={openInstallLogs}
             />
 
-            <div id="server-console-logs" className="mt-6 mb-6 sm:mb-8 lg:mb-10">
+            <div
+              id="server-console-logs"
+              className={consoleLayout === 'panel' ? 'mt-6 mb-6 sm:mb-8 lg:mb-10' : ''}
+            >
               <ServerConsoleTabs
                 servers={gameServers}
                 logs={serverLogs}
@@ -345,6 +366,9 @@ export function AppShell({
                 openTabs={openConsoleTabs}
                 canSendCommandByServer={canSendCommandByServer}
                 onSendCommand={handleSendConsoleCommand}
+                consoleLayout={consoleLayout}
+                isModalOpen={consoleModalOpen}
+                onCloseModal={() => setConsoleModalOpen(false)}
               />
             </div>
           </AppPageLayout>

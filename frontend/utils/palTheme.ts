@@ -1,5 +1,14 @@
 export type ThemeMode = 'light' | 'dark';
 export type ThemeFamily = 'pal' | 'catppuccin';
+export type ConsoleLayoutMode = 'panel' | 'modal';
+
+export const CONSOLE_LAYOUTS: Array<{
+  id: ConsoleLayoutMode;
+  label: string;
+}> = [
+  { id: 'panel', label: 'Bottom panel' },
+  { id: 'modal', label: 'Mini modal' },
+];
 
 export const THEME_FAMILIES: Array<{
   id: ThemeFamily;
@@ -140,6 +149,15 @@ export function resolveInitialThemeFamily(storedValue: string | null | undefined
     return storedValue;
   }
   return 'pal';
+}
+
+export function resolveInitialConsoleLayout(
+  storedValue: string | null | undefined
+): ConsoleLayoutMode {
+  if (storedValue === 'modal' || storedValue === 'panel') {
+    return storedValue;
+  }
+  return 'panel';
 }
 
 export function getChartColors(mode: ThemeMode) {

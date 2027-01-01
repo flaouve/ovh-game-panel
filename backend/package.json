@@ -1,6 +1,6 @@
 {
   "name": "game-panel-backend",
-  "version": "1.14.20",
+  "version": "1.15.0",
   "description": "Game Panel Backend",
   "type": "module",
   "main": "dist/index.js",

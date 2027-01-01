@@ -1,11 +1,16 @@
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, Check, KeyRound, Moon, MoreVertical, Power, Sun, X } from 'lucide-react';
+import { Camera, Check, KeyRound, Moon, MoreVertical, PanelBottom, Power, Sun, Terminal, X } from 'lucide-react';
 import { Icon, type IconName } from '@ovhcloud/ods-react';
 import { getAppVersion } from '../utils/appInfo';
 import type { AuthUser } from '../utils/permissions';
 import { useTheme } from '../contexts/ThemeContext';
-import { THEME_FAMILIES, type ThemeFamily } from '../utils/palTheme';
+import {
+  CONSOLE_LAYOUTS,
+  THEME_FAMILIES,
+  type ConsoleLayoutMode,
+  type ThemeFamily,
+} from '../utils/palTheme';
 import { UserAvatar } from './UserAvatar';
 import { ProfileModal } from './ProfileModal';
 import {
@@ -77,8 +82,10 @@ interface UserMenuRowProps {
   currentUserAvatarUrl?: string | null;
   isDark: boolean;
   themeFamily: ThemeFamily;
+  consoleLayout: ConsoleLayoutMode;
   toggleTheme: () => void;
   setThemeFamily: (family: ThemeFamily) => void;
+  setConsoleLayout: (layout: ConsoleLayoutMode) => void;
   onOpenProfile: () => void;
   onChangePassword?: () => void;
   onLogout?: () => void;
@@ -89,8 +96,10 @@ function UserMenuRow({
   currentUserAvatarUrl,
   isDark,
   themeFamily,
+  consoleLayout,
   toggleTheme,
   setThemeFamily,
+  setConsoleLayout,
   onOpenProfile,
   onChangePassword,
   onLogout,
@@ -250,6 +259,38 @@ function UserMenuRow({
                 </div>
               </div>
               <div className="mx-2.5 border-t border-[var(--pal-border)]" />
+              <div className="px-3.5 pb-2.5 pt-2">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--pal-text-muted)]">
+                  Console
+                </p>
+                <div className="space-y-1">
+                  {CONSOLE_LAYOUTS.map((layout) => {
+                    const selected = consoleLayout === layout.id;
+                    const LayoutIcon = layout.id === 'modal' ? Terminal : PanelBottom;
+                    return (
+                      <button
+                        key={layout.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={selected}
+                        onClick={() => setConsoleLayout(layout.id)}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                          selected
+                            ? 'bg-[var(--pal-accent-soft)] text-[var(--pal-accent-text)]'
+                            : 'text-[var(--pal-text)] hover:bg-[var(--pal-elevated)]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <LayoutIcon className="h-3.5 w-3.5 shrink-0" />
+                          <span>{layout.label}</span>
+                        </span>
+                        {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="mx-2.5 border-t border-[var(--pal-border)]" />
               <button
                 type="button"
                 role="menuitem"
@@ -288,7 +329,8 @@ export function Sidebar({
   const [logoClickCount, setLogoClickCount] = useState(0);
   const [isPanelUpdateOpen, setIsPanelUpdateOpen] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<PanelUpdateCheck | null>(null);
-  const { theme, themeFamily, toggleTheme, setThemeFamily } = useTheme();
+  const { theme, themeFamily, consoleLayout, toggleTheme, setThemeFamily, setConsoleLayout } =
+    useTheme();
   const isDark = theme === 'dark';
   const layoutClasses = staticLayout
     ? 'relative h-full border-r border-[var(--pal-sidebar-border)] bg-[var(--pal-sidebar-bg)]'
@@ -393,8 +435,10 @@ export function Sidebar({
           currentUserAvatarUrl={effectiveUser?.avatarUrl}
           isDark={isDark}
           themeFamily={themeFamily}
+          consoleLayout={consoleLayout}
           toggleTheme={toggleTheme}
           setThemeFamily={setThemeFamily}
+          setConsoleLayout={setConsoleLayout}
           onOpenProfile={() => setIsProfileModalOpen(true)}
           onChangePassword={onChangePassword}
           onLogout={onLogout}

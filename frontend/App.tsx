@@ -69,6 +69,7 @@ function AppContent() {
   const [serverHistoryById, setServerHistoryById] = useState<ServerHistoryById>({});
   const [activeConsoleTab, setActiveConsoleTab] = useState<string | null>('cli-console');
   const [openConsoleTabs, setOpenConsoleTabs] = useState<string[]>([]);
+  const [consoleOpenRequestId, setConsoleOpenRequestId] = useState(0);
   const [consoleTerminalTarget, setConsoleTerminalTarget] = useState<ConsoleTerminalTarget | null>(
     null
   );
@@ -288,6 +289,7 @@ function AppContent() {
       setOpenConsoleTabs((prev) =>
         prev.includes(serverIdString) ? prev : [...prev, serverIdString]
       );
+      setConsoleOpenRequestId((n) => n + 1);
       focusServerLogsSection();
     },
     [focusServerLogsSection]
@@ -740,6 +742,7 @@ function AppContent() {
       setActiveConsoleTab={setActiveConsoleTab}
       handleCloseConsoleTab={handleCloseConsoleTab}
       openConsoleTabs={openConsoleTabs}
+      consoleOpenRequestId={consoleOpenRequestId}
       consoleTerminalTarget={consoleTerminalTarget}
       setConsoleTerminalTarget={setConsoleTerminalTarget}
       activeLogPromptToasts={activeLogPromptToasts}

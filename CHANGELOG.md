@@ -1,5 +1,18 @@
 # 📋 Changelog
 
+## v1.15.0 — 2027-01-01
+
+Added a user-selectable **Console layout** preference (**Bottom panel** / **Mini modal**) in the bottom-left 3-dot user menu.
+
+### ✨ Added
+
+- **Console layout switcher (`frontend/utils/palTheme.ts`, `frontend/contexts/ThemeContext.tsx`, `frontend/components/Sidebar.tsx`)** — added `ConsoleLayoutMode` (`panel` | `modal`), persisted in `localStorage` (`consoleLayout`), selectable right beneath `Theme` in the sidebar user menu.
+- **Centered mini floating console modal (`frontend/components/ServerConsoleTabs.tsx`, `frontend/App.tsx`, `frontend/components/app/AppShell.tsx`)** — in `Mini modal` mode, the bottom console drawer disappears to reclaim full viewport height and clicking `Log/Console` opens a portaled, rounded-3xl centered console dialog (`w-[min(92vw,760px)] h-[min(78dvh,560px)] max-h-[calc(100dvh-1.5rem)]`) with only essential controls: server name + status dot, per-tab `Date/Time` toggle, `Copy`, `Clear`, and `Close` (`X`, backdrop click, or `Esc`).
+
+### 🐛 Fixed
+
+- **Window-resize safety (`frontend/components/ServerConsoleTabs.tsx`)** — added a `window` `resize` listener to re-clamp the docked bottom console height to the current viewport, locked body scroll in modal/fullscreen mode, and used `dvh`/`min-h-0` flexbox sizing so resizing the window never clips the header or command bar.
+
 ## v1.14.20 — 2027-01-01
 
 Made the console **Date/Time** toggle independent per open console tab.
