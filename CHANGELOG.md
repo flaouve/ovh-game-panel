@@ -1,5 +1,13 @@
 # 📋 Changelog
 
+## v1.16.1 — 2027-01-02
+
+Fixed **Soft Wipe** failing with `Named volume "data" is not directly accessible from the panel backend container.` on named-volume servers (including Project Zomboid and Rust).
+
+### 🐛 Fixed
+
+- **Named volume Soft Wipe (`backend/src/services/serverWipe.ts`, `backend/src/providers/ovhcloud/images/rust/wipe.ts`)** — updated `wipeServerDataPaths` to route named volume targets (`kind: 'volume'`) through `deleteNamedVolumePaths`, and updated `resolveRustSoftWipeTargets` to list via `listNamedVolumeDirectory`, keeping direct host-fs fast paths for bind mounts.
+
 ## v1.16.0 — 2027-01-02
 
 Added **Minecraft (Pal Multi-Engine)** support (`ghcr.io/flaouve/pal-game-images-minecraft:1.0.0`) with multi-engine env validation and script-based plugin/Modrinth management routes.

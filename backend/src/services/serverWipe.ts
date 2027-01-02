@@ -5,7 +5,9 @@ import { rowToOvhcloudInstallSpec } from '../providers/ovhcloud/installSpec.js';
 import { serverRepository } from '../database/index.js';
 import { removeServerDataDir } from '../utils/storage.js';
 import { logError } from '../utils/logger.js';
-import { resolveServerPath } from './fileExplorer.js';
+import { getServerMountTarget } from './fileExplorer.js';
+import { deleteNamedVolumePaths } from './volumeFileOps.js';
+import { resolveSafeChildPath } from '../utils/fsBrowser.js';
 import { installServerAsync } from './servers.js';
 import * as dockerUtils from '../utils/docker.js';
 
@@ -95,9 +97,29 @@ export async function wipeServerDataPaths(
     server: GameServerRow,
     apiPaths: string[]
 ): Promise<ServerWipeResult> {
+    if (apiPaths.length === 0) return { removed: [] };
+
+    const target = await getServerMountTarget({ serverId: server.id, root: 'data' });
+    if (target.kind === 'volume') {
+        try {
+            await deleteNamedVolumePaths({
+                serverId: server.id,
+                image: target.server.docker_image,
+                mountKey: target.mountKey,
+                paths: apiPaths,
+            });
+        } catch (error) {
+            throw Object.assign(
+                new Error(`Failed to wipe named volume paths: ${(error as Error).message}`),
+                { statusCode: (error as { statusCode?: number }).statusCode ?? 500 }
+            );
+        }
+        return { removed: [...apiPaths] };
+    }
+
     const removed: string[] = [];
     for (const apiPath of apiPaths) {
-        const { absPath } = await resolveServerPath({ serverId: server.id, root: 'data', path: apiPath });
+        const { absPath } = resolveSafeChildPath(target.rootDir, apiPath);
         try {
             await fs.rm(absPath, { recursive: true, force: true });
         } catch (error) {
