@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## v1.16.2 — 2027-01-02
+
+Fixed **Project Zomboid Soft Wipe** reporting success without deleting the world save when `PZ_SERVERNAME` contains spaces (e.g. `Pal Labs` → `Pal_Labs`).
+
+### 🐛 Fixed
+
+- **Project Zomboid save directory mapping (`backend/src/providers/ovhcloud/images/projectZomboid/wipe.ts`)** — mapped whitespace in `PZ_SERVERNAME` to underscores (`serverName.replace(/\s+/g, '_')`) to match the actual `Saves/Multiplayer/<name>` directory written by Project Zomboid (also keeping the raw name as a secondary cleanup target when it contains spaces).
+- **Tests** — added unit tests in `backend/src/providers/ovhcloud/images/__tests__/projectZomboidWipe.test.ts`.
+
 ## v1.16.1 — 2027-01-02
 
 Fixed **Soft Wipe** failing with `Named volume "data" is not directly accessible from the panel backend container.` on named-volume servers (including Project Zomboid and Rust).
