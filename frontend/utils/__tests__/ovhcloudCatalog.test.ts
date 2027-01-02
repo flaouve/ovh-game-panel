@@ -8,7 +8,9 @@ describe('OVHcloud catalog image references (BUG-03)', () => {
   });
 
   it('uses FQDN docker.io/ovhcom registry and pinned version for all upstream OVHcloud images', () => {
-    const upstreamImages = OVHCLOUD_IMAGES.filter((img) => img.family !== 'scp-sl');
+    const upstreamImages = OVHCLOUD_IMAGES.filter(
+      (img) => !img.dockerImage.startsWith('ghcr.io/flaouve/pal-game-images-'),
+    );
     assert.ok(upstreamImages.length > 0);
     for (const img of upstreamImages) {
       assert.match(

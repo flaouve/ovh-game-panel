@@ -1,5 +1,16 @@
 # 📋 Changelog
 
+## v1.16.0 — 2027-01-02
+
+Added **Minecraft (Pal Multi-Engine)** support (`ghcr.io/flaouve/pal-game-images-minecraft:1.0.0`) with multi-engine env validation and script-based plugin/Modrinth management routes.
+
+### ✨ Added
+
+- **Backend Pal Minecraft support (`backend/src/providers/ovhcloud/images/minecraft.ts`)** — recognizes `pal-minecraft` (`source: 'pal-game-images'`, Java 25, `serverType: 'paper'` compatibility) with strict env validation (`SERVER_TYPE`: `purpur|leaf|leaves|paper|folia|velocity|vanilla|custom`, `SERVER_MEMORY`, `SERVER_PORT`, `MINECRAFT_VERSION`, `SERVER_BUILD`, HTTP(S) `CUSTOM_JAR_URL`, and blocked loader/shell env vars).
+- **Script-based plugin & Modrinth routes (`minecraft/palPlugins.ts`, `minecraft/routes.ts`)** — added `GET /pal-plugins`, `POST /pal-plugins/enable`, `POST /pal-plugins/disable`, and `POST /pal-plugins/modrinth/install` calling `/app/plugins-list.sh --json`, `/app/plugin-enable.sh`, `/app/plugin-disable.sh`, and `/app/modrinth-install.sh` as `gameserver` with strict input validation and existing `PERMISSIONS.minecraft.addons` checks.
+- **Frontend catalog & picker (`ovhcloudCatalog.ts`, `providerBranding.ts`, `GameVersionModal.tsx`)** — added `pal-minecraft` with Pal branding and a **Pal Multi-Engine** option in the Minecraft edition picker.
+- **Tests** — added `backend/src/providers/ovhcloud/images/__tests__/palMinecraft.test.ts` and updated `providerBranding.test.ts` and `ovhcloudCatalog.test.ts`.
+
 ## v1.15.0 — 2027-01-01
 
 Added a user-selectable **Console layout** preference (**Bottom panel** / **Mini modal**) in the bottom-left 3-dot user menu.

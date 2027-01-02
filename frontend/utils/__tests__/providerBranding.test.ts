@@ -13,6 +13,10 @@ describe('resolveDisplayProvider', () => {
       'pal'
     );
     assert.equal(
+      resolveDisplayProvider({ provider: 'ovhcloud', catalogId: 'pal-minecraft' }),
+      'pal'
+    );
+    assert.equal(
       resolveDisplayProvider({
         provider: 'ovhcloud',
         dockerImage: 'ghcr.io/flaouve/pal-game-images-scp-sl:sha-478e104',

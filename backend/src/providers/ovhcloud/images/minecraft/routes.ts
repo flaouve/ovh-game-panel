@@ -20,6 +20,11 @@ import {
     searchMinecraftAddons,
 } from './addonsCatalog.js';
 import {
+    installPalMinecraftModrinthPlugin,
+    listPalMinecraftPlugins,
+    setPalMinecraftPluginEnabled,
+} from './palPlugins.js';
+import {
     annotateSearchHitsWithInstalledState,
     installMinecraftAddon,
     listInstalledMinecraftAddons,
@@ -455,6 +460,80 @@ router.delete('/bans/ips/:ip', requireServerPermission(PERMISSIONS.minecraft.ipB
             route: 'ROUTE:MINECRAFT:BANS_IP_REMOVE',
             logContext: { serverId: req.params.id },
             fallbackMessage: 'Failed to unban Minecraft IP',
+        });
+    }
+});
+
+// GET /api/servers/:id/minecraft/pal-plugins
+router.get('/pal-plugins', requireServerPermission(PERMISSIONS.minecraft.addons.read), async (req: AuthenticatedRequest, res: Response) => {
+    try {
+        const serverId = routeServerId(req);
+        const server = await getServerOrThrow(serverId);
+        const plugins = await listPalMinecraftPlugins(server);
+        return res.json({ plugins });
+    } catch (error) {
+        return sendRouteError(res, error, {
+            route: 'ROUTE:MINECRAFT:PAL_PLUGINS_LIST',
+            logContext: { serverId: req.params.id },
+            fallbackMessage: 'Failed to list Pal Minecraft plugins',
+        });
+    }
+});
+
+// POST /api/servers/:id/minecraft/pal-plugins/enable
+router.post('/pal-plugins/enable', requireServerPermission(PERMISSIONS.minecraft.addons.write), async (req: AuthenticatedRequest, res: Response) => {
+    try {
+        const serverId = routeServerId(req);
+        const body = requireBodyObject(req.body);
+        const server = await getServerOrThrow(serverId);
+        const result = await setPalMinecraftPluginEnabled(server, body.name, true);
+        await logCommandResult({ serverId, actor: routeActor(req), action: 'Pal Minecraft plugin enabled', result });
+        return res.json(result);
+    } catch (error) {
+        return sendRouteError(res, error, {
+            route: 'ROUTE:MINECRAFT:PAL_PLUGINS_ENABLE',
+            logContext: { serverId: req.params.id },
+            fallbackMessage: 'Failed to enable Pal Minecraft plugin',
+        });
+    }
+});
+
+// POST /api/servers/:id/minecraft/pal-plugins/disable
+router.post('/pal-plugins/disable', requireServerPermission(PERMISSIONS.minecraft.addons.write), async (req: AuthenticatedRequest, res: Response) => {
+    try {
+        const serverId = routeServerId(req);
+        const body = requireBodyObject(req.body);
+        const server = await getServerOrThrow(serverId);
+        const result = await setPalMinecraftPluginEnabled(server, body.name, false);
+        await logCommandResult({ serverId, actor: routeActor(req), action: 'Pal Minecraft plugin disabled', result });
+        return res.json(result);
+    } catch (error) {
+        return sendRouteError(res, error, {
+            route: 'ROUTE:MINECRAFT:PAL_PLUGINS_DISABLE',
+            logContext: { serverId: req.params.id },
+            fallbackMessage: 'Failed to disable Pal Minecraft plugin',
+        });
+    }
+});
+
+// POST /api/servers/:id/minecraft/pal-plugins/modrinth/install
+router.post('/pal-plugins/modrinth/install', requireServerPermission(PERMISSIONS.minecraft.addons.write), async (req: AuthenticatedRequest, res: Response) => {
+    try {
+        const serverId = routeServerId(req);
+        const body = requireBodyObject(req.body);
+        const server = await getServerOrThrow(serverId);
+        const result = await installPalMinecraftModrinthPlugin(server, {
+            project: body.project,
+            mcVersion: body.mcVersion,
+            loader: body.loader,
+        });
+        await logCommandResult({ serverId, actor: routeActor(req), action: 'Pal Minecraft Modrinth plugin installed', result });
+        return res.json(result);
+    } catch (error) {
+        return sendRouteError(res, error, {
+            route: 'ROUTE:MINECRAFT:PAL_PLUGINS_MODRINTH_INSTALL',
+            logContext: { serverId: req.params.id },
+            fallbackMessage: 'Failed to install Modrinth plugin',
         });
     }
 });

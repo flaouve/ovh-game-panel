@@ -6,7 +6,13 @@ import { useBodyScrollLock } from '../src/ui/utils/useBodyScrollLock';
 import { useFocusTrap } from '../src/ui/utils/useFocusTrap';
 import type { OvhcloudImage } from '../utils/ovhcloudCatalog';
 
-const MC_SERVER_TYPES: { key: string; label: string; desc: string }[] = [
+const MC_SERVER_TYPES: { key: string; label: string; desc: string; isPal?: boolean }[] = [
+  {
+    key: 'pal-minecraft',
+    label: 'Pal Multi-Engine',
+    desc: 'Purpur, Leaf, Leaves, Paper, Folia, Velocity, Vanilla & Custom (Modrinth + plugin scripts)',
+    isPal: true,
+  },
   { key: 'vanilla', label: 'Java Edition', desc: 'Official vanilla Minecraft server' },
   { key: 'bedrock', label: 'Bedrock Edition', desc: 'Cross-play for mobile, console & Windows' },
   { key: 'paper', label: 'Paper', desc: 'High-performance fork with plugin support' },
@@ -21,6 +27,7 @@ const SCPSL_SERVER_TYPES: { key: string; label: string; desc: string }[] = [
 ];
 
 function getMcServerType(imageId: string): string {
+  if (imageId === 'pal-minecraft') return 'pal-minecraft';
   if (imageId.includes('paper')) return 'paper';
   if (imageId.includes('java-edition')) return 'vanilla';
   if (imageId.includes('fabric')) return 'fabric';
@@ -101,20 +108,30 @@ export function GameVersionModal({ images, onSelect, onClose }: GameVersionModal
 
         <div className="px-6 py-5">
           <div className="grid grid-cols-1 gap-2.5">
-            {options.map(({ key, label, desc, image }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => onSelect(image)}
-                className="pal-card-lift group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-elevated)]/65 px-4 py-3.5 text-left transition-colors hover:border-[var(--pal-accent)] hover:bg-[var(--pal-accent-soft)]"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[var(--pal-text)]">{label}</p>
-                  <p className="mt-0.5 text-xs text-[var(--pal-text-muted)]">{desc}</p>
-                </div>
-                <ArrowRight className="h-4 w-4 flex-shrink-0 text-[var(--pal-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--pal-accent-text)]" />
-              </button>
-            ))}
+            {options.map(({ key, label, desc, image }) => {
+              const showPalBadge = !isScpSl && key === 'pal-minecraft';
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onSelect(image)}
+                  className="pal-card-lift group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-[var(--pal-border)] bg-[var(--pal-elevated)]/65 px-4 py-3.5 text-left transition-colors hover:border-[var(--pal-accent)] hover:bg-[var(--pal-accent-soft)]"
+                >
+                  {showPalBadge && (
+                    <img
+                      src="/pal-icon.png"
+                      alt="Pal Game Images"
+                      className="h-7 w-7 flex-shrink-0 rounded-lg object-contain"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[var(--pal-text)]">{label}</p>
+                    <p className="mt-0.5 text-xs text-[var(--pal-text-muted)]">{desc}</p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 flex-shrink-0 text-[var(--pal-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--pal-accent-text)]" />
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

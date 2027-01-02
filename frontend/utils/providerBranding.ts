@@ -6,7 +6,7 @@ export interface DisplayProviderInput {
 }
 
 const PAL_FAMILIES = new Set(['scp-sl']);
-const PAL_CATALOG_IDS = new Set(['scp-sl', 'scp-sl-exiled']);
+const PAL_CATALOG_IDS = new Set(['scp-sl', 'scp-sl-exiled', 'pal-minecraft']);
 
 function extractMetadataFamily(metadataJson?: string | null): string | null {
   if (!metadataJson) return null;

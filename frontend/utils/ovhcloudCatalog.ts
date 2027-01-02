@@ -63,6 +63,31 @@ function mcNeoForge(imageId: string, name: string): OvhcloudImage {
 }
 
 export const OVHCLOUD_IMAGES: OvhcloudImage[] = [
+  {
+    imageId: 'pal-minecraft',
+    name: 'Minecraft (Pal Multi-Engine)',
+    family: 'minecraft',
+    dockerImage: 'ghcr.io/flaouve/pal-game-images-minecraft:1.0.0',
+    defaultTcpPorts: MINECRAFT_TCP,
+    defaultUdpPorts: [],
+    defaultEnv: {
+      SERVER_TYPE: 'purpur',
+      MINECRAFT_VERSION: 'latest',
+      SERVER_BUILD: 'latest',
+      CUSTOM_JAR_URL: '',
+      SERVER_PORT: '25565',
+      SERVER_MEMORY: '2G',
+      EULA: 'FALSE',
+      AUTO_UPDATE: 'true',
+      USE_AIKAR_FLAGS: 'true',
+      SYNC_SERVER_PROPERTIES: 'true',
+      JVM_EXTRA_ARGS: '',
+      SERVER_EXTRA_ARGS: '',
+    },
+    requiredEnvKeys: ['EULA'],
+    supportsHytaleOptions: false,
+  },
+
   mc('minecraft-paper-java25', 'Minecraft Paper', {
     PAPER_BUILD: 'latest',
     PAPERMC_USER_AGENT: 'gamepanel/1.0',
